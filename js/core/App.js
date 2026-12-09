@@ -17,8 +17,9 @@ const App = {
         const output = DOMRefs.output;
         if (!output) return;
 
+        const localized = (typeof localizeText === 'function') ? localizeText(msg) : msg;
         const node = document.createElement('div');
-        node.innerHTML = msg;
+        node.innerHTML = localized;
         output.appendChild(node);
 
         // Keep only last 20 messages

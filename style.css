@@ -402,39 +402,8 @@ button[disabled] {
     white-space: nowrap;
 }
 
-/* 左側垂直象形文字 */
-.reel:first-child::before {
-    content: '𓆣\A𓇋\A𓂀\A𓁹\A𓂧\A𓏏';
-    position: absolute;
-    left: -45px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #b8860b;
-    font-size: 20px;
-    font-weight: bold;
-    line-height: 2.2;
-    white-space: pre;
-    text-shadow: 0 2px 4px rgba(101, 67, 33, 0.5), 0 0 8px rgba(218, 165, 32, 0.3);
-    pointer-events: none;
-    z-index: 1;
-}
-
-/* 右側垂直象形文字 */
-.reel:last-child::after {
-    content: '𓏏\A𓂧\A𓁹\A𓂀\A𓇋\A𓆣';
-    position: absolute;
-    right: -45px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #b8860b;
-    font-size: 20px;
-    font-weight: bold;
-    line-height: 2.2;
-    white-space: pre;
-    text-shadow: 0 2px 4px rgba(101, 67, 33, 0.5), 0 0 8px rgba(218, 165, 32, 0.3);
-    pointer-events: none;
-    z-index: 1;
-}
+/* 左／右側象形文字原本掛在 .reel:first-child::before 與 .reel:last-child::after，
+   會被 .reel 的 overflow:hidden 裁切且覆蓋第 3 軸的 ::after 中獎高亮框，故移除以避免衝突 */
 
 /* 轉盤中心容器已在下方定義 */
 
@@ -721,18 +690,22 @@ button[disabled] {
 /* spinning class uses JS to apply continuous translateY animation */
 /* Spinning state managed by JavaScript - no CSS needed here */
 
-/* highlight middle visible symbol */
+/* highlight middle visible symbol (always vertically centered inside .reel inner box) */
 .reel::after {
     content: '';
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 30px;
+    left: 2px;
+    right: 2px;
+    top: 50%;
     height: 60px;
+    transform: translateY(-50%);
     pointer-events: none;
-    border: 3px solid rgba(212,122,42,0.3);
-    border-radius: 4px;
+    border: 3px solid rgba(212, 122, 42, 0.78);
+    background: rgba(255, 215, 0, 0.09);
+    border-radius: 6px;
     box-sizing: border-box;
+    box-shadow: 0 0 8px rgba(212, 175, 55, 0.35), inset 0 0 6px rgba(255, 215, 0, 0.15);
+    z-index: 3;
 }
 
 /* controls layout */
@@ -1630,11 +1603,9 @@ button[disabled] {
         pointer-events: none;
     }
     
-    /* 隱藏拉霸機兩側的垂直象形文字 */
+    /* 隱藏拉霸機兩側的垂直象形文字（不影響 .reel::after 高亮框） */
     #slot-center::before,
-    #slot-center::after,
-    .reel:first-child::before,
-    .reel:last-child::after {
+    #slot-center::after {
         display: none;
     }
     
@@ -1651,10 +1622,11 @@ button[disabled] {
         font-size: 28px;
     }
     
-    /* 手機版高亮框：統一使用 30px，與桌面版一致，避免瀏覽器兼容問題 */
+    /* 手機版高亮框：始終置中對齊 .symbol 高度 */
     .reel::after {
-        top: 30px;
+        top: 50%;
         height: 60px;
+        transform: translateY(-50%);
         border-width: 2px;
     }
     
@@ -1963,8 +1935,9 @@ button[disabled] {
     }
     
     .reel::after {
-        top: 20.5px;
+        top: 50%;
         height: 41px;
+        transform: translateY(-50%);
         border-width: 2px;
     }
     
@@ -2277,7 +2250,6 @@ body::before, body::after,
 #game-container::before, #game-container::after,
 #game-output::before, #game-output::after,
 #slot-machine::before, #slot-machine::after,
-.reel:first-child::before, .reel:last-child::after,
 #welcome-panel::before, #welcome-panel::after {
     content: none !important;
     display: none !important;
@@ -2286,3 +2258,867 @@ body::before, body::after,
 
 /* 保留一個空的 #remove-hieroglyphs 選擇器，方便將來精細恢復特定區塊 */
 #remove-hieroglyphs { display: none; }
+
+
+/* ==========================================================================
+   V2 LAYOUT POLISH — Cohesive Single-Screen Desktop Dashboard & Clean Cards
+   ========================================================================== */
+
+body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at top center, rgba(255, 236, 179, 0.35), transparent 60%),
+        linear-gradient(180deg, #d7b685 0%, #c49a62 50%, #a97a44 100%);
+    box-sizing: border-box;
+}
+
+#game-container {
+    max-width: 1080px;
+    width: 96%;
+    margin: 14px auto 20px auto;
+    padding: 18px 22px;
+    box-sizing: border-box;
+    border-radius: 6px;
+}
+
+/* --- Sleek Egyptian Header Bar + Horizontal Symbol Strip --- */
+#header-area {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-bottom: 10px;
+}
+
+.header-title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#header-area h1 {
+    flex: 0 0 auto;
+    font-size: 1.75em;
+    line-height: 1.15;
+    margin: 0;
+}
+
+#version-display {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(139, 105, 20, 0.14);
+    border: 1px solid rgba(139, 105, 20, 0.35);
+    font-size: 12px;
+    color: #7a5810;
+    font-weight: 700;
+}
+
+.header-controls-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 3000;
+}
+
+#language-selector,
+#music-controls {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    gap: 6px;
+}
+
+#language-select {
+    padding: 6px 10px;
+    font-size: 14px;
+    border: 2px solid #8b6914;
+    background: #f8ecd0;
+    color: #4a3410;
+    cursor: pointer;
+    border-radius: 6px;
+    font-weight: 700;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.14);
+}
+
+#music-toggle {
+    padding: 6px 12px;
+    font-size: 13px;
+    border: 2px solid #8b6914;
+    background: #f8ecd0;
+    color: #4a3410;
+    cursor: pointer;
+    border-radius: 6px;
+    font-weight: 700;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.14);
+    white-space: nowrap;
+}
+
+#volume-slider {
+    width: 82px;
+    cursor: pointer;
+    accent-color: #8b6914;
+}
+
+#volume-display {
+    font-size: 12px;
+    font-weight: 700;
+    color: #5c4014;
+    min-width: 32px;
+}
+
+/* Compact Horizontal Symbol Guide Strip */
+#sidebar {
+    flex: 1 0 100%;
+    width: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    padding: 7px 14px;
+    border-width: 2px;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(101, 67, 33, 0.18), 0 0 0 1px #d4af37;
+    font-size: 13px;
+    box-sizing: border-box;
+}
+
+#sidebar h2 {
+    margin: 0;
+    font-size: 13px;
+    color: #7a4c14;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+#sidebar h2::after {
+    content: ':';
+    margin-left: 2px;
+}
+
+#sidebar ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 16px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+#sidebar li {
+    margin: 0;
+    white-space: nowrap;
+    color: #4a3410;
+}
+
+/* --- Compact Welcome & NG+ Banner Ribbons --- */
+#welcome-panel {
+    padding: 8px 16px;
+    margin-bottom: 6px;
+    font-size: 0.98em;
+    letter-spacing: 1px;
+    border-width: 2px;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(139, 69, 19, 0.18);
+}
+
+.banner-note {
+    margin: 0 auto 10px auto;
+    max-width: 100%;
+    padding: 5px 12px;
+    font-size: 0.88em;
+    border-width: 2px;
+    border-top-width: 3px;
+    border-radius: 5px;
+    box-shadow: 0 2px 5px rgba(101, 67, 33, 0.14);
+}
+
+/* --- Balanced Scrollable Narrative / Combat Log --- */
+#game-output {
+    height: 185px;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    font-size: 0.96em;
+    line-height: 1.5;
+    border-width: 3px;
+    border-radius: 6px;
+    white-space: pre-line;
+}
+
+#game-output::-webkit-scrollbar {
+    width: 8px;
+}
+#game-output::-webkit-scrollbar-track {
+    background: rgba(139, 69, 19, 0.08);
+}
+#game-output::-webkit-scrollbar-thumb {
+    background: rgba(139, 105, 20, 0.55);
+    border-radius: 4px;
+}
+
+/* --- Crisp Move Controls & Progress Pill --- */
+#move-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 12px 0;
+    padding: 6px 10px;
+    background: rgba(255, 248, 232, 0.72);
+    border: 2px solid rgba(184, 134, 11, 0.45);
+    border-radius: 6px;
+}
+
+#move-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+#move-buttons button {
+    min-width: 78px;
+    padding: 7px 14px;
+    font-weight: 700;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+#move-buttons button:disabled {
+    opacity: 0.58;
+    color: #2f3b4c;
+    background: #c8d2de;
+    border-color: #9aa8b8;
+    cursor: not-allowed;
+}
+
+#map-info {
+    padding: 5px 12px;
+    background: linear-gradient(180deg, #fff6dc, #f1dfae);
+    border: 1.5px solid #b8860b;
+    border-radius: 999px;
+    color: #5c3d0e;
+    font-weight: 800;
+    font-size: 0.92em;
+}
+
+/* --- Balanced 3-Column Battle Dashboard --- */
+#battle-area {
+    display: grid;
+    grid-template-columns: minmax(225px, 260px) minmax(300px, 1fr) minmax(225px, 260px);
+    gap: 14px;
+    align-items: stretch;
+    padding: 14px;
+    margin-bottom: 10px;
+    background: linear-gradient(180deg, #fffdf7, #f9eed8);
+    border: 2px solid rgba(184, 134, 11, 0.35);
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+.status-box-side {
+    flex: none;
+    width: auto;
+    min-width: 0;
+    padding: 12px 13px;
+    border-radius: 6px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.status-box-side > * {
+    position: relative;
+    z-index: 2;
+}
+
+/* Fix deity watermark: full unclipped art, subtle low opacity so it NEVER clashes with buttons or enemy sprites */
+#player-status::after,
+#enemy-status::after {
+    content: '';
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 88%;
+    max-width: 210px;
+    height: 76px;
+    background-size: contain;
+    background-position: center bottom;
+    background-repeat: no-repeat;
+    opacity: 0.16;
+    z-index: 0;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+}
+
+.status-box-side .stats-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px;
+    font-size: 0.86em;
+    margin: 6px 0;
+}
+
+.status-box-side .combo-row {
+    margin: 6px 0;
+    padding: 5px 8px;
+    font-size: 0.88em;
+    border-radius: 5px;
+    white-space: nowrap;
+}
+
+.equip-row {
+    display: flex;
+    flex-direction: column;
+    margin-top: 6px;
+    margin-bottom: 2px;
+    padding-top: 4px;
+    border-top: 1px dashed rgba(139, 105, 20, 0.25);
+}
+
+.equip-label {
+    font-size: 0.82em;
+    margin-bottom: 3px;
+    word-break: break-word;
+}
+
+.equip-buttons {
+    display: flex;
+    gap: 5px;
+}
+
+.equip-buttons button {
+    flex: 1;
+    padding: 4px 6px;
+    font-size: 0.78em;
+    border-radius: 4px;
+}
+
+/* Enemy image container: centered with crisp framing and breathing room */
+#enemy-status img {
+    display: block;
+    margin: 8px auto;
+    max-height: 145px;
+    width: auto !important;
+    max-width: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 8px rgba(74, 52, 16, 0.25));
+}
+
+/* --- Center Slot Machine + Compact 2-Column Tactile Controls --- */
+#slot-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    max-width: 100%;
+    width: 100%;
+}
+
+#slot-machine {
+    padding: 24px 28px;
+    border-radius: 10px;
+}
+
+#slot-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(120px, 148px));
+    gap: 8px;
+    margin: 0;
+    width: 100%;
+    justify-content: center;
+}
+
+#slot-controls button {
+    width: 100%;
+    margin: 0;
+    padding: 9px 10px;
+    font-size: 0.92em;
+    font-weight: 700;
+    border-radius: 7px;
+    box-sizing: border-box;
+    text-align: center;
+}
+
+#spin-btn {
+    background: linear-gradient(180deg, #d9822b, #b65d12);
+    color: #fff;
+    border: 2px solid #8a440a;
+    box-shadow: 0 3px 6px rgba(138, 68, 10, 0.3);
+}
+
+#stop-btn {
+    background: linear-gradient(180deg, #e0533c, #b8321e);
+    color: #fff;
+    border: 2px solid #8a2011;
+    box-shadow: 0 3px 6px rgba(138, 32, 17, 0.25);
+}
+
+#stop-btn:disabled,
+#spin-btn:disabled {
+    opacity: 0.52;
+    box-shadow: none;
+}
+
+#auto-spin-btn,
+#flee-btn {
+    background: linear-gradient(180deg, #fdf8ec, #eadab5);
+    color: #4a3410;
+    border: 2px solid #b58932;
+}
+
+#save-btn,
+#load-btn {
+    color: #fff !important;
+    border: 2px solid rgba(0, 0, 0, 0.16);
+    padding: 7px 10px;
+    font-size: 0.85em;
+}
+
+/* --- Compact Command Bar Footer --- */
+#command-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+#game-input {
+    flex: 1;
+    padding: 7px 12px;
+    font-size: 0.92em;
+    border: 2px solid #b58932;
+    border-radius: 6px;
+    background: #fffdf7;
+    color: #4a3410;
+}
+
+#submit-btn {
+    padding: 7px 16px;
+    font-size: 0.92em;
+    font-weight: 700;
+    border-radius: 6px;
+    border: 2px solid #8b6914;
+    background: linear-gradient(180deg, #f3dc9b, #d8b25a);
+    color: #4a3410;
+    cursor: pointer;
+}
+
+/* --- Tablet Breakpoint (601px - 880px): 2-column cards over slot machine --- */
+@media (max-width: 880px) and (min-width: 601px) {
+    #battle-area {
+        grid-template-columns: 1fr 1fr;
+    }
+    #slot-center {
+        grid-column: 1 / -1;
+        order: -1;
+    }
+}
+
+/* --- Mobile Breakpoint (<= 600px): clean stacked mobile experience --- */
+@media (max-width: 600px) {
+    #game-container {
+        width: 100%;
+        margin: 0;
+        padding: 10px;
+        border-radius: 0;
+        border-width: 3px;
+    }
+
+    #header-area {
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .header-title-group,
+    .header-controls-group {
+        justify-content: center;
+        width: 100%;
+    }
+
+    #header-area h1 {
+        font-size: 1.35em;
+    }
+
+    #sidebar {
+        padding: 6px 8px;
+        gap: 4px 10px;
+        font-size: 12px;
+    }
+
+    #game-output {
+        height: 160px;
+        padding: 10px;
+        font-size: 0.9em;
+    }
+
+    #move-controls {
+        justify-content: center;
+        padding: 6px;
+    }
+
+    #battle-area {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding: 8px;
+    }
+
+    #slot-center {
+        grid-column: 1 / -1;
+        order: -1;
+    }
+
+    #slot-controls {
+        grid-template-columns: repeat(2, 1fr);
+        max-width: 320px;
+        gap: 6px;
+    }
+
+    .status-box-side {
+        padding: 8px;
+    }
+
+    .status-box-side .stats-row {
+        grid-template-columns: 1fr;
+        font-size: 0.8em;
+    }
+}
+
+/* ===================================================================
+   IMMERSIVE EGYPTIAN STORY CARD MODAL (V3)
+   Upgrades all choice & multi-stage adventure events
+   =================================================================== */
+
+.story-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(24, 15, 6, 0.66);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 4500;
+    animation: storyFadeIn 0.2s ease-out;
+}
+
+@keyframes storyFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes storyCardPop {
+    from { opacity: 0; transform: translateY(10px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.story-card-panel {
+    width: 100%;
+    max-width: 540px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background:
+        radial-gradient(circle at top right, rgba(212, 175, 55, 0.22), transparent 55%),
+        linear-gradient(180deg, #fffaf0 0%, #f9e9c8 100%);
+    border: 3px solid #9e7319;
+    box-shadow:
+        0 18px 44px rgba(18, 10, 2, 0.55),
+        inset 0 0 0 2px rgba(212, 175, 55, 0.55);
+    border-radius: 14px;
+    padding: 20px 22px 22px;
+    color: #3e2810;
+    text-align: center;
+    box-sizing: border-box;
+    animation: storyCardPop 0.22s ease-out;
+}
+
+.story-card-ornament {
+    font-size: 0.86em;
+    letter-spacing: 3px;
+    color: #a67818;
+    margin-bottom: 6px;
+    user-select: none;
+}
+
+.story-card-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    margin-bottom: 8px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #6e4511, #9e6b18);
+    color: #fff6dc;
+    font-size: 0.78em;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    box-shadow: 0 2px 5px rgba(90, 52, 10, 0.25);
+}
+
+.story-card-title {
+    margin: 2px 0 6px;
+    font-size: 1.38em;
+    color: #5c3308;
+    line-height: 1.3;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.story-card-icon {
+    margin-right: 4px;
+}
+
+.story-card-subtitle {
+    font-size: 0.88em;
+    font-style: italic;
+    color: #7d5824;
+    margin-bottom: 12px;
+}
+
+.story-card-narrative {
+    text-align: left;
+    background: rgba(255, 253, 246, 0.86);
+    border: 1.5px solid rgba(176, 132, 42, 0.45);
+    border-left: 4px solid #b8860b;
+    border-radius: 8px;
+    padding: 13px 15px;
+    margin: 10px 0 14px;
+    font-size: 0.96em;
+    line-height: 1.65;
+    color: #36220c;
+    box-shadow: inset 0 1px 4px rgba(101, 67, 33, 0.08);
+}
+
+.story-card-status-hint {
+    font-size: 0.82em;
+    color: #6b4c18;
+    background: rgba(212, 175, 55, 0.16);
+    border: 1px dashed rgba(158, 115, 25, 0.45);
+    border-radius: 6px;
+    padding: 6px 10px;
+    margin-bottom: 12px;
+}
+
+.story-choice-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    text-align: left;
+}
+
+.story-choice-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    width: 100%;
+    padding: 11px 14px;
+    text-align: left;
+    background: linear-gradient(180deg, #fffdf7 0%, #f3e4c3 100%);
+    color: #38230c;
+    border: 2px solid #c99b38;
+    border-radius: 9px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(96, 62, 16, 0.14);
+    transition: transform 0.12s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+.story-choice-btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, #fff5d6 0%, #ecc468 100%);
+    border-color: #8b5a08;
+    transform: translateY(-1px);
+    box-shadow: 0 5px 12px rgba(120, 74, 12, 0.28);
+}
+
+.story-choice-btn:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.story-choice-btn.is-disabled,
+.story-choice-btn:disabled {
+    opacity: 0.56;
+    cursor: not-allowed;
+    background: linear-gradient(180deg, #ece8de 0%, #dcd6c8 100%);
+    border-color: #b5aa94;
+    box-shadow: none;
+}
+
+.story-choice-icon {
+    flex: 0 0 auto;
+    font-size: 1.25em;
+    line-height: 1.25;
+    margin-top: 1px;
+}
+
+.story-choice-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.story-choice-label {
+    font-size: 0.98em;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #3d2409;
+}
+
+.story-choice-hint {
+    font-size: 0.83em;
+    color: #6b4e24;
+    line-height: 1.4;
+}
+
+.story-choice-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.story-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.74em;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.story-tag-default {
+    background: rgba(139, 105, 20, 0.14);
+    color: #66460b;
+    border: 1px solid rgba(139, 105, 20, 0.35);
+}
+
+.story-tag-class {
+    background: linear-gradient(90deg, #4b2873, #6d3aa3);
+    color: #fff6ff;
+}
+
+.story-tag-luck {
+    background: rgba(24, 122, 72, 0.14);
+    color: #155c37;
+    border: 1px solid rgba(24, 122, 72, 0.4);
+}
+
+.story-tag-cost {
+    background: rgba(180, 96, 14, 0.15);
+    color: #824004;
+    border: 1px solid rgba(180, 96, 14, 0.4);
+}
+
+.story-tag-risk {
+    background: rgba(176, 36, 36, 0.14);
+    color: #8a1616;
+    border: 1px solid rgba(176, 36, 36, 0.4);
+}
+
+.story-tag-karma {
+    background: rgba(18, 112, 128, 0.15);
+    color: #0e5361;
+    border: 1px solid rgba(18, 112, 128, 0.4);
+}
+
+.story-tag-locked {
+    background: rgba(90, 82, 72, 0.18);
+    color: #4f473e;
+    border: 1px solid rgba(90, 82, 72, 0.35);
+}
+
+.story-effect-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 12px 0 16px;
+}
+
+.story-effect-pill {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.85em;
+    font-weight: 700;
+}
+
+.story-effect-pill.tone-good {
+    background: #e3f5ea;
+    color: #145a32;
+    border: 1px solid #6cc08d;
+}
+
+.story-effect-pill.tone-bad {
+    background: #fdeaea;
+    color: #8c1d18;
+    border: 1px solid #e08b86;
+}
+
+.story-effect-pill.tone-gold {
+    background: #fff4d1;
+    color: #7c5206;
+    border: 1px solid #d4a634;
+}
+
+.story-effect-pill.tone-mystic {
+    background: #efe6fb;
+    color: #4d2280;
+    border: 1px solid #a983d9;
+}
+
+.story-effect-pill.tone-neutral {
+    background: #f0e8d8;
+    color: #543e1b;
+    border: 1px solid #c7b187;
+}
+
+.story-outcome-actions {
+    margin-top: 6px;
+}
+
+.story-continue-btn {
+    padding: 10px 28px;
+    font-size: 1em;
+    font-weight: 700;
+    color: #fff9ec;
+    background: linear-gradient(180deg, #c68d1e 0%, #8e5d0c 100%);
+    border: 2px solid #6b4306;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(96, 58, 8, 0.32);
+    transition: transform 0.12s ease, filter 0.15s ease;
+    font-family: inherit;
+}
+
+.story-continue-btn:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+@media (max-width: 600px) {
+    .story-card-panel {
+        padding: 16px 14px 18px;
+        max-height: 92vh;
+    }
+    .story-card-title {
+        font-size: 1.18em;
+    }
+    .story-card-narrative {
+        padding: 10px 12px;
+        font-size: 0.91em;
+    }
+    .story-choice-btn {
+        padding: 9px 11px;
+    }
+}

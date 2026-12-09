@@ -1,5 +1,6 @@
 // ===== Slot Machine Module =====
 // Handles slot machine functionality: spinning, stopping, reel management
+// Uses real DOM geometry measurement so reels always land dead-center inside .reel::after
 
 /**
  * Slot Machine Manager
@@ -12,6 +13,62 @@ let _reelState = [];
 let _spinBtn = null;
 let _stopBtn = null;
 let _game = null;
+let _resizeBound = false;
+
+const STRIP_REPEATS = 12; // Plenty of room for smooth forward-only deceleration
+
+/**
+ * Measure the real pixel geometry of a reel from the live DOM.
+ * Works identically across desktop, mobile, tiny screens, and any border width / zoom level.
+ */
+function getReelMetrics(reel) {
+	const firstSymbol = reel ? reel.querySelector('.symbol') : null;
+	const symbolHeight = (firstSymbol && firstSymbol.offsetHeight > 0)
+		? firstSymbol.offsetHeight
+		: Utils.getSymbolHeight();
+	const viewportHeight = (reel && reel.clientHeight > 0)
+		? reel.clientHeight
+		: symbolHeight * 2;
+	// Top coordinate inside the reel viewport so a symbol sits dead-center (matching .reel::after top:50% translateY(-50%))
+	const centerOffset = (viewportHeight - symbolHeight) / 2;
+	const singleBlock = SYMBOLS.length * symbolHeight;
+	return { symbolHeight, viewportHeight, centerOffset, singleBlock };
+}
+
+/**
+ * Apply a non-negative scroll position (px) to a reel strip cleanly.
+ */
+function applyStripPosition(strip, pos) {
+	const safePos = Math.max(0, pos);
+	const value = `translate3d(0, -${safePos.toFixed(2)}px, 0)`;
+	strip.style.transform = value;
+	strip.style.webkitTransform = value;
+}
+
+/**
+ * Compute exact translateY distance (positive px) so symbolIndex in `cycle` sits dead-center.
+ */
+function getAlignedPos(metrics, cycle, symbolIndex) {
+	return (cycle * SYMBOLS.length + symbolIndex) * metrics.symbolHeight - metrics.centerOffset;
+}
+
+/**
+ * Keep stationary reels pixel-aligned when the browser window resizes across breakpoints.
+ */
+function realignIdleReels() {
+	for (let i = 0; i < _reels.length; i++) {
+		const reel = _reels[i];
+		const state = _reelState[i];
+		if (!reel || !state || state.spinning || state.stopping) continue;
+		const strip = reel.querySelector('.strip');
+		if (!strip) continue;
+		const metrics = getReelMetrics(reel);
+		const symbolIndex = typeof state.symbolIndex === 'number' ? state.symbolIndex : 0;
+		const pos = getAlignedPos(metrics, 2, symbolIndex);
+		state.pos = pos;
+		applyStripPosition(strip, pos);
+	}
+}
 
 /**
  * Initialize the slot machine with DOM elements
@@ -25,7 +82,19 @@ function initSlotMachine(reels, spinBtn, stopBtn, game) {
 	_spinBtn = spinBtn;
 	_stopBtn = stopBtn;
 	_game = game;
-	_reelState = _reels.map(() => ({ interval: null, spinning: false }));
+	_reelState = _reels.map(() => ({
+		raf: null,
+		spinning: false,
+		stopping: false,
+		pos: 0,
+		speed: 0,
+		symbolIndex: 0
+	}));
+
+	if (!_resizeBound && typeof window !== 'undefined') {
+		_resizeBound = true;
+		window.addEventListener('resize', realignIdleReels);
+	}
 }
 
 /**
@@ -41,9 +110,7 @@ function populateReels() {
 		const strip = document.createElement('div');
 		strip.className = 'strip';
 
-		// Repeat SYMBOLS for smooth scrolling
-		const repeats = 8;
-		for (let i = 0; i < repeats; i++) {
+		for (let i = 0; i < STRIP_REPEATS; i++) {
 			for (const s of SYMBOLS) {
 				const el = document.createElement('div');
 				el.className = 'symbol';
@@ -55,241 +122,202 @@ function populateReels() {
 		reel.innerHTML = '';
 		reel.appendChild(strip);
 
-		// Initial position: start from middle group
-		const symbolHeight = Utils.getSymbolHeight();
-		const initialOffset = symbolHeight * SYMBOLS.length * 2;
-		strip.style.transform = `translateY(-${initialOffset}px)`;
-		strip.style.webkitTransform = `translateY(-${initialOffset}px)`;
+		if (!_reelState[r]) {
+			_reelState[r] = { raf: null, spinning: false, stopping: false, pos: 0, speed: 0, symbolIndex: 0 };
+		}
+
+		const metrics = getReelMetrics(reel);
+		const initialSymbolIndex = r % SYMBOLS.length;
+		const initialPos = getAlignedPos(metrics, 2, initialSymbolIndex);
+		_reelState[r].symbolIndex = initialSymbolIndex;
+		_reelState[r].pos = initialPos;
+		applyStripPosition(strip, initialPos);
 	}
 }
 
 /**
- * Start spinning all reels
+ * Start spinning all reels smoothly (always moving forward, no CSS parsing bugs)
  */
 function startSpin() {
-	const symbolHeight = Utils.getSymbolHeight();
-
 	if (!_reels || !_reels.length) return;
 
 	for (let i = 0; i < _reels.length; i++) {
-		if (!_reels[i]) continue;
-		if (!_reelState[i]) _reelState[i] = { interval: null, spinning: false };
+		const reel = _reels[i];
+		if (!reel) continue;
 
-		const strip = _reels[i].querySelector('.strip');
+		if (!_reelState[i]) {
+			_reelState[i] = { raf: null, spinning: false, stopping: false, pos: 0, speed: 0, symbolIndex: 0 };
+		}
+
+		const state = _reelState[i];
+		if (state.raf) {
+			cancelAnimationFrame(state.raf);
+			state.raf = null;
+		}
+
+		const strip = reel.querySelector('.strip');
 		if (!strip) continue;
 
-		_reelState[i].spinning = true;
+		strip.style.transition = '';
+		strip.style.webkitTransition = '';
 
-		// Use requestAnimationFrame loop to change position
-		let speed = 30 + Math.random() * 20; // px per frame-ish
-		_reelState[i].anim = {
-			pos: parseFloat(strip.style.transform.replace(/[^-0-9.]/g, '')) || 0,
-			speed
-		};
+		const metrics = getReelMetrics(reel);
+		const singleBlock = metrics.singleBlock;
 
-		const loop = () => {
-			if (!_reelState[i].spinning) return;
+		// Normalize starting pos cleanly into [singleBlock, 2 * singleBlock) so wrapping is invisible
+		let startPos = ((state.pos % singleBlock) + singleBlock) % singleBlock + singleBlock;
+		state.pos = startPos;
+		state.speed = 26 + i * 3 + Math.random() * 6; // px per 60fps frame
+		state.spinning = true;
+		state.stopping = false;
 
-			_reelState[i].anim.pos += _reelState[i].anim.speed;
+		let lastTime = performance.now();
 
-			// When pos exceeds one full cycle, wrap around
-			const totalHeight = SYMBOLS.length * symbolHeight * 8; // repeats
-			if (_reelState[i].anim.pos >= totalHeight) {
-				_reelState[i].anim.pos -= totalHeight;
+		const loop = (now) => {
+			if (!state.spinning) return;
+			const dt = Math.min(50, now - lastTime) / 16.6667; // Frame-rate independent speed
+			lastTime = now;
+
+			state.pos += state.speed * dt;
+			// Wrap invisibly within [singleBlock, 2 * singleBlock)
+			while (state.pos >= singleBlock * 2) {
+				state.pos -= singleBlock;
 			}
 
-			strip.style.transform = `translateY(-${_reelState[i].anim.pos}px)`;
-			strip.style.webkitTransform = `translateY(-${_reelState[i].anim.pos}px)`;
-			_reelState[i].raf = requestAnimationFrame(loop);
+			applyStripPosition(strip, state.pos);
+			state.raf = requestAnimationFrame(loop);
 		};
 
-		_reelState[i].raf = requestAnimationFrame(loop);
+		state.raf = requestAnimationFrame(loop);
 	}
 }
 
 /**
- * Stop reels sequentially and return results
+ * Stop reels sequentially with crisp staggered deceleration and exact center landing
  */
 function stopSequentially() {
-	// Disable stop button, stop each reel in sequence
 	if (_stopBtn) _stopBtn.disabled = true;
 
-	const results = [];
-	const targetSymbols = [];
+	const results = new Array(3).fill(null);
+	const targetSymbols = new Array(3).fill(null);
 
-	// Unified stop function ensuring precise symbol alignment
-	const stopReel = (index, withAnimation = true) => {
+	const stopReel = (index, extraCycles, durationMs) => {
 		return new Promise((resolve) => {
-			// Randomly select target symbol
 			const targetSymbol = Utils.pickWeightedSymbol();
 			targetSymbols[index] = targetSymbol;
+
 			const reel = _reels[index];
 			if (!reel) {
-				results[index] = null;
+				results[index] = targetSymbol;
 				resolve();
 				return;
 			}
 			const strip = reel.querySelector('.strip');
+			if (!strip) {
+				results[index] = targetSymbol;
+				resolve();
+				return;
+			}
 
-			// Stop spinning loop
-			if (!_reelState[index]) _reelState[index] = { interval: null, spinning: false };
-			_reelState[index].spinning = false;
-			if (_reelState[index].raf) cancelAnimationFrame(_reelState[index].raf);
+			if (!_reelState[index]) {
+				_reelState[index] = { raf: null, spinning: false, stopping: false, pos: 0, speed: 0, symbolIndex: 0 };
+			}
+			const state = _reelState[index];
+			state.spinning = false;
+			state.stopping = true;
+			if (state.raf) {
+				cancelAnimationFrame(state.raf);
+				state.raf = null;
+			}
 
-			// Find target symbol index in SYMBOLS array
 			const symbolIndex = SYMBOLS.indexOf(targetSymbol);
 			if (symbolIndex === -1) {
 				console.error(`Symbol ${targetSymbol} not found in SYMBOLS array`);
+				results[index] = SYMBOLS[0];
+				state.stopping = false;
 				resolve();
 				return;
 			}
 
-			// Calculate target position (dynamic for different screen sizes)
-			const symbolHeight = Utils.getSymbolHeight();
-			const highlightTop = Utils.getHighlightTop();
-			const singleBlock = SYMBOLS.length * symbolHeight;
-			const targetCycle = 3; // Use 3rd cycle
+			const metrics = getReelMetrics(reel);
+			const { singleBlock } = metrics;
 
-			// Target position: align symbol top to highlight box top
-			const targetPos = targetCycle * singleBlock + symbolIndex * symbolHeight - highlightTop;
+			// Normalize current position into cycle 1..2 so we always have plenty of cycles ahead (up to STRIP_REPEATS - 2)
+			const normalizedStart = ((state.pos % singleBlock) + singleBlock) % singleBlock + singleBlock;
+			state.pos = normalizedStart;
+			applyStripPosition(strip, normalizedStart);
 
-			// Detect screen info
-			const screenWidth = window.innerWidth;
-			const isMobile = screenWidth <= 600;
-			const isTinyScreen = screenWidth <= 400;
-
-			console.log(`Reel ${index}: Target=${targetSymbol}, symbolIndex=${symbolIndex}, targetPos=${targetPos}px, symbolHeight=${symbolHeight}px, highlightTop=${highlightTop}px, mobile=${isMobile}, tiny=${isTinyScreen}, screenWidth=${screenWidth}`);
-
-			if (withAnimation) {
-				// First reel: with animation
-				const currentPos = _reelState[index].anim ? _reelState[index].anim.pos : 0;
-				const duration = 1000 + Math.random() * 500;
-				const start = performance.now();
-
-				const animate = (now) => {
-					const t = Math.min(1, (now - start) / duration);
-					const ease = 1 - Math.pow(1 - t, 3); // easeOutCubic
-					const pos = currentPos + (targetPos - currentPos) * ease;
-					strip.style.transform = `translateY(-${pos}px)`;
-					strip.style.webkitTransform = `translateY(-${pos}px)`;
-
-					if (t < 1) {
-						requestAnimationFrame(animate);
-					} else {
-						// Animation complete, set precise position
-						strip.style.transform = `translateY(-${targetPos}px)`;
-						strip.style.webkitTransform = `translateY(-${targetPos}px)`;
-						results[index] = targetSymbol;
-						console.log(`Reel ${index}: Animation complete, final position=${targetPos}px, symbol=${targetSymbol}`);
-						setTimeout(resolve, 50);
-					}
-				};
-				requestAnimationFrame(animate);
-			} else {
-				// Second, third reels: quick stop
-				strip.style.transition = 'transform 0.3s ease-out';
-				strip.style.webkitTransition = '-webkit-transform 0.3s ease-out';
-				strip.style.transform = `translateY(-${targetPos}px)`;
-				strip.style.webkitTransform = `translateY(-${targetPos}px)`;
-
-				setTimeout(() => {
-					strip.style.transition = '';
-					strip.style.webkitTransition = '';
-					strip.style.transform = `translateY(-${targetPos}px)`;
-					strip.style.webkitTransform = `translateY(-${targetPos}px)`;
-					results[index] = targetSymbol;
-					console.log(`Reel ${index}: Quick stop complete, final position=${targetPos}px, symbol=${targetSymbol}`);
-					resolve();
-				}, 350);
+			// Pick a target cycle strictly ahead of normalizedStart
+			let targetCycle = 2 + extraCycles;
+			let targetPos = getAlignedPos(metrics, targetCycle, symbolIndex);
+			while (targetPos <= normalizedStart + singleBlock * 0.5) {
+				targetCycle++;
+				targetPos = getAlignedPos(metrics, targetCycle, symbolIndex);
 			}
+
+			const distance = targetPos - normalizedStart;
+			const startTime = performance.now();
+
+			// Smooth deceleration with a subtle mechanical settle at the end (never reverses noticeably)
+			const easeOutQuart = (t) => 1 - Math.pow(1 - t, 4);
+
+			const animateStop = (now) => {
+				const t = Math.min(1, (now - startTime) / durationMs);
+				const eased = easeOutQuart(t);
+				const current = normalizedStart + distance * eased;
+				state.pos = current;
+				applyStripPosition(strip, current);
+
+				if (t < 1) {
+					state.raf = requestAnimationFrame(animateStop);
+				} else {
+					// Snap cleanly into cycle 2 so subsequent spins always stay well inside strip bounds
+					const restingPos = getAlignedPos(metrics, 2, symbolIndex);
+					state.pos = restingPos;
+					state.symbolIndex = symbolIndex;
+					state.stopping = false;
+					state.raf = null;
+					applyStripPosition(strip, restingPos);
+
+					// Subtle landing click SFX if available
+					if (typeof MusicSystem !== 'undefined' && typeof MusicSystem.playReelStopSfx === 'function') {
+						MusicSystem.playReelStopSfx(index);
+					}
+
+					results[index] = targetSymbol;
+					resolve();
+				}
+			};
+
+			state.raf = requestAnimationFrame(animateStop);
 		});
 	};
 
-	// Stop three reels sequentially
-	stopReel(0, true).then(() => {
-		return Promise.all([
-			stopReel(1, false),
-			stopReel(2, false)
-		]);
-	}).then(() => {
-		// Wait for DOM to fully update
-		return new Promise(resolve => setTimeout(resolve, 100));
-	}).then(() => {
-		// Verify results and display position info
-		console.log('=== Final verification ===');
-		let positionInfo = '';
-
+	// Launch all three decelerations together with classic staggered landing cadence (reel 1 -> 2 -> 3)
+	Promise.all([
+		stopReel(0, 1, 520),
+		stopReel(1, 2, 780),
+		stopReel(2, 3, 1040)
+	]).then(() => {
 		for (let i = 0; i < 3; i++) {
-			const reel = (_reels && _reels[i]) ? _reels[i] : null;
-			if (!reel) continue;
-			const strip = reel.querySelector('.strip');
-			if (strip) {
-				// Get actual computed transform value
-				const comp = window.getComputedStyle(strip).transform || strip.style.transform || '';
-				let currentPos = 0;
-
-				if (comp.startsWith('matrix3d')) {
-					const nums = comp.match(/matrix3d\(([^)]+)\)/);
-					if (nums && nums[1]) {
-						const vals = nums[1].split(',').map(s => parseFloat(s.trim()));
-						if (vals.length >= 14 && !isNaN(vals[13])) currentPos = Math.round(Math.abs(vals[13]));
-					}
-				} else if (comp.startsWith('matrix')) {
-					const nums = comp.match(/matrix\(([^)]+)\)/);
-					if (nums && nums[1]) {
-						const vals = nums[1].split(',').map(s => parseFloat(s.trim()));
-						if (vals.length >= 6 && !isNaN(vals[5])) currentPos = Math.round(Math.abs(vals[5]));
-					}
-				} else {
-					const m = comp.match(/-?[\d.]+/g);
-					if (m && m.length > 0) {
-						currentPos = parseFloat(m[m.length - 1]);
-						currentPos = Math.abs(currentPos);
-					} else {
-						currentPos = 0;
-					}
-				}
-
-				const symbolHeight = Utils.getSymbolHeight();
-				const highlightTop = Utils.getHighlightTop();
-				const symbolIndexInView = (Math.round((currentPos + highlightTop) / symbolHeight) % SYMBOLS.length + SYMBOLS.length) % SYMBOLS.length;
-				const expectedSymbol = SYMBOLS[symbolIndexInView];
-
-				console.log(`Reel ${i}: pos=${currentPos}px, symbolHeight=${symbolHeight}px, highlightTop=${highlightTop}px, symbolIndex=${symbolIndexInView}, expected=${expectedSymbol}, actual=${results[i]}`);
-				positionInfo += `\n輪${i+1}: ${currentPos}px (H:${symbolHeight}) → ${results[i]}`;
-
-				// Check alignment
-				const alignedPos = Math.round((currentPos + highlightTop) / symbolHeight) * symbolHeight - highlightTop;
-				if (Math.abs(currentPos - alignedPos) > 3) {
-					console.warn(`Reel ${i}: Misaligned! Current=${currentPos}, should be=${alignedPos}, symbolHeight=${symbolHeight}`);
-				}
-			}
+			if (!results[i]) results[i] = targetSymbols[i] || SYMBOLS[0];
 		}
 
-		// Ensure results array is complete
-		console.log('Final results array:', results);
-		if (results.length !== 3 || results.some(r => !r)) {
-			console.error('Results array is incomplete:', results);
-			for (let i = 0; i < 3; i++) {
-				if (!results[i]) results[i] = targetSymbols[i] || '⚔️';
-			}
-		}
+		const resultLabel = (typeof t === 'function' && t('slotResult') !== 'slotResult')
+			? t('slotResult')
+			: '插槽結果：';
+		showMessage(`${resultLabel} ${results.join(' | ')}`);
 
-		showMessage(`插槽結果： ${results.join(' | ')}`);
-
-		// Pass results to game logic for processing
 		try {
 			if (_game) _game.applySlotResults(results);
 		} catch (e) {
 			console.error(e);
 		}
 
-		// Check if battle has ended, stop auto-spin
 		if (_game && !_game.inBattle) {
-			try { stopAutoSpinLoop(); } catch(e) {}
+			try { stopAutoSpinLoop(); } catch (e) {}
 		}
 
-		// Enable spin button (if still in battle)
 		if (_game && _game.inBattle && _spinBtn) {
 			_spinBtn.disabled = false;
 		}
@@ -314,7 +342,7 @@ function stopAutoSpinLoop() {
 
 	const btn = document.getElementById('auto-spin-btn');
 	if (btn) {
-		btn.textContent = '自動旋轉';
+		btn.textContent = (typeof t === 'function') ? t('autoSpin') : '自動旋轉';
 		btn.style.background = '';
 		btn.classList.remove('active');
 	}
@@ -324,7 +352,6 @@ function stopAutoSpinLoop() {
  * Run one auto-spin cycle
  */
 function runAutoCycle() {
-	// Check battle state and autoSpin flag before each execution
 	if (!autoSpin || !_game || !_game.inBattle) {
 		autoSpinActive = false;
 		stopAutoSpinLoop();
@@ -332,42 +359,34 @@ function runAutoCycle() {
 	}
 
 	if (_stopBtn && !_stopBtn.disabled) {
-		// Currently stopping; schedule next attempt
 		autoSpinTimer = setTimeout(runAutoCycle, 300);
 		return;
 	}
 
 	if (_spinBtn && !_spinBtn.disabled && _game.inBattle) {
-		// Start manual click flow (recheck battle state)
 		_spinBtn.click();
-		const delay = 800 + Math.floor(Math.random() * 600);
+		const delay = 700 + Math.floor(Math.random() * 400);
 
 		autoSpinTimer = setTimeout(() => {
-			// Recheck if should stop
 			if (!autoSpin || !_game.inBattle) {
 				stopAutoSpinLoop();
 				return;
 			}
-			// Ensure still in battle before clicking stop
 			if (_stopBtn && !_stopBtn.disabled && _game.inBattle) _stopBtn.click();
 
-			// Schedule next cycle after pause
 			autoSpinTimer2 = setTimeout(() => {
-				// Third check
 				if (!autoSpin || !_game.inBattle) {
 					stopAutoSpinLoop();
 					return;
 				}
 				runAutoCycle();
-			}, 400);
+			}, 450);
 		}, delay);
 	} else {
-		// Cannot spin or not in battle, stop auto-spin
 		if (!_game.inBattle) {
 			stopAutoSpinLoop();
 		} else {
-			// Retry later
-			autoSpinTimer = setTimeout(runAutoCycle, 500);
+			autoSpinTimer = setTimeout(runAutoCycle, 450);
 		}
 	}
 }

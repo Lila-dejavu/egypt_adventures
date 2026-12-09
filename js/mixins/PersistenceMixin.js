@@ -126,14 +126,15 @@ const PersistenceMixin = {
 			const verify = localStorage.getItem(this.SAVE_KEY);
 			if (verify && verify === saveString) {
 				const saveDate = new Date(saveData.timestamp);
-				showMessage(`💾 遊戲已儲存！(等級 ${this.player.level}, 金幣 ${this.player.gold}, 時間 ${saveDate.toLocaleTimeString('zh-TW')})`);
+				const loc = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+				showMessage(t('saveSuccess', { level: this.player.level, gold: this.player.gold, time: saveDate.toLocaleTimeString(loc) }));
 				return true;
 			} else {
-				showMessage('⚠️ 儲存可能失敗，請檢查瀏覽器設定是否允許 localStorage');
+				showMessage(t('saveVerifyFailed'));
 				return false;
 			}
 		} catch (e) {
-			showMessage('❌ 儲存失敗：' + e.message);
+			showMessage(t('saveFailed', { err: e.message }));
 			console.error('Save error:', e);
 			return false;
 		}
@@ -147,7 +148,7 @@ const PersistenceMixin = {
 		try {
 			const saveData = localStorage.getItem(this.SAVE_KEY);
 			if (!saveData) {
-				showMessage('❌ 找不到存檔！請先點擊「儲存」按鈕建立存檔。');
+				showMessage(t('noSaveFound'));
 				return null;
 			}
 
@@ -155,7 +156,7 @@ const PersistenceMixin = {
 
 			// Validate save data structure
 			if (!this.validateSaveData(data)) {
-				showMessage('⚠️ 存檔資料損壞，將重新開始遊戲。');
+				showMessage(t('saveCorrupted'));
 				console.error('Save data validation failed');
 				this.clearSaveGame();
 				return null;
@@ -167,11 +168,12 @@ const PersistenceMixin = {
 			// Update UI
 			this.updateStatus();
 			const saveDate = new Date(data.timestamp);
-			showMessage(`📂 讀取成功！存檔時間：${saveDate.toLocaleString('zh-TW')}`);
+			const loc = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+			showMessage(t('loadSuccess', { time: saveDate.toLocaleString(loc) }));
 
 			return data;
 		} catch (e) {
-			showMessage('⚠️ 存檔讀取失敗，將重新開始遊戲。');
+			showMessage(t('loadFailed'));
 			console.error('Load error:', e);
 			return null;
 		}
@@ -190,7 +192,7 @@ const PersistenceMixin = {
 	 */
 	clearSaveGame() {
 		localStorage.removeItem(this.SAVE_KEY);
-		showMessage('🗑️ 存檔已清除');
+		showMessage(t('saveCleared'));
 	},
 
 	/**

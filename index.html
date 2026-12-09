@@ -9,21 +9,25 @@
 <body>
     <div id="game-container">
         <div id="header-area">
-            <h1>Egypt Adventures</h1>
-            <div id="version-display" style="text-align: center; margin: 5px 0; font-size: 14px; color: #8b6914; font-weight: bold;">Version 1.1.47</div>
-            <div id="language-selector" style="text-align: center; margin: 10px 0; position: relative; z-index: 3000;">
-                <select id="language-select" style="padding: 8px 12px; font-size: 16px; border: 2px solid #8b6914; background: #f4e4c1; cursor: pointer; border-radius: 5px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2); position: relative; z-index: 3001;">
-                    <option value="zh-TW">🇹🇼 繁體中文</option>
-                    <option value="en">🇬🇧 English</option>
-                    <option value="fr">🇫🇷 Français</option>
-                </select>
+            <div class="header-title-group">
+                <h1>Egypt Adventures</h1>
+                <div id="version-display">Version 1.1.47</div>
             </div>
-            <div id="music-controls" style="text-align: center; margin: 10px 0; position: relative; z-index: 3000;">
-                <button id="music-toggle" type="button" style="padding: 8px 16px; font-size: 14px; border: 2px solid #8b6914; background: #f4e4c1; cursor: pointer; border-radius: 5px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2); position: relative; z-index: 3001;">
-                    🔇 <span data-i18n="musicOff">音樂：關閉</span>
-                </button>
-                <input type="range" id="volume-slider" min="0" max="100" value="50" style="width: 100px; vertical-align: middle; margin-left: 10px; position: relative; z-index: 3001; cursor: pointer;">
-                <span id="volume-display" style="font-size: 12px; margin-left: 5px;">50%</span>
+            <div class="header-controls-group">
+                <div id="language-selector">
+                    <select id="language-select">
+                        <option value="zh-TW">🇹🇼 繁體中文</option>
+                        <option value="en">🇬🇧 English</option>
+                        <option value="fr">🇫🇷 Français</option>
+                    </select>
+                </div>
+                <div id="music-controls">
+                    <button id="music-toggle" type="button">
+                        🔇 <span data-i18n="musicOff">音樂：關閉</span>
+                    </button>
+                    <input type="range" id="volume-slider" min="0" max="100" value="50">
+                    <span id="volume-display">50%</span>
+                </div>
             </div>
             <aside id="sidebar">
                 <h2 data-i18n="symbolGuide">符號說明</h2>
@@ -31,16 +35,15 @@
                     <li><strong>⚔️</strong> - <span data-i18n="attack">攻擊</span></li>
                     <li><strong>⚡️</strong> - <span data-i18n="skill">技能</span></li>
                     <li><strong>🛡️</strong> - <span data-i18n="defense">防禦</span></li>
-                    <li><strong>💀</strong> - <span data-i18n="enemyAttack">敵人攻擊</span></li>
-                    <li><strong>🧪</strong> - <span data-i18n="heal">回復</span></li>
-                    <li><strong>⭐</strong> - <span data-i18n="luckyBonus">幸運加成</span></li>
+                    <li><strong>💫</strong> - <span data-i18n="bloodlinePower">血脈力量</span></li>
+                    <li><strong>💰</strong> - <span data-i18n="gold">金幣</span></li>
                 </ul>
             </aside>
         </div>
            <div id="main-area">
             <!-- 歡迎欄位（固定顯示） -->
             <div id="welcome-panel" data-i18n="welcomeMessage">迷途的旅人，請選擇前進的方向來決定你在沙漠中的命運吧！</div>
-            <div class="banner-note">完成一週目可解鎖職業和天賦</div>
+            <div class="banner-note" data-i18n="ngplusBannerNote">完成一週目可解鎖職業和天賦</div>
             <!-- 事件與戰鬥說明 -->
             <div id="game-output"></div>
                 <div id="move-controls">
@@ -84,8 +87,10 @@
                     <div style="margin-top:8px;"><button id="close-blackmarket" data-i18n="close" type="button">關閉</button></div>
                 </div>
         </div>
-        <input type="text" id="game-input" data-i18n-placeholder="inputPlaceholder" placeholder="請輸入指令...">
-        <button id="submit-btn" data-i18n="submit" type="button">送出</button>
+        <div id="command-bar">
+            <input type="text" id="game-input" data-i18n-placeholder="inputPlaceholder" placeholder="請輸入指令...">
+            <button id="submit-btn" data-i18n="submit" type="button">送出</button>
+        </div>
     </div>
     <script src="i18n.js"></script>
     <!-- Core modules -->
@@ -106,6 +111,7 @@
     <script src="js/events/exploration.js"></script>
     <script src="js/events/story.js"></script>
     <script src="js/events/choices.js"></script>
+    <script src="js/events/immersive.js"></script>
     <script src="js/events/branchHandlers.js"></script>
     <!-- Game modules -->
     <script src="js/equipment.js"></script>

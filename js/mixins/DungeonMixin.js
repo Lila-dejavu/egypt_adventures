@@ -12,8 +12,8 @@ const DungeonMixin = {
 	 * Saves current map state and starts pyramid exploration
 	 */
 	enterPyramid() {
-		showMessage('⚡ 你踏入了金字塔深處...');
-		showMessage('🔺 金字塔副本開始！你有 8 步探險機會。');
+		showMessage(t('pyramidEnter1'));
+		showMessage(t('pyramidEnter2', { steps: this.pyramidMaxSteps || 8 }));
 		this.inPyramid = true;
 		this.pyramidSteps = 0;
 		this.normalMapSteps = this.map_steps; // Save current steps
@@ -28,8 +28,8 @@ const DungeonMixin = {
 	 * Restores normal map state
 	 */
 	exitPyramid() {
-		showMessage('🌅 你走出了金字塔，回到了沙漠中。');
-		showMessage(`金字塔副本完成！探索了 ${this.pyramidSteps}/${this.pyramidMaxSteps} 步。`);
+		showMessage(t('pyramidExit1'));
+		showMessage(t('pyramidExit2', { steps: this.pyramidSteps, maxSteps: this.pyramidMaxSteps }));
 		this.inPyramid = false;
 		this.pyramidSteps = 0;
 		this.map_steps = this.normalMapSteps; // Restore normal map steps

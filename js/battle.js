@@ -94,7 +94,9 @@ const BattleMixin = {
 	battle(type) {
 		// Stop auto-spin and disable auto button when entering battle
 		try { stopAutoSpinLoop(); } catch(e) {}
-		showMessage(`${t('encounterEnemy')} ${type}，${t('enterBattle')}`);
+		const typeLabel = t(`enemyType_${type}`) !== `enemyType_${type}` ? t(`enemyType_${type}`) : type;
+		const sep = (typeof currentLanguage !== 'undefined' && currentLanguage === 'zh-TW') ? '，' : ' — ';
+		showMessage(`${t('encounterEnemy')} ${typeLabel}${sep}${t('enterBattle')}`);
 
 		// If any shop/trading panels are open (caravan/trading post/black market), close them
 		try {
@@ -123,9 +125,14 @@ const BattleMixin = {
 
 		// Store enemy type (for displaying corresponding image)
 		this.enemy.type = type;
-		// Generate enemy name: use dedicated 'boss' name pool for true boss
+		// Generate enemy name with structured nameParts so language switching translates live
 		const nameType = (type === 'boss') ? 'boss' : type;
-		this.enemy.name = genEnemyName(nameType);
+		if (typeof genEnemyNameParts === 'function' && typeof formatEnemyName === 'function') {
+			this.enemy.nameParts = genEnemyNameParts(nameType);
+			this.enemy.name = formatEnemyName(this.enemy.nameParts);
+		} else {
+			this.enemy.name = genEnemyName(nameType);
+		}
 		showMessage(`${t('encounterEnemyName')}${this.enemy.name}`);
 
 		// Disable movement buttons during battle
@@ -184,8 +191,8 @@ const BattleMixin = {
 		this.enemy.strength = stats.strength * strengthBonus;
 
 		if (this.inPyramid) {
-			this.enemy.name += ` (金字塔-地圖${this.difficulty})`;
-			showMessage(`${t('pyramidEnemyStrong')}${hpMultiplier.toFixed(1)}、${t('attackX')}${atkMultiplier.toFixed(1)}、${t('strengthX')}${strengthBonus.toFixed(1)}`);
+			this.enemy.name += ` ${t('pyramidEnemyTag', { diff: this.difficulty })}`;
+			showMessage(`${t('pyramidEnemyStrong')}${hpMultiplier.toFixed(1)} | ${t('attackX')}${atkMultiplier.toFixed(1)} | ${t('strengthX')}${strengthBonus.toFixed(1)}`);
 		}
 
 		this.enemy.hp = this.enemy.max_hp;
@@ -203,11 +210,11 @@ const BattleMixin = {
 					const heal = Math.max(1, Math.floor((this.player.max_hp || 0) * pct));
 					this.player.hp = Math.min(this.player.max_hp, (this.player.hp || 0) + heal);
 					this.player._bloodline_revive_used = true;
-					if(typeof this.showMessage === 'function') this.showMessage(`🧩 血脈開場：立即回復 ${heal} HP`);
+					if(typeof this.showMessage === 'function') this.showMessage(t('bloodline_start_heal', { heal }));
 				}
 				if(bl.modifiers && typeof bl.modifiers.start_shield !== 'undefined'){
 					this.player.shield = (this.player.shield || 0) + bl.modifiers.start_shield;
-					this.showMessage(`🔰 血脈效果：獲得 ${bl.modifiers.start_shield} 點護盾`);
+					this.showMessage(t('bloodline_start_shield', { shield: bl.modifiers.start_shield }));
 				}
 			}
 		}catch(e){ console.warn('Battle start bloodline handling failed', e); }
@@ -303,7 +310,7 @@ const BattleMixin = {
 					if (Math.random() < chance) {
 						// 有機會被戰鬥幸運閃避（會消耗一點幸運）
 						if (Math.random() < this._calcDodgeChance()) {
-							showMessage('🎲 戰鬥幸運發揮，避免屍毒！');
+							showMessage(t('battle_luck_evaded_corpse_poison'));
 							if (this.player.luck_combat > 0) {
 								this.player.luck_combat = Math.max(0, this.player.luck_combat - 1);
 								showMessage(t('luckConsumed', { remaining: this.player.luck_combat }));
@@ -319,7 +326,7 @@ const BattleMixin = {
 								this.player.debuffs = this.player.debuffs || {};
 								this.player.debuffs.corpse_poison = { turns: 3, dmg: perTick };
 							}
-							showMessage(`💀 屍毒蔓延！每回合失血 ${perTick}（持續 3 回合）`);
+							showMessage(t('corpse_poison_spread', { perTick }));
 							// Update status to show effect
 							this.updateStatus();
 						}
@@ -858,7 +865,7 @@ const BattleMixin = {
 				}
 				if (total > 0) {
 					this.player.hp = Math.max(0, this.player.hp - total);
-					showMessage(`💀 屍毒：受到 ${total} 點傷害（${info.stacks.length} 層，最短 ${minTurns} 回合）`);
+					showMessage(t('corpse_poison_tick_stacks', { total, stacks: info.stacks.length, turns: minTurns }));
 				}
 				// decrement and cleanup
 				for (let i = info.stacks.length - 1; i >= 0; i--) {
@@ -875,7 +882,7 @@ const BattleMixin = {
 			} else if (info.turns > 0) {
 				// legacy single-object format
 				this.player.hp = Math.max(0, this.player.hp - info.dmg);
-				showMessage(`💀 屍毒：受到 ${info.dmg} 點傷害（剩餘 ${info.turns} 回合）`);
+				showMessage(t('corpse_poison_tick_single', { dmg: info.dmg, turns: info.turns }));
 				info.turns -= 1;
 				if (info.turns <= 0) {
 					delete d.corpse_poison;

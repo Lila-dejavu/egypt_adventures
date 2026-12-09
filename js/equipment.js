@@ -54,18 +54,18 @@ const EquipmentMixin = {
 		if (!it) return '';
 
 		const parts = [];
-		if (it.atk) parts.push(`攻+${it.atk}`);
-		if (it.def) parts.push(`防+${it.def}`);
-		if (it.enhanceLevel) parts.unshift(`強化+${it.enhanceLevel}`);
-		if (it.luck_gold) parts.push(`金運+${it.luck_gold}`);
-		if (it.luck_combat) parts.push(`戰運+${it.luck_combat}`);
-		if (it.max_hp_bonus) parts.push(`HP+${it.max_hp_bonus}`);
-		if (it.stamina_bonus) parts.push(`體力+${it.stamina_bonus}`);
-		if (it.mana_bonus) parts.push(`魔力+${it.mana_bonus}`);
-		if (it.crit_rate) parts.push(`暴擊+${it.crit_rate}%`);
-		if (it.combo_rate) parts.push(`連擊+${it.combo_rate}%`);
-		if (it.skill_power) parts.push(`技能+${it.skill_power}%`);
-		if (it.dodge_rate) parts.push(`閃避+${it.dodge_rate}%`);
+		if (it.atk) parts.push(`${t('attrAtk')}+${it.atk}`);
+		if (it.def) parts.push(`${t('attrDef')}+${it.def}`);
+		if (it.enhanceLevel) parts.unshift(`${t('attrEnhance')}+${it.enhanceLevel}`);
+		if (it.luck_gold) parts.push(`${t('attrGoldLuck')}+${it.luck_gold}`);
+		if (it.luck_combat) parts.push(`${t('attrCombatLuck')}+${it.luck_combat}`);
+		if (it.max_hp_bonus) parts.push(`${t('attrHp')}+${it.max_hp_bonus}`);
+		if (it.stamina_bonus) parts.push(`${t('attrStamina')}+${it.stamina_bonus}`);
+		if (it.mana_bonus) parts.push(`${t('attrMana')}+${it.mana_bonus}`);
+		if (it.crit_rate) parts.push(`${t('attrCrit')}+${it.crit_rate}%`);
+		if (it.combo_rate) parts.push(`${t('attrCombo')}+${it.combo_rate}%`);
+		if (it.skill_power) parts.push(`${t('attrSkill')}+${it.skill_power}%`);
+		if (it.dodge_rate) parts.push(`${t('attrDodge')}+${it.dodge_rate}%`);
 
 		const attr = parts.length ? ` (${parts.join(' ')})` : '';
 
@@ -76,10 +76,12 @@ const EquipmentMixin = {
 		else if (it.rarity === 'excellent') color = '#2ecc71';
 		else if (it.rarity === 'rare') color = '#3498db';
 
-		// Display affix for pyramid equipment
-		let displayName = it.name;
+		// Display localized item name and pyramid affix
+		const locName = (typeof localizeTerm === 'function') ? localizeTerm(it.name) : it.name;
+		let displayName = locName;
 		if (it.isPyramid && it.affixName) {
-			displayName = `<span style="color: ${it.affixColor};">${it.affixName}</span>${it.name}`;
+			const locAffix = (typeof localizeTerm === 'function') ? localizeTerm(it.affixName) : it.affixName;
+			displayName = `<span style="color: ${it.affixColor};">${locAffix}</span>${locName}`;
 		}
 
 		return `<span style="color: ${color}; font-weight: bold;">${displayName}</span>${attr}`;
@@ -140,7 +142,7 @@ const EquipmentMixin = {
 			if (it.mana_bonus) {
 				this.player.max_mana = (this.player.max_mana || 0) + it.mana_bonus;
 				this.player.mana = Math.min(this.player.max_mana, (this.player.mana || 0) + it.mana_bonus);
-				showMessage(`最大魔力 +${it.mana_bonus}`);
+				showMessage(`${t('maxManaBonus')} +${it.mana_bonus}`);
 			}
 
 			// Remove new item from inventory
@@ -184,7 +186,7 @@ const EquipmentMixin = {
 		if (it.mana_bonus) {
 			this.player.max_mana = Math.max(0, (this.player.max_mana || 0) - it.mana_bonus);
 			this.player.mana = Math.min(this.player.max_mana, this.player.mana || 0);
-			showMessage(`最大魔力 -${it.mana_bonus}`);
+			showMessage(`${t('maxManaBonus')} -${it.mana_bonus}`);
 		}
 
 		this.updateStatus();

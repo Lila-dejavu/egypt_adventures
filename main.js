@@ -37,12 +37,20 @@ document.addEventListener('DOMContentLoaded', async function() {
 		languageSelect.addEventListener('change', function() {
 			changeLanguage(this.value);
 			if (window.game) {
-				// 清空遊戲輸出區域（若存在）
-				if (output) output.innerHTML = '';
-				// 重新生成方向提示以更新語言
-				game.generateDirectionHints();
-				// 更新玩家和敵人狀態顯示
+				// Re-translate active enemy name if we have structured nameParts
+				if (game.inBattle && game.enemy && game.enemy.nameParts && typeof formatEnemyName === 'function') {
+					game.enemy.name = formatEnemyName(game.enemy.nameParts, currentLanguage);
+					if (game.inPyramid) {
+						game.enemy.name += ` ${t('pyramidEnemyTag', { diff: game.difficulty })}`;
+					}
+				}
+				// Update player and enemy status display without mutating game state
 				game.updateStatus();
+				// Outside battle, re-render existing direction hints in the new language (never re-roll or consume compass!)
+				if (!game.inBattle && typeof game.renderDirectionHints === 'function') {
+					if (output) output.innerHTML = '';
+					game.renderDirectionHints();
+				}
 			}
 		});
 	}

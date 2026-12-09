@@ -1,168 +1,233 @@
-// ===== 音樂系統 =====
-// Track data (ABC notation) is now in js/audio/trackData.js
+// ===== 音樂系統 (Warm 16-bit Middle Eastern Web Audio Synth & Sequencer) =====
+// Track data is defined in js/audio/trackData.js
+// Features: multi-voice lookahead scheduler, warm low-pass master bus, desert delay reverb,
+// synthesized Oud, Ney flute, Drone, Bass, Brass, and Egyptian Darbuka percussion.
+
 const MusicSystem = {
 	audioContext: null,
+	masterGain: null,
+	masterFilter: null,
+	compressor: null,
+	delaySend: null,
+	noiseBuffer: null,
+
 	isPlaying: false,
 	volume: 0.5,
-	currentNote: null,
 	isEnabled: false,
-	currentTrack: 'exploration', // 'exploration' 或 'battle'
+	currentTrack: 'exploration', // 'exploration' | 'battle' | 'victory'
 
-	// References to track data (loaded from TrackData)
-	explorationMusic: null,
-	battleMusic: null,
-	victoryMusic: null,
+	// Sequencer state
+	schedulerTimer: null,
+	victoryTimeout: null,
+	activeTrackData: null,
+	preparedTrack: null,
+	currentStep: 0,
+	nextStepTime: 0,
+	scheduleAheadTime: 0.14, // Lookahead window (seconds)
+	lookaheadMs: 25,         // Scheduler tick interval (ms)
+
 	noteFrequencies: null,
 
 	init() {
-		// Load track data from TrackData module
 		if (typeof TrackData !== 'undefined') {
-			this.explorationMusic = TrackData.exploration;
-			this.battleMusic = TrackData.battle;
-			this.victoryMusic = TrackData.victory;
 			this.noteFrequencies = TrackData.noteFrequencies;
 		} else {
 			console.error('TrackData not loaded - music will not work');
 			return;
 		}
 
-		// 初始化 Web Audio API
-		if (!this.audioContext) {
-			this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
-		}
-
-		// 從 localStorage 讀取設定
+		// Load saved preferences
 		const saved = localStorage.getItem('musicEnabled');
 		const savedVolume = localStorage.getItem('musicVolume');
 		this.isEnabled = saved === 'true';
-		this.volume = savedVolume ? parseFloat(savedVolume) : 0.5;
+		this.volume = savedVolume !== null ? Math.max(0, Math.min(1, parseFloat(savedVolume))) : 0.5;
+		if (isNaN(this.volume)) this.volume = 0.5;
 
-		// 解析三種音樂
-		this.parsedExploration = this.parseABC(this.explorationMusic);
-		this.parsedBattle = this.parseABC(this.battleMusic);
-		this.parsedVictory = this.parseABC(this.victoryMusic);
-		this.parsedMusic = this.parsedExploration; // 預設使用探索音樂
+		this.activeTrackData = TrackData.exploration;
+		this.preparedTrack = this._prepareTrack(this.activeTrackData);
 
 		this.updateUI();
+	},
+
+	/**
+	 * Lazily create and wire the master audio bus (requires user gesture in modern browsers)
+	 */
+	_ensureAudioGraph() {
+		if (!this.audioContext) {
+			const AudioCtx = window.AudioContext || window.webkitAudioContext;
+			this.audioContext = new AudioCtx();
+		}
+
+		if (!this.masterGain) {
+			const ctx = this.audioContext;
+
+			// Master Dynamics Compressor to prevent harsh clipping when multiple voices layer
+			this.compressor = ctx.createDynamicsCompressor();
+			this.compressor.threshold.setValueAtTime(-16, ctx.currentTime);
+			this.compressor.knee.setValueAtTime(18, ctx.currentTime);
+			this.compressor.ratio.setValueAtTime(4, ctx.currentTime);
+			this.compressor.attack.setValueAtTime(0.006, ctx.currentTime);
+			this.compressor.release.setValueAtTime(0.18, ctx.currentTime);
+
+			// Warm master low-pass filter to remove digital harshness
+			this.masterFilter = ctx.createBiquadFilter();
+			this.masterFilter.type = 'lowpass';
+			this.masterFilter.frequency.setValueAtTime(3800, ctx.currentTime);
+			this.masterFilter.Q.setValueAtTime(0.6, ctx.currentTime);
+
+			// Master output gain (real-time volume slider target)
+			this.masterGain = ctx.createGain();
+			this.masterGain.gain.setValueAtTime(this._effectiveMasterVolume(), ctx.currentTime);
+
+			// Subtle desert echo / reverb bus (warm filtered feedback delay)
+			this.delaySend = ctx.createGain();
+			this.delaySend.gain.setValueAtTime(0.22, ctx.currentTime);
+
+			const delayNode = ctx.createDelay(1.0);
+			delayNode.delayTime.setValueAtTime(0.285, ctx.currentTime);
+
+			const delayFilter = ctx.createBiquadFilter();
+			delayFilter.type = 'lowpass';
+			delayFilter.frequency.setValueAtTime(1650, ctx.currentTime);
+
+			const delayFeedback = ctx.createGain();
+			delayFeedback.gain.setValueAtTime(0.26, ctx.currentTime);
+
+			// Wire dry & wet buses
+			this.masterFilter.connect(this.compressor);
+			this.delaySend.connect(delayNode);
+			delayNode.connect(delayFilter);
+			delayFilter.connect(delayFeedback);
+			delayFeedback.connect(delayNode);
+			delayFilter.connect(this.compressor);
+
+			this.compressor.connect(this.masterGain);
+			this.masterGain.connect(ctx.destination);
+
+			// Pre-build reusable noise buffer for Darbuka Tak / Ka hits
+			const bufferSize = Math.floor(ctx.sampleRate * 0.15);
+			const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+			const data = buffer.getChannelData(0);
+			for (let i = 0; i < bufferSize; i++) {
+				data[i] = Math.random() * 2 - 1;
+			}
+			this.noiseBuffer = buffer;
+		}
+	},
+
+	_effectiveMasterVolume() {
+		// Gentle scaling so 50% slider feels comfortable and never blares
+		return this.volume * 0.55;
+	},
+
+	/**
+	 * Convert declarative TrackData into a step-indexed lookup table for O(1) scheduling
+	 */
+	_prepareTrack(trackData) {
+		if (!trackData) return null;
+		const totalSteps = trackData.totalSteps || 64;
+		const stepMap = Array.from({ length: totalSteps }, () => []);
+		const secondsPerStep = (60 / trackData.bpm) / 4; // 16th note duration
+
+		for (const voice of trackData.tracks || []) {
+			if (voice.events) {
+				for (const ev of voice.events) {
+					const step = ev[0];
+					const note = ev[1];
+					const durSteps = ev[2] || 2;
+					if (step >= 0 && step < totalSteps) {
+						stepMap[step].push({
+							instrument: voice.instrument,
+							note,
+							duration: durSteps * secondsPerStep,
+							gain: voice.gain || 0.3
+						});
+					}
+				}
+			}
+
+			if (voice.barPatterns) {
+				const stepsPerBar = trackData.stepsPerBar || 16;
+				voice.barPatterns.forEach((pattern, barIdx) => {
+					for (let s = 0; s < pattern.length && s < stepsPerBar; s++) {
+						const ch = pattern[s];
+						if (ch === '.' || ch === ' ') continue;
+						const globalStep = barIdx * stepsPerBar + s;
+						if (globalStep < totalSteps) {
+							stepMap[globalStep].push({
+								instrument: voice.instrument,
+								hit: ch, // 'D' (Dum), 'T' (Tak), 'k' (Ka)
+								gain: voice.gain || 0.35
+							});
+						}
+					}
+				});
+			}
+		}
+
+		return {
+			bpm: trackData.bpm,
+			totalSteps,
+			loop: trackData.loop !== false,
+			secondsPerStep,
+			stepMap
+		};
 	},
 
 	switchTrack(trackName) {
 		if (trackName === this.currentTrack) return;
 
 		const wasPlaying = this.isPlaying;
-
-		// 停止當前音樂
 		this.stop();
 
-		// 切換音軌
 		this.currentTrack = trackName;
 		if (trackName === 'battle') {
-			this.parsedMusic = this.parsedBattle;
-			console.log('🎵 Switched to battle music');
+			this.activeTrackData = TrackData.battle;
 		} else if (trackName === 'victory') {
-			this.parsedMusic = this.parsedVictory;
-			console.log('🎵 Switched to victory music');
+			this.activeTrackData = TrackData.victory;
 		} else {
-			this.parsedMusic = this.parsedExploration;
-			console.log('🎵 Switched to exploration music');
+			this.activeTrackData = TrackData.exploration;
 		}
+		this.preparedTrack = this._prepareTrack(this.activeTrackData);
 
-		// 如果之前在播放，繼續播放新音軌
 		if (wasPlaying && this.isEnabled) {
 			setTimeout(() => {
 				this.play();
-			}, 100);
+			}, 80);
 		}
 	},
 
-	// 播放勝利音樂（單次播放，結束後切換回探索音樂）
+	/**
+	 * Play victory fanfare once, then return to exploration music
+	 */
 	playVictory(callback) {
 		if (!this.isEnabled) {
 			if (callback) callback();
 			return;
 		}
 
-		// 停止當前音樂
 		this.stop();
-
-		// 設定勝利音樂
 		this.currentTrack = 'victory';
-		this.parsedMusic = this.parsedVictory;
-		this.isPlaying = true;
-		this.currentNoteIndex = 0;
+		this.activeTrackData = TrackData.victory;
+		this.preparedTrack = this._prepareTrack(this.activeTrackData);
 
-		console.log('🎵 Playing victory music');
+		this.play();
 
-		// 播放勝利音樂
-		this.playNextNote();
+		const totalDurationMs = this.preparedTrack
+			? this.preparedTrack.totalSteps * this.preparedTrack.secondsPerStep * 1000
+			: 6000;
 
-		// 計算勝利音樂總時長
-		const totalDuration = this.parsedVictory.notes.reduce((sum, note) => sum + note.duration, 0);
-
-		// 音樂結束後切換回探索音樂
-		setTimeout(() => {
+		this.victoryTimeout = setTimeout(() => {
+			this.victoryTimeout = null;
 			this.stop();
-			this.switchTrack('exploration');
+			this.currentTrack = 'exploration';
+			this.activeTrackData = TrackData.exploration;
+			this.preparedTrack = this._prepareTrack(this.activeTrackData);
+			if (this.isEnabled) {
+				this.play();
+			}
 			if (callback) callback();
-		}, totalDuration * 1000 + 500); // 多加0.5秒緩衝
-	},
-
-	parseABC(abc) {
-		const lines = abc.split('\n').filter(line => !line.trim().startsWith('%') && line.trim().length > 0);
-		const notes = [];
-		let tempo = 120; // 預設速度
-		let defaultLength = 8; // 預設八分音符
-
-		// 解析標頭資訊
-		for (const line of lines) {
-			if (line.startsWith('Q:')) {
-				const match = line.match(/Q:(\d+)/);
-				if (match) tempo = parseInt(match[1]);
-			}
-			if (line.startsWith('L:')) {
-				const match = line.match(/L:1\/(\d+)/);
-				if (match) defaultLength = parseInt(match[1]);
-			}
-		}
-
-		// 解析音符行
-		for (const line of lines) {
-			if (line.startsWith('X:') || line.startsWith('T:') || line.startsWith('M:') ||
-			    line.startsWith('L:') || line.startsWith('Q:') || line.startsWith('K:') ||
-			    line.startsWith('[V:') || line.includes('---')) {
-				continue;
-			}
-
-			// 移除小節線和其他符號
-			const cleanLine = line.replace(/\|/g, ' ').replace(/:/g, '').trim();
-			if (!cleanLine) continue;
-
-			// 解析音符（支援 ABC 記譜中的 C' 高音表示法）
-			const tokens = cleanLine.match(/([A-Ga-g][',]*|z)(\d*)/g);
-			if (!tokens) continue;
-
-			for (const token of tokens) {
-				const match = token.match(/([A-Ga-g][',]*|z)(\d*)/);
-				if (match) {
-					let noteName = match[1];
-					let duration = match[2] ? parseInt(match[2]) : 1;
-
-					// 計算實際持續時間（秒）
-					const beatDuration = 60 / tempo; // 一拍的秒數
-					const noteDuration = (beatDuration * 4 * duration) / defaultLength;
-
-					const frequency = this.noteFrequencies[noteName] || 0;
-
-					notes.push({
-						note: noteName,
-						duration: noteDuration,
-						frequency: frequency
-					});
-				}
-			}
-		}
-
-		return { notes, tempo };
+		}, totalDurationMs + 300);
 	},
 
 	toggle() {
@@ -170,11 +235,9 @@ const MusicSystem = {
 		localStorage.setItem('musicEnabled', this.isEnabled);
 
 		if (this.isEnabled) {
-			// 確保 AudioContext 已恢復（瀏覽器安全要求）
+			this._ensureAudioGraph();
 			if (this.audioContext.state === 'suspended') {
-				this.audioContext.resume().then(() => {
-					this.play();
-				});
+				this.audioContext.resume().then(() => this.play());
 			} else {
 				this.play();
 			}
@@ -186,109 +249,399 @@ const MusicSystem = {
 	},
 
 	setVolume(value) {
-		this.volume = value / 100;
+		const num = parseFloat(value);
+		this.volume = isNaN(num) ? 0.5 : Math.max(0, Math.min(1, num / 100));
 		localStorage.setItem('musicVolume', this.volume);
-		// 如果正在播放，更新音量（需考慮音軌類型的音量倍增器）
-		if (this.currentNote && this.currentNote.gainNode) {
-			const trackVolumeMultiplier = this.currentTrack === 'battle' ? 0.5 : 1.0;
-			const finalVolume = this.volume * trackVolumeMultiplier;
-			this.currentNote.gainNode.gain.value = finalVolume;
+
+		// Real-time smooth volume adjustment (no clicks)
+		if (this.audioContext && this.masterGain) {
+			this.masterGain.gain.setTargetAtTime(
+				this._effectiveMasterVolume(),
+				this.audioContext.currentTime,
+				0.03
+			);
 		}
 	},
 
 	play() {
-		if (!this.isEnabled || this.isPlaying || !this.parsedMusic) return;
+		if (!this.isEnabled || this.isPlaying || !this.preparedTrack) return;
+
+		this._ensureAudioGraph();
+		const ctx = this.audioContext;
+		if (ctx.state === 'suspended') {
+			ctx.resume().catch(() => {});
+		}
+
+		// Restore master volume smoothly in case stop() faded it down
+		this.masterGain.gain.cancelScheduledValues(ctx.currentTime);
+		this.masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+		this.masterGain.gain.linearRampToValueAtTime(this._effectiveMasterVolume(), ctx.currentTime + 0.08);
+
 		this.isPlaying = true;
-		this.currentNoteIndex = 0;
-		this.playNextNote();
-		console.log('Music playing... Total notes:', this.parsedMusic.notes.length);
-	},
+		this.currentStep = 0;
+		this.nextStepTime = ctx.currentTime + 0.05;
 
-	playNextNote() {
-		if (!this.isPlaying || !this.parsedMusic) return;
-
-		const notes = this.parsedMusic.notes;
-		if (this.currentNoteIndex >= notes.length) {
-			// 樂曲結束，循環播放
-			this.currentNoteIndex = 0;
-		}
-
-		const noteData = notes[this.currentNoteIndex];
-		this.currentNoteIndex++;
-
-		if (noteData.frequency > 0) {
-			// 播放音符
-			this.playTone(noteData.frequency, noteData.duration);
-		}
-
-		// 安排下一個音符
-		this.nextNoteTimeout = setTimeout(() => {
-			this.playNextNote();
-		}, noteData.duration * 1000);
-	},
-
-	playTone(frequency, duration) {
-		try {
-			const oscillator = this.audioContext.createOscillator();
-			const gainNode = this.audioContext.createGain();
-
-			oscillator.connect(gainNode);
-			gainNode.connect(this.audioContext.destination);
-
-			// 根據音軌選擇音色
-			if (this.currentTrack === 'battle') {
-				// 戰鬥音樂：使用方波創造更尖銳、激烈的音色
-				oscillator.type = 'square';
-			} else {
-				// 探索音樂：使用三角波創造較柔和的音色
-				oscillator.type = 'triangle';
-			}
-
-			oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
-
-			// 設定音量包絡（ADSR）
-			const now = this.audioContext.currentTime;
-			const attackTime = this.currentTrack === 'battle' ? 0.01 : 0.02;
-			const releaseTime = this.currentTrack === 'battle' ? 0.05 : 0.1;
-
-			// 根據音軌類型調整音量
-			const trackVolumeMultiplier = this.currentTrack === 'battle' ? 0.5 : 1.0;
-			const finalVolume = this.volume * trackVolumeMultiplier;
-
-			gainNode.gain.setValueAtTime(0, now);
-			gainNode.gain.linearRampToValueAtTime(finalVolume, now + attackTime);
-			gainNode.gain.setValueAtTime(finalVolume, now + duration - releaseTime);
-			gainNode.gain.linearRampToValueAtTime(0, now + duration);
-
-			oscillator.start(now);
-			oscillator.stop(now + duration);
-
-			this.currentNote = { oscillator, gainNode };
-		} catch (e) {
-			console.error('Error playing tone:', e);
-		}
+		this.schedulerTimer = setInterval(() => this._schedulerTick(), this.lookaheadMs);
 	},
 
 	stop() {
 		this.isPlaying = false;
 
-		if (this.nextNoteTimeout) {
-			clearTimeout(this.nextNoteTimeout);
-			this.nextNoteTimeout = null;
+		if (this.schedulerTimer) {
+			clearInterval(this.schedulerTimer);
+			this.schedulerTimer = null;
+		}
+		if (this.victoryTimeout) {
+			clearTimeout(this.victoryTimeout);
+			this.victoryTimeout = null;
 		}
 
-		if (this.currentNote) {
-			try {
-				if (this.currentNote.oscillator) {
-					this.currentNote.oscillator.stop();
+		// Smooth 50ms fade-out to avoid audio pop
+		if (this.audioContext && this.masterGain) {
+			const now = this.audioContext.currentTime;
+			this.masterGain.gain.cancelScheduledValues(now);
+			this.masterGain.gain.setTargetAtTime(0.0001, now, 0.025);
+		}
+	},
+
+	_schedulerTick() {
+		if (!this.isPlaying || !this.preparedTrack || !this.audioContext) return;
+		const ctx = this.audioContext;
+		const track = this.preparedTrack;
+
+		while (this.nextStepTime < ctx.currentTime + this.scheduleAheadTime) {
+			if (this.currentStep >= track.totalSteps) {
+				if (track.loop) {
+					this.currentStep = 0;
+				} else {
+					clearInterval(this.schedulerTimer);
+					this.schedulerTimer = null;
+					this.isPlaying = false;
+					return;
 				}
-			} catch (e) {
-				// 音符可能已經停止
 			}
-			this.currentNote = null;
+
+			const events = track.stepMap[this.currentStep];
+			if (events && events.length) {
+				for (const ev of events) {
+					this._triggerVoice(ev, this.nextStepTime);
+				}
+			}
+
+			this.nextStepTime += track.secondsPerStep;
+			this.currentStep++;
+		}
+	},
+
+	_triggerVoice(ev, time) {
+		if (ev.instrument === 'darbuka') {
+			this._playDarbuka(ev.hit, time, ev.gain);
+			return;
 		}
 
-		console.log('Music stopped');
+		const freq = this.noteFrequencies ? this.noteFrequencies[ev.note] : 0;
+		if (!freq) return;
+
+		switch (ev.instrument) {
+			case 'oud':
+				this._playOud(freq, time, ev.duration, ev.gain);
+				break;
+			case 'ney':
+				this._playNey(freq, time, ev.duration, ev.gain);
+				break;
+			case 'drone':
+				this._playDrone(freq, time, ev.duration, ev.gain);
+				break;
+			case 'bass':
+				this._playBass(freq, time, ev.duration, ev.gain);
+				break;
+			case 'brass':
+				this._playBrass(freq, time, ev.duration, ev.gain);
+				break;
+			default:
+				this._playOud(freq, time, ev.duration, ev.gain);
+				break;
+		}
+	},
+
+	// --- Instrument 1: Oud (Warm Middle Eastern plucked lute) ---
+	_playOud(freq, time, duration, volume) {
+		const ctx = this.audioContext;
+		const osc1 = ctx.createOscillator();
+		const osc2 = ctx.createOscillator();
+		const filter = ctx.createBiquadFilter();
+		const env = ctx.createGain();
+
+		osc1.type = 'triangle';
+		osc2.type = 'sawtooth';
+		osc1.frequency.setValueAtTime(freq, time);
+		osc2.frequency.setValueAtTime(freq * 1.002, time); // Subtle doubled-course shimmer (Oud has paired strings!)
+
+		const osc2Gain = ctx.createGain();
+		osc2Gain.gain.setValueAtTime(0.24, time);
+
+		// Pluck filter envelope: crisp wooden attack -> warm woody decay
+		filter.type = 'lowpass';
+		filter.Q.setValueAtTime(1.2, time);
+		filter.frequency.setValueAtTime(Math.min(2600, freq * 5.5), time);
+		filter.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 1.8), time + Math.min(0.28, duration));
+
+		const tail = Math.max(duration, 0.22);
+		env.gain.setValueAtTime(0.0001, time);
+		env.gain.linearRampToValueAtTime(volume, time + 0.008);
+		env.gain.exponentialRampToValueAtTime(volume * 0.32, time + Math.min(0.18, tail * 0.45));
+		env.gain.exponentialRampToValueAtTime(0.0001, time + tail + 0.08);
+
+		osc1.connect(filter);
+		osc2.connect(osc2Gain);
+		osc2Gain.connect(filter);
+		filter.connect(env);
+		env.connect(this.masterFilter);
+		env.connect(this.delaySend);
+
+		osc1.start(time);
+		osc2.start(time);
+		osc1.stop(time + tail + 0.1);
+		osc2.stop(time + tail + 0.1);
+	},
+
+	// --- Instrument 2: Egyptian Ney (Breathy desert reed flute with gentle vibrato) ---
+	_playNey(freq, time, duration, volume) {
+		const ctx = this.audioContext;
+		const osc = ctx.createOscillator();
+		const harmonic = ctx.createOscillator();
+		const lfo = ctx.createOscillator();
+		const lfoGain = ctx.createGain();
+		const filter = ctx.createBiquadFilter();
+		const env = ctx.createGain();
+
+		osc.type = 'sine';
+		harmonic.type = 'triangle';
+		osc.frequency.setValueAtTime(freq, time);
+		harmonic.frequency.setValueAtTime(freq * 2, time);
+
+		const harmGain = ctx.createGain();
+		harmGain.gain.setValueAtTime(0.12, time);
+
+		// Expressive subtle vibrato (~5.2 Hz) fading in after breath attack
+		lfo.frequency.setValueAtTime(5.2, time);
+		lfoGain.gain.setValueAtTime(0, time);
+		lfoGain.gain.linearRampToValueAtTime(freq * 0.006, time + Math.min(0.25, duration * 0.5));
+		lfo.connect(lfoGain);
+		lfoGain.connect(osc.frequency);
+		lfoGain.connect(harmonic.frequency);
+
+		filter.type = 'lowpass';
+		filter.frequency.setValueAtTime(1900, time);
+
+		const attack = Math.min(0.075, duration * 0.25);
+		const release = Math.min(0.14, duration * 0.3);
+		env.gain.setValueAtTime(0.0001, time);
+		env.gain.linearRampToValueAtTime(volume, time + attack);
+		env.gain.setValueAtTime(volume * 0.85, time + Math.max(attack, duration - release));
+		env.gain.exponentialRampToValueAtTime(0.0001, time + duration + 0.06);
+
+		osc.connect(filter);
+		harmonic.connect(harmGain);
+		harmGain.connect(filter);
+		filter.connect(env);
+		env.connect(this.masterFilter);
+		env.connect(this.delaySend);
+
+		osc.start(time);
+		harmonic.start(time);
+		lfo.start(time);
+		osc.stop(time + duration + 0.08);
+		harmonic.stop(time + duration + 0.08);
+		lfo.stop(time + duration + 0.08);
+	},
+
+	// --- Instrument 3: Desert Drone (Warm low modal foundation) ---
+	_playDrone(freq, time, duration, volume) {
+		const ctx = this.audioContext;
+		const osc = ctx.createOscillator();
+		const filter = ctx.createBiquadFilter();
+		const env = ctx.createGain();
+
+		osc.type = 'triangle';
+		osc.frequency.setValueAtTime(freq, time);
+
+		filter.type = 'lowpass';
+		filter.frequency.setValueAtTime(380, time);
+
+		env.gain.setValueAtTime(0.0001, time);
+		env.gain.linearRampToValueAtTime(volume, time + 0.25);
+		env.gain.setValueAtTime(volume * 0.85, time + Math.max(0.3, duration - 0.25));
+		env.gain.exponentialRampToValueAtTime(0.0001, time + duration + 0.1);
+
+		osc.connect(filter);
+		filter.connect(env);
+		env.connect(this.masterFilter);
+
+		osc.start(time);
+		osc.stop(time + duration + 0.12);
+	},
+
+	// --- Instrument 4: Warm 16-bit Battle Bass ---
+	_playBass(freq, time, duration, volume) {
+		const ctx = this.audioContext;
+		const osc = ctx.createOscillator();
+		const sub = ctx.createOscillator();
+		const filter = ctx.createBiquadFilter();
+		const env = ctx.createGain();
+
+		osc.type = 'sawtooth';
+		sub.type = 'triangle';
+		osc.frequency.setValueAtTime(freq, time);
+		sub.frequency.setValueAtTime(freq, time);
+
+		filter.type = 'lowpass';
+		filter.frequency.setValueAtTime(720, time);
+		filter.frequency.exponentialRampToValueAtTime(260, time + duration);
+
+		env.gain.setValueAtTime(0.0001, time);
+		env.gain.linearRampToValueAtTime(volume, time + 0.01);
+		env.gain.exponentialRampToValueAtTime(volume * 0.45, time + duration * 0.7);
+		env.gain.exponentialRampToValueAtTime(0.0001, time + duration + 0.03);
+
+		osc.connect(filter);
+		sub.connect(filter);
+		filter.connect(env);
+		env.connect(this.masterFilter);
+
+		osc.start(time);
+		sub.start(time);
+		osc.stop(time + duration + 0.05);
+		sub.stop(time + duration + 0.05);
+	},
+
+	// --- Instrument 5: Warm Victory Brass ---
+	_playBrass(freq, time, duration, volume) {
+		const ctx = this.audioContext;
+		const osc1 = ctx.createOscillator();
+		const osc2 = ctx.createOscillator();
+		const filter = ctx.createBiquadFilter();
+		const env = ctx.createGain();
+
+		osc1.type = 'sawtooth';
+		osc2.type = 'sawtooth';
+		osc1.frequency.setValueAtTime(freq, time);
+		osc2.frequency.setValueAtTime(freq * 1.004, time);
+
+		filter.type = 'lowpass';
+		filter.frequency.setValueAtTime(450, time);
+		filter.frequency.linearRampToValueAtTime(2200, time + Math.min(0.14, duration * 0.35));
+		filter.frequency.exponentialRampToValueAtTime(1100, time + duration);
+
+		env.gain.setValueAtTime(0.0001, time);
+		env.gain.linearRampToValueAtTime(volume, time + 0.045);
+		env.gain.setValueAtTime(volume * 0.8, time + Math.max(0.08, duration - 0.18));
+		env.gain.exponentialRampToValueAtTime(0.0001, time + duration + 0.15);
+
+		osc1.connect(filter);
+		osc2.connect(filter);
+		filter.connect(env);
+		env.connect(this.masterFilter);
+		env.connect(this.delaySend);
+
+		osc1.start(time);
+		osc2.start(time);
+		osc1.stop(time + duration + 0.18);
+		osc2.stop(time + duration + 0.18);
+	},
+
+	// --- Instrument 6: Egyptian Darbuka Hand Drum (Dum / Tak / Ka) ---
+	_playDarbuka(hit, time, volume) {
+		const ctx = this.audioContext;
+
+		if (hit === 'D') {
+			// DUM: warm resonant low hand-strike in drum center
+			const osc = ctx.createOscillator();
+			const env = ctx.createGain();
+			osc.type = 'sine';
+			osc.frequency.setValueAtTime(150, time);
+			osc.frequency.exponentialRampToValueAtTime(62, time + 0.095);
+
+			env.gain.setValueAtTime(0.0001, time);
+			env.gain.linearRampToValueAtTime(volume * 1.05, time + 0.004);
+			env.gain.exponentialRampToValueAtTime(0.0001, time + 0.16);
+
+			osc.connect(env);
+			env.connect(this.masterFilter);
+			osc.start(time);
+			osc.stop(time + 0.18);
+		} else {
+			// TAK ('T') or KA ('k'): crisp rim tap using band-passed noise + subtle metallic body ping
+			const isSoft = hit === 'k';
+			const level = isSoft ? volume * 0.28 : volume * 0.55;
+
+			if (this.noiseBuffer) {
+				const noise = ctx.createBufferSource();
+				noise.buffer = this.noiseBuffer;
+
+				const bp = ctx.createBiquadFilter();
+				bp.type = 'bandpass';
+				bp.frequency.setValueAtTime(isSoft ? 3600 : 2500, time);
+				bp.Q.setValueAtTime(2.4, time);
+
+				const nEnv = ctx.createGain();
+				nEnv.gain.setValueAtTime(0.0001, time);
+				nEnv.gain.linearRampToValueAtTime(level, time + 0.002);
+				nEnv.gain.exponentialRampToValueAtTime(0.0001, time + (isSoft ? 0.032 : 0.055));
+
+				noise.connect(bp);
+				bp.connect(nEnv);
+				nEnv.connect(this.masterFilter);
+
+				noise.start(time);
+				noise.stop(time + 0.07);
+			}
+
+			if (!isSoft) {
+				// Crisp darbuka rim tone
+				const ping = ctx.createOscillator();
+				const pEnv = ctx.createGain();
+				ping.type = 'triangle';
+				ping.frequency.setValueAtTime(490, time);
+				ping.frequency.exponentialRampToValueAtTime(320, time + 0.035);
+
+				pEnv.gain.setValueAtTime(0.0001, time);
+				pEnv.gain.linearRampToValueAtTime(volume * 0.24, time + 0.002);
+				pEnv.gain.exponentialRampToValueAtTime(0.0001, time + 0.045);
+
+				ping.connect(pEnv);
+				pEnv.connect(this.masterFilter);
+				ping.start(time);
+				ping.stop(time + 0.055);
+			}
+		}
+	},
+
+	/**
+	 * Subtle wooden/golden click SFX when each slot reel lands (pitched on D Hijaz chord)
+	 */
+	playReelStopSfx(reelIndex) {
+		if (!this.isEnabled || !this.audioContext || this.audioContext.state !== 'running') return;
+		this._ensureAudioGraph();
+		const ctx = this.audioContext;
+		const now = ctx.currentTime;
+		const pitches = [587.33, 739.99, 880.00]; // D5, F#5, A5
+		const freq = pitches[reelIndex % pitches.length];
+
+		const osc = ctx.createOscillator();
+		const env = ctx.createGain();
+		osc.type = 'triangle';
+		osc.frequency.setValueAtTime(freq, now);
+		osc.frequency.exponentialRampToValueAtTime(freq * 0.92, now + 0.06);
+
+		env.gain.setValueAtTime(0.0001, now);
+		env.gain.linearRampToValueAtTime(0.22, now + 0.004);
+		env.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+
+		osc.connect(env);
+		env.connect(this.masterFilter);
+		osc.start(now);
+		osc.stop(now + 0.09);
 	},
 
 	updateUI() {
@@ -297,17 +650,19 @@ const MusicSystem = {
 		const volumeDisplay = document.getElementById('volume-display');
 
 		if (toggleBtn) {
+			const onLabel = (typeof t === 'function' && t('musicOn') !== 'musicOn') ? t('musicOn') : '音樂：開啟';
+			const offLabel = (typeof t === 'function' && t('musicOff') !== 'musicOff') ? t('musicOff') : '音樂：關閉';
 			if (this.isEnabled) {
-				toggleBtn.innerHTML = '🔊 <span data-i18n="musicOn">音樂：開啟</span>';
+				toggleBtn.innerHTML = `🔊 <span data-i18n="musicOn">${onLabel}</span>`;
 				toggleBtn.style.background = '#d4edda';
 			} else {
-				toggleBtn.innerHTML = '🔇 <span data-i18n="musicOff">音樂：關閉</span>';
+				toggleBtn.innerHTML = `🔇 <span data-i18n="musicOff">${offLabel}</span>`;
 				toggleBtn.style.background = '#f4e4c1';
 			}
 		}
 
 		if (volumeSlider) {
-			volumeSlider.value = this.volume * 100;
+			volumeSlider.value = Math.round(this.volume * 100);
 		}
 
 		if (volumeDisplay) {

@@ -50,7 +50,8 @@ const UIMixin = {
 			let setBonusHtml = '';
 			if (setBonus) {
 				const rarityText = this._getRarityText(setBonus.rarity);
-				setBonusHtml = `<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 4px 8px; border-radius: 4px; color: white; font-size: 11px; margin: 4px 0;">⚡ ${setBonus.name} (${rarityText})</div>`;
+				const bonusTitle = typeof localizeTerm === 'function' ? localizeTerm(setBonus.name) : setBonus.name;
+				setBonusHtml = `<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 4px 8px; border-radius: 4px; color: white; font-size: 11px; margin: 4px 0;">⚡ ${bonusTitle} (${rarityText})</div>`;
 			}
 			
 			// Show active debuffs (e.g., 屍毒)
@@ -60,10 +61,10 @@ const UIMixin = {
 				if (cp.stacks && Array.isArray(cp.stacks)) {
 					const total = cp.stacks.reduce((s, st) => s + (st.dmg || 0), 0);
 					const minTurns = cp.stacks.reduce((m, st) => Math.min(m, st.turns || Infinity), Infinity) || 0;
-					debuffHtml = `<div style="margin-top:6px;color:#b03030;font-weight:bold;">💀 屍毒：${cp.stacks.length} 層（每回合 -${total} HP，最短 ${minTurns} 回合）</div>`;
+					debuffHtml = `<div style="margin-top:6px;color:#b03030;font-weight:bold;">${t('corpsePoisonStacksUI', { stacks: cp.stacks.length, total, turns: minTurns })}</div>`;
 				} else {
 					const cpLegacy = cp;
-					debuffHtml = `<div style="margin-top:6px;color:#b03030;font-weight:bold;">💀 屍毒：剩餘 ${cpLegacy.turns} 回合（每回合 -${cpLegacy.dmg} HP）</div>`;
+					debuffHtml = `<div style="margin-top:6px;color:#b03030;font-weight:bold;">${t('corpsePoisonTurnsUI', { turns: cpLegacy.turns, dmg: cpLegacy.dmg })}</div>`;
 				}
 			}
 
@@ -170,17 +171,17 @@ const UIMixin = {
 							const stacks = d.stacks.length;
 							// find shortest remaining turns among stacks for display
 							const minTurns = d.stacks.reduce((m, s) => Math.min(m, s.turns || Infinity), Infinity) || 0;
-							parts.push(`<div class='combo-row debuff-row'>${label} ${stacks} 層（最短 ${minTurns} 回合）</div>`);
+							parts.push(`<div class='combo-row debuff-row'>${t('debuffStacksUI', { label, stacks, turns: minTurns })}</div>`);
 							continue;
 						}
 						// Legacy single-object shape: { turns, dmg }
 						const turns = (typeof d.turns === 'number') ? d.turns : (typeof d.duration === 'number' ? d.duration : null);
 						if (turns !== null) {
-							parts.push(`<div class='combo-row debuff-row'>${label} ${turns} 回合</div>`);
+							parts.push(`<div class='combo-row debuff-row'>${t('debuffTurnsUI', { label, turns })}</div>`);
 						} else if (typeof d.total === 'number' || typeof d.dmg === 'number') {
 							// No explicit turns, show damage per turn if available
 							const dmg = d.total || d.dmg || 0;
-							parts.push(`<div class='combo-row debuff-row'>${label}：每回合 ${dmg} 傷害</div>`);
+							parts.push(`<div class='combo-row debuff-row'>${t('debuffDmgPerTurnUI', { label, dmg })}</div>`);
 						} else {
 							parts.push(`<div class='combo-row debuff-row'>${label}</div>`);
 						}
@@ -346,84 +347,191 @@ const UIMixin = {
 	},
 
 	/**
-	 * Show generic choice dialog panel
-	 * @param {string} title - Dialog title
-	 * @param {Array} choices - Array of {id, label} choice objects
-	 * @param {Function} callback - Callback function receiving chosen id
+	 * Remove any active story/choice modal backdrop cleanly
 	 */
-	showChoicePanel(title, choices, callback) {
-		// Disable movement buttons
-		DOMRefs.disableMovement();
+	_closeStoryModal() {
+		const existingBackdrop = document.getElementById('story-modal-backdrop');
+		if (existingBackdrop && existingBackdrop.parentNode) {
+			existingBackdrop.parentNode.removeChild(existingBackdrop);
+		}
+		const existingLegacy = document.getElementById('encounter-choice-panel');
+		if (existingLegacy && existingLegacy.parentNode) {
+			existingLegacy.parentNode.removeChild(existingLegacy);
+		}
+	},
 
-		// Create choice dialog
+	/**
+	 * Show upgraded Ancient Egyptian Story / Choice Card dialog
+	 * Backwards-compatible with legacy showChoicePanel(title, choices, callback)
+	 * @param {string} title - Dialog title
+	 * @param {Array} choices - Array of {id, label, icon?, hint?, costText?, tag?, tagType?, disabled?, disabledReason?}
+	 * @param {Function} callback - Callback receiving chosen id
+	 * @param {Object} [options] - Optional { icon, badge, subtitle, narrative, statusHint, keepOpenOnSelect }
+	 */
+	showChoicePanel(title, choices, callback, options = {}) {
+		// Disable movement buttons while player decides
+		DOMRefs.disableMovement();
+		this._closeStoryModal();
+
+		const loc = (txt) => (typeof localizeText === 'function' && typeof txt === 'string') ? localizeText(txt) : (txt || '');
+		const locTitle = loc(title);
+		const icon = options.icon || '🏜️';
+		const badge = options.badge ? loc(options.badge) : '';
+		const subtitle = options.subtitle ? loc(options.subtitle) : '';
+		const narrative = options.narrative ? loc(options.narrative) : '';
+		const statusHint = options.statusHint ? loc(options.statusHint) : '';
+
+		const backdrop = document.createElement('div');
+		backdrop.id = 'story-modal-backdrop';
+		backdrop.className = 'story-modal-backdrop';
+
 		const panel = document.createElement('div');
 		panel.id = 'encounter-choice-panel';
-		panel.style.cssText = `
-			position: fixed;
-			top: 50%;
-			left: 50%;
-			transform: translate(-50%, -50%);
-			background: linear-gradient(180deg, #fff9e6, #ffe4b3);
-			border: 3px solid #d4a855;
-			border-radius: 12px;
-			padding: 24px;
-			box-shadow: 0 8px 24px rgba(0,0,0,0.3);
-			z-index: 100;
-			min-width: 320px;
-			max-width: 90vw;
-			text-align: center;
-		`;
+		panel.className = 'story-card-panel';
 
-		// Generate choice buttons HTML
-		const choicesHtml = choices.map(choice => `
-			<button class="choice-btn" data-choice-id="${choice.id}" style="
-				display: block;
-				width: 100%;
-				padding: 12px 16px;
-				margin: 8px 0;
-				font-size: 1em;
-				background: linear-gradient(180deg, #f5f5f5, #e0e0e0);
-				color: #333;
-				border: 2px solid #d4a855;
-				border-radius: 6px;
-				cursor: pointer;
-				transition: all 0.2s;
-			">${choice.label}</button>
-		`).join('');
+		const choicesHtml = choices.map((choice, idx) => {
+			const locLabel = loc(choice.label);
+			const choiceIcon = choice.icon || ['✦', '❖', '◈', '☥'][idx % 4];
+			const hintHtml = choice.hint ? `<div class="story-choice-hint">${loc(choice.hint)}</div>` : '';
+			const tags = [];
+			if (choice.tag) {
+				const tType = choice.tagType || 'default';
+				tags.push(`<span class="story-tag story-tag-${tType}">${loc(choice.tag)}</span>`);
+			}
+			if (choice.costText) {
+				tags.push(`<span class="story-tag story-tag-cost">${loc(choice.costText)}</span>`);
+			}
+			if (choice.disabled && choice.disabledReason) {
+				tags.push(`<span class="story-tag story-tag-locked">🔒 ${loc(choice.disabledReason)}</span>`);
+			}
+			const tagsHtml = tags.length ? `<div class="story-choice-tags">${tags.join('')}</div>` : '';
+			const disabledAttr = choice.disabled ? 'disabled' : '';
+			const disabledClass = choice.disabled ? ' is-disabled' : '';
+
+			return `
+				<button type="button" class="choice-btn story-choice-btn${disabledClass}" data-choice-id="${choice.id}" ${disabledAttr}>
+					<span class="story-choice-icon">${choiceIcon}</span>
+					<span class="story-choice-body">
+						<span class="story-choice-label">${locLabel}</span>
+						${hintHtml}
+						${tagsHtml}
+					</span>
+				</button>
+			`;
+		}).join('');
 
 		panel.innerHTML = `
-			<h2 style="color: #8b4513; margin-top: 0; margin-bottom: 16px;">🏜️ ${title}</h2>
-			<div style="text-align: left;">
+			<div class="story-card-ornament">𓂀 ──── ☥ ──── 𓂀</div>
+			${badge ? `<div class="story-card-badge">${badge}</div>` : ''}
+			<h2 class="story-card-title"><span class="story-card-icon">${icon}</span> ${locTitle}</h2>
+			${subtitle ? `<div class="story-card-subtitle">${subtitle}</div>` : ''}
+			${narrative ? `<div class="story-card-narrative">${narrative.replace(/\n/g, '<br>')}</div>` : ''}
+			${statusHint ? `<div class="story-card-status-hint">${statusHint}</div>` : ''}
+			<div class="story-choice-list">
 				${choicesHtml}
 			</div>
 		`;
 
-		document.body.appendChild(panel);
+		backdrop.appendChild(panel);
+		document.body.appendChild(backdrop);
 
 		// Bind choice button events
-		const choiceBtns = panel.querySelectorAll('.choice-btn');
+		const choiceBtns = panel.querySelectorAll('.story-choice-btn');
 		choiceBtns.forEach(btn => {
-			btn.addEventListener('mouseenter', () => {
-				btn.style.background = 'linear-gradient(180deg, #e8b44c, #d4a02e)';
-				btn.style.color = 'white';
-			});
-			btn.addEventListener('mouseleave', () => {
-				btn.style.background = 'linear-gradient(180deg, #f5f5f5, #e0e0e0)';
-				btn.style.color = '#333';
-			});
 			btn.addEventListener('click', () => {
+				if (btn.disabled) return;
 				const choiceId = btn.getAttribute('data-choice-id');
-				// Remove panel
-				if (panel.parentNode) {
-					panel.parentNode.removeChild(panel);
+				if (!options.keepOpenOnSelect) {
+					this._closeStoryModal();
+					DOMRefs.enableMovement();
 				}
-				// Re-enable movement buttons
-				DOMRefs.enableMovement();
-				// Execute callback
 				if (callback) {
 					callback(choiceId);
 				}
 			});
+		});
+	},
+
+	/**
+	 * Show an interactive multi-stage Egyptian story scene
+	 * @param {Object} config - { icon, badge, title, subtitle, narrative, statusHint, choices, onChoose }
+	 */
+	showStoryScene(config) {
+		this.inStoryEvent = true;
+		this.showChoicePanel(
+			config.title,
+			config.choices,
+			(choiceId) => {
+				if (config.onChoose) {
+					config.onChoose(choiceId);
+				}
+			},
+			{
+				icon: config.icon || '📜',
+				badge: config.badge || '',
+				subtitle: config.subtitle || '',
+				narrative: config.narrative || '',
+				statusHint: config.statusHint || '',
+				keepOpenOnSelect: true
+			}
+		);
+	},
+
+	/**
+	 * Show story outcome card inside the papyrus modal with reward/consequence pills
+	 * @param {Object} config - { icon, badge, title, narrative, effects: [{text, tone}], buttonLabel, onContinue }
+	 */
+	showStoryOutcome(config) {
+		DOMRefs.disableMovement();
+		this._closeStoryModal();
+
+		const backdrop = document.createElement('div');
+		backdrop.id = 'story-modal-backdrop';
+		backdrop.className = 'story-modal-backdrop';
+
+		const panel = document.createElement('div');
+		panel.id = 'encounter-choice-panel';
+		panel.className = 'story-card-panel story-outcome-panel';
+
+		const effects = Array.isArray(config.effects) ? config.effects : [];
+		const effectsHtml = effects.length ? `
+			<div class="story-effect-pills">
+				${effects.map(e => `<span class="story-effect-pill tone-${e.tone || 'neutral'}">${e.text}</span>`).join('')}
+			</div>
+		` : '';
+
+		const defaultBtn = (typeof currentLanguage !== 'undefined' && currentLanguage === 'en')
+			? 'Continue Journey'
+			: ((typeof currentLanguage !== 'undefined' && currentLanguage === 'fr') ? 'Poursuivre le voyage' : '繼續旅程');
+		const btnLabel = config.buttonLabel || defaultBtn;
+
+		panel.innerHTML = `
+			<div class="story-card-ornament">𓂀 ──── ☥ ──── 𓂀</div>
+			${config.badge ? `<div class="story-card-badge">${config.badge}</div>` : ''}
+			<h2 class="story-card-title"><span class="story-card-icon">${config.icon || '✨'}</span> ${config.title || ''}</h2>
+			<div class="story-card-narrative">${(config.narrative || '').replace(/\n/g, '<br>')}</div>
+			${effectsHtml}
+			<div class="story-outcome-actions">
+				<button type="button" class="story-continue-btn">${btnLabel}</button>
+			</div>
+		`;
+
+		backdrop.appendChild(panel);
+		document.body.appendChild(backdrop);
+
+		const btn = panel.querySelector('.story-continue-btn');
+		btn.addEventListener('click', () => {
+			this._closeStoryModal();
+			if (config.onContinue) {
+				config.onContinue();
+			} else {
+				this.inStoryEvent = false;
+				DOMRefs.enableMovement();
+				this.updateStatus();
+				if (!this.inBattle && !this.inShop && !this.currentDirections) {
+					this.generateDirectionHints();
+				}
+			}
 		});
 	},
 
@@ -537,12 +645,11 @@ const UIMixin = {
 	 */
 	showBloodlineStart(avail, callback) {
 		const pts = parseInt(localStorage.getItem('egypt_playthroughs') || '0', 10) || 0;
-		// Basic class definitions - extend as needed
 		const CLASS_DEFS = {
-			mage: { id: 'mage', name: '法師', desc: '法術傷害高，耐久較低', unlock: 'normal', ngBonus: '起始魔力/耐力 +10' },
-			warrior: { id: 'warrior', name: '戰士', desc: '高生命值與近戰輸出', unlock: 'normal', ngBonus: '起始護盾 +20' },
-			archer: { id: 'archer', name: '弓手', desc: '遠程攻擊，擅長單體輸出', unlock: 'normal', ngBonus: '起始箭矢 x10' },
-			desert_mage: { id: 'desert_mage', name: '沙漠巫師', desc: '周目+ 專屬，掌控沙暴與日炎', unlock: 'ngplus', ngBonus: '起始魔力 +30，特殊沙系技能' }
+			mage: { id: 'mage', name: t('class_mage'), desc: t('class_mage_desc'), unlock: 'normal', ngBonus: t('class_mage_bonus') },
+			warrior: { id: 'warrior', name: t('class_warrior'), desc: t('class_warrior_desc'), unlock: 'normal', ngBonus: t('class_warrior_bonus') },
+			archer: { id: 'archer', name: t('class_archer'), desc: t('class_archer_desc'), unlock: 'normal', ngBonus: t('class_archer_bonus') },
+			desert_mage: { id: 'desert_mage', name: t('class_desert_mage'), desc: t('class_desert_mage_desc'), unlock: 'ngplus', ngBonus: t('class_desert_mage_bonus') }
 		};
 
 		// Build modal
@@ -552,18 +659,18 @@ const UIMixin = {
 
 		const modeToggle = (pts > 0) ? `
 			<div style="display:flex;gap:12px;margin-bottom:12px;align-items:center;justify-content:center;">
-				<label><input type="radio" name="ngmode" value="normal" checked> 普通遊戲</label>
-				<label><input type="radio" name="ngmode" value="ngplus"> 第${pts+1}周目（新遊戲+）</label>
+				<label><input type="radio" name="ngmode" value="normal" checked> ${t('modeNormal')}</label>
+				<label><input type="radio" name="ngmode" value="ngplus"> ${t('modeNGPlus', { run: pts + 1 })}</label>
 			</div>
 		` : '';
 
 		panel.innerHTML = `
 			<div style="background:#fff;padding:18px;border-radius:10px;min-width:280px;max-width:90vw;box-shadow:0 8px 30px rgba(0,0,0,0.3);overflow-x:hidden;">
-				<h2 style="margin-top:0;font-size:1.3em;">🔰 選擇職業</h2>
-				${pts > 0 ? `<div class="small" style="margin-bottom:8px;color:#666;">偵測到你已完成 ${pts} 次周目；選擇「周目+」以啟用額外職業與起始加成。</div>` : ''}
+				<h2 style="margin-top:0;font-size:1.3em;">🔰 ${t('choose_class_title')}</h2>
+				${pts > 0 ? `<div class="small" style="margin-bottom:8px;color:#666;">${t('level_detection_ng', { pts })}</div>` : `<div class="small" style="margin-bottom:10px;color:#8b6914;">${t('ngplusBannerNote')}</div>`}
 				${modeToggle}
-				<div id="class-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;max-width:100%;"></div>
-				<div style="text-align:center;margin-top:12px;"><button id="bloodline-start-close" style="padding:8px 16px">取消</button></div>
+				<div id="class-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;max-width:100%;"></div>
+				<div style="text-align:center;margin-top:12px;"><button id="bloodline-start-close" style="padding:8px 16px">${t('cancel')}</button></div>
 			</div>
 		`;
 
@@ -572,45 +679,36 @@ const UIMixin = {
 		const grid = panel.querySelector('#class-grid');
 		function renderGrid(mode){
 			grid.innerHTML = '';
-			// Determine visible classes
 			const modeIsNG = (mode === 'ngplus');
-			// Always include core classes (mage/warrior/archer) so they display side-by-side
 			const unlockReq = { mage: 1, warrior: 2, archer: 3 };
 			const all = Object.values(CLASS_DEFS);
 			const candidates = all.filter(c => {
-				// NG+ classes only visible when NG+ mode selected
 				if (c.unlock === 'ngplus' && !modeIsNG) return false;
-				// Include core classes regardless of 'avail' so they appear in the grid
 				if (c.id === 'mage' || c.id === 'warrior' || c.id === 'archer') return true;
-				// Include desert_mage when NG+ mode is active
 				if (c.id === 'desert_mage' && modeIsNG) return true;
-				// For any other classes, follow avail (or NG+ mode)
 				if (!modeIsNG && !avail.includes(c.id)) return false;
 				return true;
 			});
 			candidates.forEach(c => {
 				const card = document.createElement('div');
-				card.style.cssText = 'width:100%;min-width:130px;padding:10px;border-radius:8px;border:1px solid #ddd;background:#fff;';
-				const badges = [];
-				if (c.unlock === 'ngplus') badges.push('<span class="badge">解鎖於周目+</span>');
-
-				// Determine if this class is allowed in current mode (based on playthroughs)
 				const allowed = modeIsNG || (pts >= (unlockReq[c.id] || 0));
+				card.style.cssText = 'position:relative;display:flex;flex-direction:column;justify-content:space-between;width:100%;min-width:130px;padding:12px;border-radius:8px;border:1px solid #ddd;background:' + (allowed ? '#fff' : '#f7f5f0') + ';box-sizing:border-box;';
+
+				const lockBadgeHtml = !allowed
+					? `<span style="display:inline-block;background:rgba(90,70,40,0.85);color:#fff;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:normal;">🔒 ${t('notUnlocked')}</span>`
+					: '';
 
 				card.innerHTML = `
-					<div style="font-weight:700;font-size:0.95em;">${c.name}</div>
-					<div class="small" style="margin:6px 0;color:#444;font-size:0.85em;line-height:1.3;">${c.desc}</div>
-					<div style="font-size:11px;color:#666;line-height:1.2;">${c.ngBonus || ''}</div>
-					<div style="text-align:center;margin-top:8px"><button class="choose-class" data-class="${c.id}" style="padding:6px 10px;font-size:0.9em;"${allowed ? '' : ' disabled'}>選擇</button></div>
+					<div>
+						<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+							<span style="font-weight:700;font-size:0.95em;">${c.name}</span>
+							${lockBadgeHtml}
+						</div>
+						<div class="small" style="margin:4px 0;color:#444;font-size:0.85em;line-height:1.35;">${c.desc}</div>
+						<div style="font-size:11px;color:#666;line-height:1.25;margin-top:4px;">${c.ngBonus || ''}</div>
+					</div>
+					<div style="text-align:center;margin-top:10px"><button class="choose-class" data-class="${c.id}" style="padding:6px 12px;font-size:0.9em;"${allowed ? '' : ' disabled'}>${t('select_button')}</button></div>
 				`;
-
-				if (!allowed) {
-					// visual locked marker
-					const lockBadge = document.createElement('div');
-					lockBadge.style.cssText = 'position:relative;margin-top:-92px;text-align:center;pointer-events:none;';
-					lockBadge.innerHTML = '<div style="display:inline-block;background:rgba(0,0,0,0.6);color:white;padding:4px 8px;border-radius:6px;font-size:12px;">未解鎖</div>';
-					card.appendChild(lockBadge);
-				}
 				grid.appendChild(card);
 			});
 		};
@@ -671,8 +769,9 @@ const UIMixin = {
 			// Otherwise show a minimal modal
 			const panel = document.createElement('div');
 			panel.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);z-index:1000;';
+			const clsLabel = t(`class_${cls}`) !== `class_${cls}` ? t(`class_${cls}`) : cls;
 			panel.innerHTML = `<div style="background:#fff;padding:16px;border-radius:8px;min-width:320px;">` +
-				`<h3 style="margin:0 0 8px 0">選擇血脈 — ${cls}</h3><div id="bloodline-opts" style="display:flex;gap:10px;flex-wrap:wrap;"></div><div style="text-align:center;margin-top:12px"><button id="bloodline-cancel">取消</button></div></div>`;
+				`<h3 style="margin:0 0 8px 0">${t('choose_bloodline', { cls: clsLabel })}</h3><div id="bloodline-opts" style="display:flex;gap:10px;flex-wrap:wrap;"></div><div style="text-align:center;margin-top:12px"><button id="bloodline-cancel">${t('cancel')}</button></div></div>`;
 			document.body.appendChild(panel);
 			const optsEl = panel.querySelector('#bloodline-opts');
 			const TIER_LABELS = { common: t('tier_common'), fine: t('tier_fine'), rare: t('tier_rare'), epic: t('tier_epic'), legendary: t('tier_legendary') };
@@ -689,7 +788,7 @@ const UIMixin = {
 						<div style='margin-left:auto'><span class='bloodline-tier tier-${o.tier}'>${tierText}</span></div>
 					</div>
 					<div class="small" style='margin:8px 0'>${o.description}</div>
-					<div style="text-align:center;margin-top:8px"><button class="choose-bl">選擇</button></div>`;
+					<div style="text-align:center;margin-top:8px"><button class="choose-bl">${t('select_button')}</button></div>`;
 				card.querySelector('.choose-bl').addEventListener('click', () => {
 					try { 
 						this.player.selectedClass = cls;

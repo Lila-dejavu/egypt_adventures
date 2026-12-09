@@ -1,6 +1,7 @@
 {
-  "files": [
-    "en.json",
-    "zh-TW.json"
-  ]
+    "files":  [
+                  "zh-TW.json",
+                  "en.json",
+                  "fr.json"
+              ]
 }

@@ -172,7 +172,7 @@ const NewGamePlusMixin = {
 		if (victoryOverlay) victoryOverlay.style.display = 'none';
 
 		// Show restart message
-		showMessage('🔄 準備開始新周目...');
+		showMessage(t('ngPlusStarting'));
 		
 		// Reload page to start fresh
 		setTimeout(() => {
@@ -193,7 +193,7 @@ const NewGamePlusMixin = {
 			// Add to inventory
 			this.player.inventory.push(item);
 			
-			showMessage(`🎁 新周目獎勵：你攜帶了 ${this.formatItem(item)} 進入新周目！`);
+			showMessage(t('ngPlusCarryoverReward', { item: this.formatItem(item) }));
 			
 			// Clear the carryover data (one-time use)
 			localStorage.removeItem('egypt_carryover_equipment');
@@ -203,7 +203,7 @@ const NewGamePlusMixin = {
 			if (typeof this.saveGame === 'function') {
 				setTimeout(() => {
 					this.saveGame();
-					showMessage('💾 攜帶裝備已自動保存');
+					showMessage(t('ngPlusCarryoverSaved'));
 				}, 100);
 			}
 		} catch (e) {

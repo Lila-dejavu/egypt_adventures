@@ -73,86 +73,69 @@ const NavigationMixin = {
 		// Store current direction event mapping
 		this.currentDirections = directions;
 
-		// Generate hint text (multi-language) - Enhanced with more variations
-		const hints = {
-			'monster': [
-				t('hintBattle'), t('hintDust'), t('hintKilling'), t('hintRoar'), t('hintFootprints'),
-				t('hintMonster1'), t('hintMonster2'), t('hintMonster3'), t('hintMonster4'), t('hintMonster5'),
-				t('hintMonster6'), t('hintMonster7'), t('hintMonster8'), t('hintMonster9'), t('hintMonster10')
-			],
-			'elite': [
-				t('hintPowerful'), t('hintGiantShadow'), t('hintDeepRoar'), t('hintDanger'),
-				t('hintElite1'), t('hintElite2'), t('hintElite3'), t('hintElite4'), t('hintElite5'),
-				t('hintElite6'), t('hintElite7'), t('hintElite8'), t('hintElite9'), t('hintElite10')
-			],
-			'mini_boss': [
-				t('hintTemple'), t('hintTerror'), t('hintFootsteps'), t('hintHugeShadow'),
-				t('hintMiniBoss1'), t('hintMiniBoss2'), t('hintMiniBoss3'), t('hintMiniBoss4'), t('hintMiniBoss5'),
-				t('hintMiniBoss6'), t('hintMiniBoss7'), t('hintMiniBoss8'), t('hintMiniBoss9'), t('hintMiniBoss10')
-			],
-			'merchant': [
-				t('hintCaravanBells'), t('hintTent'), t('hintSpices'), t('hintMerchantFlag'),
-				t('hintMerchant1'), t('hintMerchant2'), t('hintMerchant3'), t('hintMerchant4'), t('hintMerchant5'),
-				t('hintMerchant6'), t('hintMerchant7'), t('hintMerchant8'), t('hintMerchant9'), t('hintMerchant10')
-			],
-			'black_market': [
-				t('hintMysteryDeal'), t('hintBlackTent'), t('hintBlackMarket'), t('hintMaskedMerchant'),
-				t('hintBlackMarket1'), t('hintBlackMarket2'), t('hintBlackMarket3'), t('hintBlackMarket4'), t('hintBlackMarket5'),
-				t('hintBlackMarket6'), t('hintBlackMarket7'), t('hintBlackMarket8'), t('hintBlackMarket9'), t('hintBlackMarket10')
-			],
-			'oasis': [
-				t('hintWater'), t('hintGreen'), t('hintMoist'), t('hintPalms'), t('hintFreshWater'),
-				t('hintOasis1'), t('hintOasis2'), t('hintOasis3'), t('hintOasis4'), t('hintOasis5'),
-				t('hintOasis6'), t('hintOasis7'), t('hintOasis8'), t('hintOasis9'), t('hintOasis10')
-			],
-			'sandstorm': [
-				t('hintSandstorm'), t('hintStrongWind'), t('hintWindSound'), t('hintDarkSky'),
-				t('hintSandstorm1'), t('hintSandstorm2'), t('hintSandstorm3'), t('hintSandstorm4'), t('hintSandstorm5'),
-				t('hintSandstorm6'), t('hintSandstorm7'), t('hintSandstorm8'), t('hintSandstorm9'), t('hintSandstorm10')
-			],
-			'buried_treasure': [
-				t('hintStrangeMark'), t('hintAncientSign'), t('hintShining'), t('hintTreasure'),
-				t('hintTreasure1'), t('hintTreasure2'), t('hintTreasure3'), t('hintTreasure4'), t('hintTreasure5'),
-				t('hintTreasure6'), t('hintTreasure7'), t('hintTreasure8'), t('hintTreasure9'), t('hintTreasure10')
-			],
-			'pyramid': [
-				t('hintPyramidTop'), t('hintAncientTemple'), t('hintStone'), t('hintMystery'),
-				t('hintPyramid1'), t('hintPyramid2'), t('hintPyramid3'), t('hintPyramid4'), t('hintPyramid5'),
-				t('hintPyramid6'), t('hintPyramid7'), t('hintPyramid8'), t('hintPyramid9'), t('hintPyramid10')
-			],
-			'dead_traveler': [
-				t('hintDeadTraveler'), t('hintAbandonedItems'), t('hintOldBackpack'), t('hintTragedy'),
-				t('hintDeadTraveler1'), t('hintDeadTraveler2'), t('hintDeadTraveler3'), t('hintDeadTraveler4'), t('hintDeadTraveler5'),
-				t('hintDeadTraveler6'), t('hintDeadTraveler7'), t('hintDeadTraveler8'), t('hintDeadTraveler9'), t('hintDeadTraveler10')
-			],
-			'ancient_shrine': [
-				t('hintShrine'), t('hintStatue'), t('hintHoly'), t('hintRune'),
-				t('hintShrine1'), t('hintShrine2'), t('hintShrine3'), t('hintShrine4'), t('hintShrine5'),
-				t('hintShrine6'), t('hintShrine7'), t('hintShrine8'), t('hintShrine9'), t('hintShrine10')
-			],
-			'caravan_rest': [
-				t('hintCaravanRest'), t('hintLaughter'), t('hintCampfire'), t('hintFood'),
-				t('hintCaravanRest1'), t('hintCaravanRest2'), t('hintCaravanRest3'), t('hintCaravanRest4'), t('hintCaravanRest5'),
-				t('hintCaravanRest6'), t('hintCaravanRest7'), t('hintCaravanRest8'), t('hintCaravanRest9'), t('hintCaravanRest10')
-			],
-			'lost_merchant': ['🐪 迷失的商隊呼救聲', '商隊的旗幟在風中飄揚', '你聽到駱駝的哀鳴'],
-			'cursed_shrine': ['⚠️ 不祥的氣息', '神殿散發詭異光芒', '低語聲從廢墟中傳來'],
-			'bandit_ambush': ['⚔️ 沙丘後有人影移動', '刀劍碰撞的聲音', '你感覺被人盯上了'],
-			'ancient_puzzle': ['🧩 神秘的石碑', '古老的象形文字', '謎題的氣息'],
-			'desert_oasis': ['🌴 清新的水汽', '茂密的植被', '綠洲的芬芳', '生命的氣息'],
-			'empty': [
-				t('hintEmpty1'),
-				t('hintEmpty2'),
-				t('hintEmpty3'),
-				t('hintEmpty4'),
-				t('hintEmpty5')
-			]
+		// Hint key pools by event type (storing keys lets renderDirectionHints re-translate cleanly on language switch)
+		const hintKeyPools = {
+			'monster': ['hintBattle', 'hintDust', 'hintKilling', 'hintRoar', 'hintFootprints', 'hintMonster1', 'hintMonster2', 'hintMonster3', 'hintMonster4', 'hintMonster5', 'hintMonster6', 'hintMonster7', 'hintMonster8', 'hintMonster9', 'hintMonster10'],
+			'elite': ['hintPowerful', 'hintGiantShadow', 'hintDeepRoar', 'hintDanger', 'hintElite1', 'hintElite2', 'hintElite3', 'hintElite4', 'hintElite5', 'hintElite6', 'hintElite7', 'hintElite8', 'hintElite9', 'hintElite10'],
+			'mini_boss': ['hintTemple', 'hintTerror', 'hintFootsteps', 'hintHugeShadow', 'hintMiniBoss1', 'hintMiniBoss2', 'hintMiniBoss3', 'hintMiniBoss4', 'hintMiniBoss5', 'hintMiniBoss6', 'hintMiniBoss7', 'hintMiniBoss8', 'hintMiniBoss9', 'hintMiniBoss10'],
+			'merchant': ['hintCaravanBells', 'hintTent', 'hintSpices', 'hintMerchantFlag', 'hintMerchant1', 'hintMerchant2', 'hintMerchant3', 'hintMerchant4', 'hintMerchant5', 'hintMerchant6', 'hintMerchant7', 'hintMerchant8', 'hintMerchant9', 'hintMerchant10'],
+			'black_market': ['hintMysteryDeal', 'hintBlackTent', 'hintBlackMarket', 'hintMaskedMerchant', 'hintBlackMarket1', 'hintBlackMarket2', 'hintBlackMarket3', 'hintBlackMarket4', 'hintBlackMarket5', 'hintBlackMarket6', 'hintBlackMarket7', 'hintBlackMarket8', 'hintBlackMarket9', 'hintBlackMarket10'],
+			'oasis': ['hintWater', 'hintGreen', 'hintMoist', 'hintPalms', 'hintFreshWater', 'hintOasis1', 'hintOasis2', 'hintOasis3', 'hintOasis4', 'hintOasis5', 'hintOasis6', 'hintOasis7', 'hintOasis8', 'hintOasis9', 'hintOasis10'],
+			'sandstorm': ['hintSandstorm', 'hintStrongWind', 'hintWindSound', 'hintDarkSky', 'hintSandstorm1', 'hintSandstorm2', 'hintSandstorm3', 'hintSandstorm4', 'hintSandstorm5', 'hintSandstorm6', 'hintSandstorm7', 'hintSandstorm8', 'hintSandstorm9', 'hintSandstorm10'],
+			'buried_treasure': ['hintStrangeMark', 'hintAncientSign', 'hintShining', 'hintTreasure', 'hintTreasure1', 'hintTreasure2', 'hintTreasure3', 'hintTreasure4', 'hintTreasure5', 'hintTreasure6', 'hintTreasure7', 'hintTreasure8', 'hintTreasure9', 'hintTreasure10'],
+			'pyramid': ['hintPyramidTop', 'hintAncientTemple', 'hintStone', 'hintMystery', 'hintPyramid1', 'hintPyramid2', 'hintPyramid3', 'hintPyramid4', 'hintPyramid5', 'hintPyramid6', 'hintPyramid7', 'hintPyramid8', 'hintPyramid9', 'hintPyramid10'],
+			'dead_traveler': ['hintDeadTraveler', 'hintAbandonedItems', 'hintOldBackpack', 'hintTragedy', 'hintDeadTraveler1', 'hintDeadTraveler2', 'hintDeadTraveler3', 'hintDeadTraveler4', 'hintDeadTraveler5', 'hintDeadTraveler6', 'hintDeadTraveler7', 'hintDeadTraveler8', 'hintDeadTraveler9', 'hintDeadTraveler10'],
+			'ancient_shrine': ['hintShrine', 'hintStatue', 'hintHoly', 'hintRune', 'hintShrine1', 'hintShrine2', 'hintShrine3', 'hintShrine4', 'hintShrine5', 'hintShrine6', 'hintShrine7', 'hintShrine8', 'hintShrine9', 'hintShrine10'],
+			'caravan_rest': ['hintCaravanRest', 'hintLaughter', 'hintCampfire', 'hintFood', 'hintCaravanRest1', 'hintCaravanRest2', 'hintCaravanRest3', 'hintCaravanRest4', 'hintCaravanRest5', 'hintCaravanRest6', 'hintCaravanRest7', 'hintCaravanRest8', 'hintCaravanRest9', 'hintCaravanRest10'],
+			'lost_merchant': ['hintLostMerchant1', 'hintLostMerchant2', 'hintLostMerchant3'],
+			'cursed_shrine': ['hintCursedShrine1', 'hintCursedShrine2', 'hintCursedShrine3'],
+			'bandit_ambush': ['hintBanditAmbush1', 'hintBanditAmbush2', 'hintBanditAmbush3'],
+			'ancient_puzzle': ['hintAncientPuzzle1', 'hintAncientPuzzle2', 'hintAncientPuzzle3'],
+			'desert_oasis': ['hintDesertOasis1', 'hintDesertOasis2', 'hintDesertOasis3', 'hintDesertOasis4'],
+			'sphinx_trial': ['hintSphinxTrial1', 'hintSphinxTrial2'],
+			'pharaoh_sanctum': ['hintPharaohSanctum1', 'hintPharaohSanctum2'],
+			'anubis_scales': ['hintAnubisScales1', 'hintAnubisScales2'],
+			'phantom_caravan': ['hintPhantomCaravan1', 'hintPhantomCaravan2'],
+			'nile_oracle': ['hintNileOracle1', 'hintNileOracle2'],
+			'empty': ['hintEmpty1', 'hintEmpty2', 'hintEmpty3', 'hintEmpty4', 'hintEmpty5']
 		};
 
-		// Compass effect: show more detailed hints
-		const hasCompass = this.player.compassEffect && this.player.compassEffect > 0;
+		// Pick one hint key per direction and snapshot compass state
+		const hasCompass = !!(this.player.compassEffect && this.player.compassEffect > 0);
+		const chosenHintKeys = {};
+		Object.keys(directions).forEach(dir => {
+			const event = directions[dir].main;
+			const pool = hintKeyPools[event] || hintKeyPools['empty'];
+			chosenHintKeys[dir] = pool[Math.floor(Math.random() * pool.length)];
+		});
 
-		// Use pyramid-specific direction texts when in pyramid
+		this._lastDirectionSnapshot = {
+			directions,
+			chosenHintKeys,
+			hasCompass
+		};
+
+		// Consume compass effect ONCE per actual step (never on language switch!)
+		if (hasCompass) {
+			this.player.compassEffect--;
+			if (this.player.compassEffect > 0) {
+				showMessage(t('compassRemaining', { count: this.player.compassEffect }));
+			} else {
+				showMessage(t('compassExpired'));
+			}
+		}
+
+		this.renderDirectionHints();
+	},
+
+	/**
+	 * Render existing direction hints in the active language without mutating game state
+	 */
+	renderDirectionHints() {
+		const snap = this._lastDirectionSnapshot;
+		if (!snap || !snap.directions) return;
+
+		const { directions, chosenHintKeys, hasCompass } = snap;
 		const directionTexts = this.inPyramid ? {
 			'前': t('pyramidDirFront'),
 			'左': t('pyramidDirLeft'),
@@ -170,27 +153,10 @@ const NavigationMixin = {
 		Object.keys(directions).forEach(dir => {
 			const eventPath = directions[dir];
 			const event = eventPath.main;
-			const hintPool = hints[event] || hints['empty'];
+			let hint = t(chosenHintKeys[dir] || 'hintEmpty1');
+			// Strip trailing punctuation so we never produce double periods (。。 or ..)
+			hint = String(hint || '').trim().replace(/[。.!！]+$/, '');
 
-			// Filter out hints that would show as "nothing happened"
-			const filteredPool = hintPool.filter(h => {
-				if (!h) return false;
-				const normalized = String(h).trim();
-				if (!normalized) return false;
-				if (normalized === t('hintNothing')) return false;
-				if (normalized === '什麼都沒有') return false;
-				return true;
-			});
-
-			// If no hints available after filtering, use fallback
-			const finalPool = (filteredPool.length > 0) ? filteredPool : [
-				t('hintEmptyFallback1'),
-				t('hintEmptyFallback2'),
-				t('hintEmptyFallback3')
-			];
-			const hint = finalPool[Math.floor(Math.random() * finalPool.length)];
-
-			// Compass effect: show event type using i18n
 			let compassInfo = '';
 			if (hasCompass) {
 				const eventNameKey = `eventName_${event}`;
@@ -198,30 +164,14 @@ const NavigationMixin = {
 				compassInfo = ` 🧭[${eventName}]`;
 			}
 
-			// If there are branches, add extra hint
 			let branchHint = '';
 			if (eventPath.branches && eventPath.branches.length > 0) {
-				branchHint = ' ✨';
-				if (eventPath.branches.length > 1) branchHint = ' ⭐';
+				branchHint = eventPath.branches.length > 1 ? ' ⭐' : ' ✨';
 			}
 
-			// Adjust format based on language
-			if (currentLanguage === 'zh-TW') {
-				message += `${directionTexts[dir]} ${hint}${compassInfo}${branchHint}。\n`;
-			} else {
-				message += `${directionTexts[dir]} ${hint}${compassInfo}${branchHint}.\n`;
-			}
+			const endMark = currentLanguage === 'zh-TW' ? '。' : '.';
+			message += `${directionTexts[dir]} ${hint}${compassInfo}${branchHint}${endMark}\n`;
 		});
-
-		// Consume compass effect
-		if (hasCompass) {
-			this.player.compassEffect--;
-			if (this.player.compassEffect > 0) {
-				showMessage(`🧭 沙漠指南針剩餘 ${this.player.compassEffect} 次使用`);
-			} else {
-				showMessage('🧭 沙漠指南針效果已消失');
-			}
-		}
 
 		message += `\n${t('chooseDirection')}`;
 		showMessage(message);
@@ -298,29 +248,37 @@ const NavigationMixin = {
 		// Get event path for chosen direction
 		const eventPath = this.currentDirections[direction];
 
+		const dirLabelMap = { '前': t('front'), '左': t('left'), '右': t('right') };
+		const dirLabel = dirLabelMap[direction] || direction;
+
 		if (this.inPyramid) {
 			// Pyramid dungeon mode
 			this.pyramidSteps += 1;
-			showMessage(`${t('youChose')} ${direction} ${t('direction')}🔺 ${t('pyramidExploration')}: ${this.pyramidSteps}/${this.pyramidMaxSteps} ${t('steps')}`);
+			showMessage(`${t('youChose')} ${dirLabel} ${t('direction')}🔺 ${t('pyramidExploration')}: ${this.pyramidSteps}/${this.pyramidMaxSteps} ${t('steps')}`);
 		} else {
 			// Normal map mode
 			this.map_steps += 1;
-			showMessage(`${t('youChose')} ${direction} ${t('direction')}${t('movedSteps')} ${this.map_steps}/${this.map_goal} ${t('steps')}`);
+			showMessage(`${t('youChose')} ${dirLabel} ${t('direction')} ${t('movedSteps')} ${this.map_steps}/${this.map_goal} ${t('steps')}`);
 		}
 
 		// Clear current direction mapping
 		this.currentDirections = null;
 
-		// Handle main event
-		this.handleEvent(eventPath.main);
+		// Check if a cross-step foreshadowing follow-up event is due on this step
+		const triggeredFollowup = (typeof AdventureSystem !== 'undefined' && AdventureSystem.checkPendingFollowup(this));
 
-		// Handle branch events
-		if (eventPath.branches && eventPath.branches.length > 0) {
-			this.handleBranchEvents(eventPath.branches);
+		if (!triggeredFollowup) {
+			// Handle main event
+			this.handleEvent(eventPath.main);
+
+			// Handle branch events (skip if an immersive multi-stage modal opened)
+			if (!this.inStoryEvent && eventPath.branches && eventPath.branches.length > 0) {
+				this.handleBranchEvents(eventPath.branches);
+			}
 		}
 
-		// Check if pyramid or normal map completed (only when not in battle)
-		if (!this.inBattle) {
+		// Check if pyramid or normal map completed (only when not in battle or immersive story modal)
+		if (!this.inBattle && !this.inStoryEvent) {
 			if (this.inPyramid && this.pyramidSteps >= this.pyramidMaxSteps) {
 				this.exitPyramid();
 			} else if (!this.inPyramid && this.map_steps >= this.map_goal) {
@@ -337,8 +295,8 @@ const NavigationMixin = {
 
 		this.updateStatus();
 
-		// If not in battle and not in shop, generate next direction hints
-		if (!this.inBattle && !this.inShop) {
+		// If not in battle, shop, or immersive story modal, generate next direction hints
+		if (!this.inBattle && !this.inShop && !this.inStoryEvent) {
 			this.generateDirectionHints();
 		}
 	},
@@ -414,6 +372,12 @@ const NavigationMixin = {
 	
 	// Reset caravan rest tracking for new map
 	this.hasEncounteredCaravanRest = false;
+	// Rebase any pending cross-step adventure follow-ups for the new map's step counter
+	if (this.player && this.player.adventureState && Array.isArray(this.player.adventureState.pendingFollowups)) {
+		this.player.adventureState.pendingFollowups.forEach(f => {
+			if (f.triggerStep > 4) f.triggerStep = 3;
+		});
+	}
 	this.updateStatus();
 	
 	// Generate direction hints for the new map
