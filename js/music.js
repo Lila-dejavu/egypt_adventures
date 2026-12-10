@@ -16,8 +16,10 @@ const MusicSystem = {
 	isEnabled: false,
 	currentTrack: 'exploration', // 'exploration' | 'battle' | 'victory'
 	_iosUnlocked: false,
+	_unlockInFlight: false,
 	_unlockListenersBound: false,
 	_silentAudioEl: null,
+	_sessionId: 0, // Monotonic token so stale timers/promises can never overlap an active track
 
 	// Sequencer state
 	schedulerTimer: null,
@@ -58,6 +60,18 @@ const MusicSystem = {
 	},
 
 	/**
+	 * Safely advance nextStepTime ONLY if it has fallen behind currentTime.
+	 * Never rewinds nextStepTime backwards (which previously caused double/triple overlapping notes on taps!).
+	 */
+	_syncNextStepTime() {
+		if (!this.audioContext) return;
+		const now = this.audioContext.currentTime;
+		if (!Number.isFinite(this.nextStepTime) || this.nextStepTime < now + 0.02) {
+			this.nextStepTime = now + 0.05;
+		}
+	},
+
+	/**
 	 * Bind first-touch / click unlock & iOS foreground resume handlers.
 	 * On iPhone Safari, AudioContext starts 'suspended' (or becomes 'interrupted' after backgrounding)
 	 * and requires a direct user gesture + Playback audio session to output sound.
@@ -68,16 +82,19 @@ const MusicSystem = {
 
 		const onUserGesture = () => {
 			if (!this.isEnabled) return;
-			const needsUnlock = !this._iosUnlocked || !this.audioContext || this.audioContext.state !== 'running' || (!this.isPlaying && !this.switchTimeout);
+			const ctxNotRunning = !this.audioContext || this.audioContext.state !== 'running';
+			const needsStart = !this.isPlaying && !this.switchTimeout;
+			const needsUnlock = (!this._iosUnlocked && !this._unlockInFlight) || ctxNotRunning || needsStart;
 			if (!needsUnlock) return;
+
 			this._unlockIOSAudio();
-			if (!this.isPlaying && !this.switchTimeout) {
+			if (needsStart) {
 				this.play();
 			} else if (this.isPlaying && this.audioContext && this.masterGain) {
 				const now = this.audioContext.currentTime;
 				this.masterGain.gain.cancelScheduledValues(now);
 				this.masterGain.gain.setValueAtTime(this._effectiveMasterVolume(), now);
-				this.nextStepTime = now + 0.05;
+				this._syncNextStepTime();
 			}
 		};
 
@@ -87,10 +104,10 @@ const MusicSystem = {
 
 		document.addEventListener('visibilitychange', () => {
 			if (!document.hidden && this.isEnabled && this.audioContext && this.audioContext.state !== 'running') {
+				const sid = this._sessionId;
 				this.audioContext.resume().then(() => {
-					if (this.isPlaying && this.audioContext) {
-						this.nextStepTime = this.audioContext.currentTime + 0.05;
-					}
+					if (sid !== this._sessionId || !this.isPlaying || !this.audioContext) return;
+					this._syncNextStepTime();
 				}).catch(() => {});
 			}
 		});
@@ -112,21 +129,23 @@ const MusicSystem = {
 		this._ensureAudioGraph();
 		const ctx = this.audioContext;
 		if (ctx) {
-			try {
-				const silentBuf = ctx.createBuffer(1, 1, 22050);
-				const src = ctx.createBufferSource();
-				src.buffer = silentBuf;
-				src.connect(ctx.destination);
-				src.start(0);
-			} catch (e) {}
-
 			if (ctx.state !== 'running') {
+				try {
+					const silentBuf = ctx.createBuffer(1, 1, 22050);
+					const src = ctx.createBufferSource();
+					src.buffer = silentBuf;
+					src.connect(ctx.destination);
+					src.start(0);
+				} catch (e) {}
+
+				const sid = this._sessionId;
 				ctx.resume().then(() => {
+					if (sid !== this._sessionId) return;
 					if (this.isPlaying && this.audioContext && this.masterGain) {
 						const now = this.audioContext.currentTime;
 						this.masterGain.gain.cancelScheduledValues(now);
 						this.masterGain.gain.setValueAtTime(this._effectiveMasterVolume(), now);
-						this.nextStepTime = now + 0.05;
+						this._syncNextStepTime();
 					}
 				}).catch(() => {});
 			}
@@ -134,7 +153,8 @@ const MusicSystem = {
 
 		// 3. Fallback for iOS versions where silent switch still mutes Web Audio:
 		// playing a tiny silent <audio> WAV once inside a tap activates iOS Playback category
-		if (!this._iosUnlocked) {
+		if (!this._iosUnlocked && !this._unlockInFlight) {
+			this._unlockInFlight = true;
 			try {
 				if (!this._silentAudioEl) {
 					const a = document.createElement('audio');
@@ -147,12 +167,19 @@ const MusicSystem = {
 				}
 				const p = this._silentAudioEl.play();
 				if (p && typeof p.then === 'function') {
-					p.then(() => { this._iosUnlocked = true; }).catch(() => {});
+					p.then(() => {
+						this._iosUnlocked = true;
+						this._unlockInFlight = false;
+					}).catch(() => {
+						this._unlockInFlight = false;
+					});
 				} else {
 					this._iosUnlocked = true;
+					this._unlockInFlight = false;
 				}
 			} catch (e) {
 				this._iosUnlocked = true;
+				this._unlockInFlight = false;
 			}
 		}
 	},
@@ -283,9 +310,9 @@ const MusicSystem = {
 	},
 
 	switchTrack(trackName) {
-		if (trackName === this.currentTrack) return;
+		if (trackName === this.currentTrack && (this.isPlaying || this.switchTimeout)) return;
 
-		const wasPlaying = this.isPlaying || !!this.switchTimeout;
+		const wasPlaying = this.isPlaying || !!this.switchTimeout || this.isEnabled;
 		this.stop();
 
 		this.currentTrack = trackName;
@@ -299,12 +326,14 @@ const MusicSystem = {
 		this.preparedTrack = this._prepareTrack(this.activeTrackData);
 
 		if (wasPlaying && this.isEnabled) {
+			const sid = this._sessionId;
 			this.switchTimeout = setTimeout(() => {
+				if (sid !== this._sessionId) return;
 				this.switchTimeout = null;
 				if (this.isEnabled && !this.isPlaying) {
 					this.play();
 				}
-			}, 75);
+			}, 90);
 		}
 	},
 
@@ -324,11 +353,13 @@ const MusicSystem = {
 
 		this.play();
 
+		const sid = this._sessionId;
 		const totalDurationMs = this.preparedTrack
 			? this.preparedTrack.totalSteps * this.preparedTrack.secondsPerStep * 1000
 			: 6000;
 
 		this.victoryTimeout = setTimeout(() => {
+			if (sid !== this._sessionId) return;
 			this.victoryTimeout = null;
 			this.stop();
 			this.currentTrack = 'exploration';
@@ -338,7 +369,7 @@ const MusicSystem = {
 				this.play();
 			}
 			if (callback) callback();
-		}, totalDurationMs + 300);
+		}, totalDurationMs + 250);
 	},
 
 	toggle() {
@@ -390,13 +421,18 @@ const MusicSystem = {
 		const now = ctx.currentTime;
 		const dry = ctx.createGain();
 		dry.gain.setValueAtTime(0.0001, now);
-		dry.gain.linearRampToValueAtTime(1.0, now + 0.06);
+		dry.gain.linearRampToValueAtTime(1.0, now + 0.05);
 		dry.connect(this.masterFilter);
 
 		const wet = ctx.createGain();
 		wet.gain.setValueAtTime(0.0001, now);
-		wet.gain.linearRampToValueAtTime(1.0, now + 0.06);
+		wet.gain.linearRampToValueAtTime(1.0, now + 0.05);
 		wet.connect(this.delaySend);
+
+		if (this.delaySend) {
+			this.delaySend.gain.cancelScheduledValues(now);
+			this.delaySend.gain.setValueAtTime(0.22, now);
+		}
 
 		this.trackBus = dry;
 		this.trackDelayBus = wet;
@@ -406,7 +442,7 @@ const MusicSystem = {
 		const ctx = this.audioContext;
 		const now = ctx ? ctx.currentTime : 0;
 
-		// Smoothly silence & detach the previous track's dedicated buses so old notes cannot bleed into the new track
+		// Immediately silence & detach the previous track's dedicated buses so old notes & echoes cannot bleed
 		const oldDry = this.trackBus;
 		const oldWet = this.trackDelayBus;
 		this.trackBus = null;
@@ -417,20 +453,32 @@ const MusicSystem = {
 			try {
 				bus.gain.cancelScheduledValues(now);
 				bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), now);
-				bus.gain.linearRampToValueAtTime(0.0001, now + 0.03);
-				setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 60);
+				bus.gain.linearRampToValueAtTime(0.0001, now + 0.015);
+				setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 25);
 			} catch (e) {}
 		});
 
-		// Stop all scheduled oscillators / noise sources from the old track
+		if (this.delaySend && ctx) {
+			try {
+				this.delaySend.gain.cancelScheduledValues(now);
+				this.delaySend.gain.setValueAtTime(0.0001, now);
+			} catch (e) {}
+		}
+
+		// Disconnect & stop all scheduled oscillators / noise sources from the old track
+		// (disconnecting also guarantees immediate silence on WebKit where double stop() throws)
 		this._activeNodes.forEach(node => {
-			try { node.stop(now + 0.035); } catch (e) {}
+			try { node.disconnect(); } catch (e) {}
+			try { node.stop(now + 0.02); } catch (e) {}
 		});
 		this._activeNodes.clear();
 	},
 
 	play() {
 		if (!this.isEnabled || this.isPlaying || !this.preparedTrack) return;
+
+		this._sessionId += 1;
+		const sid = this._sessionId;
 
 		if (this.switchTimeout) {
 			clearTimeout(this.switchTimeout);
@@ -448,11 +496,12 @@ const MusicSystem = {
 		const ctx = this.audioContext;
 		if (ctx.state !== 'running') {
 			ctx.resume().then(() => {
+				if (sid !== this._sessionId) return;
 				if (this.isPlaying && this.audioContext && this.masterGain) {
 					const now = this.audioContext.currentTime;
 					this.masterGain.gain.cancelScheduledValues(now);
 					this.masterGain.gain.setValueAtTime(this._effectiveMasterVolume(), now);
-					this.nextStepTime = now + 0.05;
+					this._syncNextStepTime();
 				}
 			}).catch(() => {});
 		}
@@ -465,10 +514,11 @@ const MusicSystem = {
 		this.currentStep = 0;
 		this.nextStepTime = ctx.currentTime + 0.05;
 
-		this.schedulerTimer = setInterval(() => this._schedulerTick(), this.lookaheadMs);
+		this.schedulerTimer = setInterval(() => this._schedulerTick(sid), this.lookaheadMs);
 	},
 
 	stop() {
+		this._sessionId += 1;
 		this.isPlaying = false;
 
 		if (this.schedulerTimer) {
@@ -487,14 +537,14 @@ const MusicSystem = {
 		this._killActiveVoices();
 	},
 
-	_schedulerTick() {
-		if (!this.isPlaying || !this.preparedTrack || !this.audioContext) return;
+	_schedulerTick(sid) {
+		if (sid !== this._sessionId || !this.isPlaying || !this.preparedTrack || !this.audioContext || !this.trackBus) return;
 		const ctx = this.audioContext;
 		if (ctx.state !== 'running') return;
 		const track = this.preparedTrack;
 
 		// Prevent burst catch-up if tab was backgrounded or resumed from suspension on mobile
-		if (this.nextStepTime < ctx.currentTime - 0.25) {
+		if (this.nextStepTime < ctx.currentTime - 0.15) {
 			this.nextStepTime = ctx.currentTime + 0.05;
 		}
 
@@ -523,6 +573,8 @@ const MusicSystem = {
 	},
 
 	_triggerVoice(ev, time) {
+		// Never emit orphan voices if the isolated track bus has been torn down
+		if (!this.trackBus) return;
 		if (ev.instrument === 'darbuka') {
 			this._playDarbuka(ev.hit, time, ev.gain);
 			return;

@@ -1271,8 +1271,8 @@ const BattleMixin = {
 
 		this.inBattle = false;
 
-		// Switch back to exploration music (unless showing victory screen)
-		if (typeof MusicSystem !== 'undefined' && !isGameComplete) {
+		// Switch back to exploration music (unless victory fanfare is playing, which auto-returns to exploration)
+		if (typeof MusicSystem !== 'undefined' && !isGameComplete && MusicSystem.currentTrack !== 'victory') {
 			MusicSystem.switchTrack('exploration');
 		}
 
