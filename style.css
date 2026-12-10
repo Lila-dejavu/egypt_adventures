@@ -3151,3 +3151,57 @@ body {
         padding: 9px 11px;
     }
 }
+
+/* ===================================================================
+   RETRO PIXEL BATTLE STAGE (Tower-of-Destiny style, battle-only)
+   =================================================================== */
+
+.battle-stage-wrap {
+    display: none;
+    width: 100%;
+    max-width: 380px;
+    padding: 4px;
+    background: linear-gradient(180deg, #4b3113 0%, #2a1a0a 100%);
+    border: 2px solid #c99a2e;
+    border-radius: 8px;
+    box-shadow:
+        0 4px 12px rgba(58, 36, 8, 0.28),
+        inset 0 0 0 1px rgba(255, 224, 130, 0.35);
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.battle-stage-wrap.is-active {
+    display: block;
+    animation: battleStagePop 0.22s ease-out;
+}
+
+#battle-stage-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 320 / 112;
+    border-radius: 4px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    background: #2b1d12;
+}
+
+@keyframes battleStagePop {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (max-width: 600px) {
+    .battle-stage-wrap {
+        max-width: 340px;
+        margin: 0 auto 6px auto;
+        padding: 3px;
+    }
+}

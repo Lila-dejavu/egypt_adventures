@@ -221,6 +221,11 @@ const UIMixin = {
 			mapEl.textContent = `${this.map_steps}/${this.map_goal}`;
 		}
 	}
+
+	// Sync retro pixel battle stage (shows only during battle)
+	if (typeof BattleStage !== 'undefined' && typeof BattleStage.syncState === 'function') {
+		BattleStage.syncState(this);
+	}
 },
 
 	/**

@@ -200,6 +200,9 @@ const BattleMixin = {
 		this.consecutivePrimarySymbol = null;
 		this.consecutivePrimaryCount = 0;
 		this.updateStatus();
+		if (typeof BattleStage !== 'undefined') {
+			BattleStage.enterBattle(this);
+		}
 
 		// Bloodline: apply any on-battle-start flags (e.g., revivePercent, start_shield)
 		try{
@@ -247,6 +250,9 @@ const BattleMixin = {
 		if (Math.random() < fleeChance) {
 			showMessage(t('fleeSuccess'));
 			this.inBattle = false;
+			if (typeof BattleStage !== 'undefined') {
+				BattleStage.playFlee();
+			}
 
 			// Switch back to exploration music
 			if (typeof MusicSystem !== 'undefined') {
@@ -286,6 +292,9 @@ const BattleMixin = {
 
 		if (Math.random() < this._calcDodgeChance()) {
 			showMessage(t('dodgedAutoAttack', { luck: this.player.luck_combat }));
+			if (typeof BattleStage !== 'undefined') {
+				BattleStage.playEnemyAttack({ dodged: true, rage: rageMultiplier > 1 });
+			}
 			// Consume some combat luck after successful dodge
 			if (this.player.luck_combat > 0) {
 				this.player.luck_combat = Math.max(0, this.player.luck_combat - 1);
@@ -297,6 +306,9 @@ const BattleMixin = {
 			this.player.shield -= consumedShield;
 			this.player.hp -= mitigated;
 			showMessage(t('enemyAutoAttackDamage', { damage: dmg, absorbed: consumedShield, actual: mitigated }));
+			if (typeof BattleStage !== 'undefined') {
+				BattleStage.playEnemyAttack({ dodged: false, damage: dmg, absorbed: consumedShield, actual: mitigated, rage: rageMultiplier > 1 });
+			}
 		}
 
 		// Reset attack countdown
@@ -444,6 +456,9 @@ const BattleMixin = {
 				}catch(e){}
 				this.enemy.hp -= modifiedDmg;
 				showMessage(t('normalAttack', { count: matchCount, crit: isCrit ? t('critical') : '', damage: modifiedDmg }));
+				if (typeof BattleStage !== 'undefined') {
+					BattleStage.playPlayerAttack({ damage: modifiedDmg, isCrit, matchCount });
+				}
 
 				// Bloodline: on-hit flags & modifiers
 				try{
@@ -483,7 +498,9 @@ const BattleMixin = {
 			case '⚡️': {
 				// 閃電符號：職業技能攻擊（會依裝備提升傷害效果）
 				const playerClass = this.player && this.player.selectedClass;
+				const enemyHpBeforeSkill = this.enemy ? this.enemy.hp : 0;
 				let skillTriggered = false;
+				let skillDisplayCrit = false;
 				
 				// 法師：隨機觸發法術
 				if (playerClass === 'mage' && window.MageSkills) {
@@ -594,7 +611,12 @@ const BattleMixin = {
 					const isCrit = Math.random() < this._calcCritChance();
 					const finalDmg = isCrit ? Math.floor(baseDmg * 2.0) : baseDmg;
 					this.enemy.hp -= finalDmg;
+					skillDisplayCrit = isCrit;
 					showMessage(`⚡️ 技能攻擊造成 ${finalDmg} 傷害${isCrit ? ' (暴擊!)' : ''}`);
+				}
+				if (typeof BattleStage !== 'undefined') {
+					const dealt = Math.max(0, Math.round(enemyHpBeforeSkill - (this.enemy ? this.enemy.hp : 0)));
+					BattleStage.playPlayerSkill({ damage: dealt, isCrit: skillDisplayCrit, playerClass });
 				}
 				break;
 			}
@@ -608,6 +630,9 @@ const BattleMixin = {
 					const finalDmg = isCrit ? Math.floor(baseDmg * 2.0) : baseDmg;
 					this.enemy.hp -= finalDmg;
 					showMessage(`💫 血脈力量造成 ${finalDmg} 傷害${isCrit ? ' (暴擊!)' : ''}`);
+					if (typeof BattleStage !== 'undefined') {
+						BattleStage.playBloodline({ damage: finalDmg, isCrit });
+					}
 					
 						// 主要功能：觸發血脈效果
 						try {
@@ -671,6 +696,9 @@ const BattleMixin = {
 				const shieldGain = Math.min(shieldGainRaw, cap);
 				this.player.shield += shieldGain;
 				showMessage(t('shieldGain', { count: matchCount, combo: effectiveCombo, shield: shieldGain }));
+				if (typeof BattleStage !== 'undefined') {
+					BattleStage.playDefend({ shield: shieldGain });
+				}
 				break;
 			}
 			case '🧪': {
@@ -682,12 +710,18 @@ const BattleMixin = {
 				const staminaGain = this._calcScaledValue(baseStamina, matchCount, tripleBonus, comboMultiplier);
 				this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina + staminaGain);
 				showMessage(t('potionUse', { count: matchCount, combo: effectiveCombo, map: this.difficulty, hp: hpGain, stamina: staminaGain }));
+				if (typeof BattleStage !== 'undefined') {
+					BattleStage.playHeal({ hp: hpGain });
+				}
 				break;
 			}
 			case '⭐': {
 				const luckGain = Math.round(matchCount * tripleBonus);
 				this.player.luck_combat += luckGain;
 				showMessage(t('luckGain', { luck: luckGain }));
+				if (typeof BattleStage !== 'undefined') {
+					BattleStage.playBuff({ label: `+${luckGain} ★`, color: '#ffe44d' });
+				}
 				break;
 			}
 			case '💀': {
@@ -715,6 +749,9 @@ const BattleMixin = {
 
 				if (Math.random() < this._calcDodgeChance()) {
 					showMessage(t('dodgedSymbolAttack', { luck: this.player.luck_combat }));
+					if (typeof BattleStage !== 'undefined') {
+						BattleStage.playEnemyAttack({ dodged: true, rage: rageMultiplier > 1 });
+					}
 					if (this.player.luck_combat > 0) {
 						this.player.luck_combat = Math.max(0, this.player.luck_combat - 1);
 						showMessage(t('luckConsumed', { remaining: this.player.luck_combat }));
@@ -725,6 +762,9 @@ const BattleMixin = {
 					this.player.shield -= consumedShield;
 					this.player.hp -= mitigated;
 					showMessage(t('enemySymbolAttack', { count: matchCount, raw: adjustedDmg, absorbed: consumedShield, actual: mitigated }));
+					if (typeof BattleStage !== 'undefined') {
+						BattleStage.playEnemyAttack({ dodged: false, damage: adjustedDmg, absorbed: consumedShield, actual: mitigated, rage: rageMultiplier > 1 });
+					}
 				}
 				break;
 			}
@@ -738,6 +778,9 @@ const BattleMixin = {
 				const got = this._calcScaledValue(baseGold, matchCount, tripleBonus, comboMultiplier);
 				this.player.gold += got;
 				showMessage(t('goldGain', { gold: got, count: matchCount, combo: effectiveCombo }));
+				if (typeof BattleStage !== 'undefined') {
+					BattleStage.playBuff({ label: `+${got} G`, color: '#ffd147' });
+				}
 				break;
 			}
 			default: {
@@ -753,6 +796,9 @@ const BattleMixin = {
 	 */
 	_handleVictory() {
 		showMessage(t('victoryMessage'));
+		if (typeof BattleStage !== 'undefined') {
+			BattleStage.playVictory();
+		}
 
 		// Play victory music
 		if (typeof MusicSystem !== 'undefined') {
@@ -1146,8 +1192,14 @@ const BattleMixin = {
 				this.player.hp = this.player.max_hp;
 				this.player.stamina = this.player.max_stamina;
 				showMessage(`HP 歸零，消耗一瓶藥水自動復活並回滿 HP/體力。剩餘藥水：${this.player.potions}`);
+				if (typeof BattleStage !== 'undefined') {
+					BattleStage.playRevive();
+				}
 			} else {
 				showMessage('你倒下了，遊戲結束。沒有藥水可用。請重新整理頁面以重玩。');
+				if (typeof BattleStage !== 'undefined') {
+					BattleStage.playDefeat();
+				}
 				try { stopAutoSpinLoop(); } catch(e) {}
 				this.inBattle = false;
 				if (typeof MusicSystem !== 'undefined') {

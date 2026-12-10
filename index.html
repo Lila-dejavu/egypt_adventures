@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <title>Egypt Adventures</title>
-    <link rel="stylesheet" href="style.css?v=20261210-01">
+    <link rel="stylesheet" href="style.css?v=20261210-02">
 </head>
 <body>
     <div id="game-container">
@@ -63,6 +63,9 @@
                         <div style="margin-top:8px;"><button id="close-equip" data-i18n="close" type="button">關閉</button></div>
                     </div>
                     <div id="slot-center">
+                         <div id="battle-stage-wrap" class="battle-stage-wrap" aria-hidden="true">
+                             <canvas id="battle-stage-canvas" width="320" height="112"></canvas>
+                         </div>
                          <div id="slot-machine">
                              <div class="reel" id="reel-0"></div>
                              <div class="reel" id="reel-1"></div>
@@ -123,6 +126,7 @@
     <script src="js/core/warrior_skills.js"></script>
     <script src="js/core/archer_skills.js"></script>
     <script src="js/core/desert_mage_skills.js"></script>
+    <script src="js/battleStage.js"></script>
     <script src="js/battle.js"></script>
     <script src="js/shops.js"></script>
     <script src="js/slotMachine.js"></script>
