@@ -46,21 +46,23 @@ const BattleMixin = {
 	},
 
 	/**
-	 * Calculate crit chance based on luck, equipment, and set bonus
+	 * Calculate crit chance based on luck, equipment, set bonus, and bloodline
 	 * @private
 	 */
 	_calcCritChance() {
 		const totalCritRate = this._getTotalAttr('crit_rate');
-		return Math.min(0.85, 0.08 + 0.05 * this.player.luck_combat + totalCritRate / 100);
+		const blCrit = (this.player && typeof this.player.crit_chance === 'number') ? this.player.crit_chance : 0;
+		return Math.min(0.90, 0.08 + 0.05 * this.player.luck_combat + totalCritRate / 100 + blCrit);
 	},
 
 	/**
-	 * Calculate dodge chance based on luck, equipment, and set bonus
+	 * Calculate dodge chance based on luck, equipment, set bonus, and bloodline
 	 * @private
 	 */
 	_calcDodgeChance() {
 		const totalDodge = this._getTotalAttr('dodge_rate');
-		return Math.min(0.65, 0.03 + 0.02 * this.player.luck_combat + totalDodge / 100);
+		const blDodge = (this.player && typeof this.player.evasion_pct === 'number') ? this.player.evasion_pct : 0;
+		return Math.min(0.70, 0.03 + 0.02 * this.player.luck_combat + totalDodge / 100 + blDodge);
 	},
 
 	/**
@@ -217,21 +219,25 @@ const BattleMixin = {
 			BattleStage.enterBattle(this);
 		}
 
-		// Bloodline: apply any on-battle-start flags (e.g., revivePercent, start_shield)
+		// Bloodline: reset per-battle flags & apply battle-start effects (e.g., start shield)
 		try{
+			if(this.player) this.player._bloodline_revive_used = false;
 			const bl = this.player && (this.player.bloodline || this.player.selectedBloodline);
-			if(bl && bl.flags){
-				if(bl.flags.onBattleStart_revivePercent && !this.player._bloodline_revive_used){
-					const pct = bl.flags.onBattleStart_revivePercent;
-					const heal = Math.max(1, Math.floor((this.player.max_hp || 0) * pct));
-					this.player.hp = Math.min(this.player.max_hp, (this.player.hp || 0) + heal);
-					this.player._bloodline_revive_used = true;
-					if(typeof this.showMessage === 'function') this.showMessage(t('bloodline_start_heal', { heal }));
+			const blName = (typeof Bloodline !== 'undefined' && Bloodline.getName) ? Bloodline.getName(bl) : (bl && bl.name || '');
+			const startShield = (bl && bl.flags && typeof bl.flags.onBattleStart_shield === 'number')
+				? bl.flags.onBattleStart_shield
+				: ((bl && bl.modifiers && typeof bl.modifiers.start_shield === 'number') ? bl.modifiers.start_shield : 0);
+			if(startShield > 0){
+				this.player.shield = (this.player.shield || 0) + startShield;
+				const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+				const msg = lang === 'en' ? `🛡️ Bloodline [${blName}]: Battle-start Shield +${startShield}!`
+					: lang === 'fr' ? `🛡️ Lignée [${blName}] : Bouclier initial +${startShield} !`
+					: `🛡️ 血脈【${blName}】發動：開場獲得 +${startShield} 護盾！`;
+				showMessage(msg);
+				if (typeof BattleStage !== 'undefined') {
+					BattleStage.playBuff({ label: `+${startShield} 🛡️`, color: '#5ac8fa' });
 				}
-				if(bl.modifiers && typeof bl.modifiers.start_shield !== 'undefined'){
-					this.player.shield = (this.player.shield || 0) + bl.modifiers.start_shield;
-					this.showMessage(t('bloodline_start_shield', { shield: bl.modifiers.start_shield }));
-				}
+				this.updateStatus();
 			}
 		}catch(e){ console.warn('Battle start bloodline handling failed', e); }
 
@@ -303,7 +309,13 @@ const BattleMixin = {
 		const extra = Math.max(0, this.consecutivePrimaryCount - 1) * 0.3; // 30% counter per combo
 		const rawDmg = Math.floor(raw * rageMultiplier * (1 + extra));
 		const totalDef = this._getTotalAttr('def');
-		const dmg = totalDef > 0 ? Math.max(Math.ceil(rawDmg * 0.2), rawDmg - totalDef) : rawDmg;
+		let dmg = totalDef > 0 ? Math.max(Math.ceil(rawDmg * 0.2), rawDmg - totalDef) : rawDmg;
+		// Apply bloodline damage reduction (damage_taken_pct, negative value reduces incoming damage)
+		const dmgTakenMod = (this.player && typeof this.player.damage_taken_pct === 'number') ? this.player.damage_taken_pct : 0;
+		if (dmgTakenMod !== 0) {
+			const mult = Math.max(0.25, 1 + dmgTakenMod);
+			dmg = Math.max(1, Math.floor(dmg * mult));
+		}
 
 		if (Math.random() < this._calcDodgeChance()) {
 			showMessage(t('dodgedAutoAttack', { luck: this.player.luck_combat }));
@@ -378,6 +390,23 @@ const BattleMixin = {
 		// Apply any active debuffs on enemy (e.g., burn from bloodline)
 		try { this._processEnemyDebuffs(); } catch(e) { console.error('Enemy debuff processing failed', e); }
 		if (!this.inBattle) return;
+
+		// Bloodline passive: per-turn HP regeneration
+		try {
+			const regen = (this.player && typeof this.player.hpRegenPerTurn === 'number') ? this.player.hpRegenPerTurn : 0;
+			if (regen > 0 && this.player.hp < this.player.max_hp) {
+				const healed = Math.min(regen, this.player.max_hp - this.player.hp);
+				this.player.hp += healed;
+				const bl = this.player.bloodline || this.player.selectedBloodline;
+				const blName = (typeof Bloodline !== 'undefined' && Bloodline.getName) ? Bloodline.getName(bl) : (bl && bl.name || '');
+				const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+				const msg = lang === 'en' ? `💚 Bloodline [${blName}]: Regenerated +${healed} HP`
+					: lang === 'fr' ? `💚 Lignée [${blName}] : Régénéré +${healed} PV`
+					: `💚 血脈【${blName}】：每回合回復 +${healed} HP`;
+				showMessage(msg);
+				if (typeof BattleStage !== 'undefined') BattleStage.playBuff({ label: `+${healed} HP`, color: '#4cd964' });
+			}
+		} catch(e) { console.warn('Bloodline hpRegen failed', e); }
 
 		// Use leftmost slot (results[0]) as primary symbol, only count consecutive same symbols from left
 		const primary = results[0];
@@ -476,9 +505,11 @@ const BattleMixin = {
 	_processSymbolEffect(primary, matchCount, tripleBonus, comboMultiplier, effectiveCombo) {
 		switch (primary) {
 			case '⚔️': {
-				// 武器符號：普通攻擊（會依全身裝備與套裝提升傷害）
+				// 武器符號：普通攻擊（會依全身裝備、套裝與血脈提升傷害）
 				let baseDmg = this._calcScaledValue(15, matchCount, tripleBonus, comboMultiplier);
 				baseDmg += this._getTotalAttr('atk');
+				const blAtkPct = (this.player && typeof this.player.attack_pct === 'number') ? this.player.attack_pct : 0;
+				if (blAtkPct > 0) baseDmg = Math.floor(baseDmg * (1 + blAtkPct));
 				const isCrit = Math.random() < this._calcCritChance();
 				const finalDmg = isCrit ? Math.floor(baseDmg * 2.0) : baseDmg;
 				// Apply possible temporary attack buff from temp_buffs
@@ -641,17 +672,34 @@ const BattleMixin = {
 				// 如果技能未觸發（資源不足或無職業），使用基礎技能傷害
 				if (!skillTriggered) {
 					let baseDmg = this._calcScaledValue(20, matchCount, tripleBonus, comboMultiplier);
-					// 技能也會受裝備與套裝加成影響
+					// 技能也會受裝備、套裝與血脈加成影響
 					baseDmg += this._getTotalAttr('atk');
-					// 技能受到 skill_power 加成
 					const skillPower = this._getTotalAttr('skill_power') || 0;
-					baseDmg = Math.floor(baseDmg * (1 + skillPower / 100));
+					const blSpellPct = (this.player && typeof this.player.spell_damage_pct === 'number') ? this.player.spell_damage_pct : 0;
+					baseDmg = Math.floor(baseDmg * (1 + skillPower / 100 + blSpellPct));
 					
 					const isCrit = Math.random() < this._calcCritChance();
 					const finalDmg = isCrit ? Math.floor(baseDmg * 2.0) : baseDmg;
 					this.enemy.hp -= finalDmg;
 					skillDisplayCrit = isCrit;
 					showMessage(`⚡️ 技能攻擊造成 ${finalDmg} 傷害${isCrit ? ' (暴擊!)' : ''}`);
+				} else {
+					// Apply bloodline spell/attack amplification cleanly to triggered class skill damage
+					const rawDealt = Math.max(0, Math.round(enemyHpBeforeSkill - (this.enemy ? this.enemy.hp : 0)));
+					const blSkillPct = (playerClass === 'mage' || playerClass === 'desert_mage')
+						? ((this.player && typeof this.player.spell_damage_pct === 'number') ? this.player.spell_damage_pct : 0)
+						: ((this.player && typeof this.player.attack_pct === 'number') ? this.player.attack_pct : 0);
+					if (rawDealt > 0 && blSkillPct > 0 && this.enemy && this.enemy.hp > 0) {
+						const bonusDmg = Math.max(1, Math.floor(rawDealt * blSkillPct));
+						this.enemy.hp -= bonusDmg;
+						const bl = this.player.bloodline || this.player.selectedBloodline;
+						const blName = (typeof Bloodline !== 'undefined' && Bloodline.getName) ? Bloodline.getName(bl) : (bl && bl.name || '');
+						const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+						const msg = lang === 'en' ? `✨ Bloodline [${blName}] boosted skill by +${bonusDmg} damage!`
+							: lang === 'fr' ? `✨ Lignée [${blName}] : +${bonusDmg} dégâts bonus !`
+							: `✨ 血脈【${blName}】技能增幅：額外 +${bonusDmg} 傷害！`;
+						showMessage(msg);
+					}
 				}
 				if (typeof BattleStage !== 'undefined') {
 					const dealt = Math.max(0, Math.round(enemyHpBeforeSkill - (this.enemy ? this.enemy.hp : 0)));
@@ -660,78 +708,59 @@ const BattleMixin = {
 				break;
 			}
 			case '💫': {
-				// 血脈符號：觸發血脈效果
+				// 血脈符號：觸發血脈力量與專屬特效
 				try {
-					// 先執行基礎傷害
+					const bl = this.player && (this.player.bloodline || this.player.selectedBloodline);
+					const blFlags = (bl && bl.flags) || {};
 					let baseDmg = this._calcScaledValue(25, matchCount, tripleBonus, comboMultiplier);
 					baseDmg += this._getTotalAttr('atk');
-					const isCrit = Math.random() < this._calcCritChance();
+					const blPowerPct = Math.max(
+						(this.player && typeof this.player.attack_pct === 'number') ? this.player.attack_pct : 0,
+						(this.player && typeof this.player.spell_damage_pct === 'number') ? this.player.spell_damage_pct : 0
+					);
+					if (blPowerPct > 0) baseDmg = Math.floor(baseDmg * (1 + blPowerPct));
+					if (this.player && this.player.temp_buffs && this.player.temp_buffs.attack && this.player.temp_buffs.attack.pct) {
+						baseDmg = Math.floor(baseDmg * (1 + this.player.temp_buffs.attack.pct));
+					}
+					const guaranteedCrit = !!blFlags.onBloodline_guaranteedCrit;
+					const isCrit = guaranteedCrit || (Math.random() < this._calcCritChance());
 					const finalDmg = isCrit ? Math.floor(baseDmg * 2.0) : baseDmg;
 					this.enemy.hp -= finalDmg;
-					showMessage(`💫 血脈力量造成 ${finalDmg} 傷害${isCrit ? ' (暴擊!)' : ''}`);
+					const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+					const critTag = isCrit
+						? (guaranteedCrit
+							? (lang === 'en' ? ' (Bloodline Crit!)' : lang === 'fr' ? ' (Critique garanti !)' : ' (血脈必暴!)')
+							: (lang === 'en' ? ' (Crit!)' : lang === 'fr' ? ' (Critique !)' : ' (暴擊!)'))
+						: '';
+					const dmgMsg = lang === 'en'
+						? `💫 Bloodline Power dealt ${finalDmg} damage${critTag}`
+						: lang === 'fr'
+						? `💫 Pouvoir de lignée : ${finalDmg} dégâts${critTag}`
+						: `💫 血脈力量造成 ${finalDmg} 傷害${critTag}`;
+					showMessage(dmgMsg);
 					if (typeof BattleStage !== 'undefined') {
 						BattleStage.playBloodline({ damage: finalDmg, isCrit });
 					}
-					
-						// 主要功能：觸發血脈效果
-						try {
-						// Additional: handle generic onSpell flags (onSpell_applyStatus, onSpell_applyStatusChance) and modifiers like chance_shield_on_spell
-						try{
-							const bl = this.player && (this.player.bloodline || this.player.selectedBloodline);
-							if(bl && bl.flags){
-								if(bl.flags.onSpell_applyStatus){
-									const f = bl.flags.onSpell_applyStatus;
-									const per = f.dmgPerTurn || f.perTurnPct ? Math.max(1, Math.floor((f.dmgPerTurn || 0) || (this.enemy.max_hp * (f.perTurnPct||0)))) : 0;
-									if(per > 0){ this.addDebuffStack(this.enemy, f.name || 'burn', per, f.duration || 3, 'bloodline', 5); }
-								}
-								if(bl.flags.onSpell_applyStatusChance){
-									const f = bl.flags.onSpell_applyStatusChance;
-									if(Math.random() < (f.chance || 0)){
-										const per = f.dmgPerTurn || f.perTurnPct ? Math.max(1, Math.floor((f.dmgPerTurn || 0) || (this.enemy.max_hp * (f.perTurnPct||0)))) : 0;
-										if(per > 0) this.addDebuffStack(this.enemy, f.name || 'burn', per, f.duration || 3, 'bloodline', 5);
-									}
-								}
-							}
-							// chance_shield_on_spell modifier (restore small shield when casting)
-							try{
-								if(this.player && typeof this.player.chance_shield_on_spell === 'number'){
-									if(Math.random() < this.player.chance_shield_on_spell){
-										const sh = Math.max(5, Math.floor((this.player.max_mana || 20) * 0.15));
-										this.player.shield = (this.player.shield || 0) + sh;
-										this.showMessage(`🔰 血脈觸發：獲得 ${sh} 點護盾`);
-									}
-								}
-							}catch(e){/*ignore*/}
-						}catch(e){ console.warn('onSpell bloodline handlers failed', e); }
-						if (typeof Bloodline !== 'undefined' && typeof Bloodline.applyOnLightningSkill === 'function') {
-							Bloodline.applyOnLightningSkill(this);
-						}
-					} catch (e) {
-						console.error('Bloodline application failed', e);
+					if (typeof Bloodline !== 'undefined' && typeof Bloodline.applyOnBloodlineSymbol === 'function') {
+						Bloodline.applyOnBloodlineSymbol(this, finalDmg);
 					}
 				} catch(e){
-					console.error('Skill handling failed', e);
+					console.error('Bloodline symbol handling failed', e);
 				}
 				break;
 			}
 			case '🛡️': {
-				// Shield scales with progress, difficulty, and playthroughs
-				// Apply much gentler scaling and a stricter cap to avoid shield > enemy damage
+				// Shield scales with progress, difficulty, playthroughs, and bloodline shield_bonus_pct
 				const playthroughs = parseInt(localStorage.getItem('egypt_playthroughs') || '0', 10);
-				// Use pyramidSteps when inside pyramid, otherwise map_steps
 				const progressSteps = this.inPyramid ? (this.pyramidSteps || 0) : (this.map_steps || 0);
-				// Gentler progress scaling: +0.5 per step
 				const progressBonus = Math.floor(progressSteps * 0.5);
-				// Smaller NG+ bonus
 				const ngPlusBonus = playthroughs * 8;
-				// Base value doubled from 10 to 20
 				const baseShield = 20 + progressBonus + (this.difficulty * 2) + ngPlusBonus;
-				// Reduce combo impact for shield (use 40% per extra combo instead of 100%)
 				const comboFactor = 1 + Math.max(0, effectiveCombo - 1) * 0.4;
-				let shieldGainRaw = Math.round(baseShield * matchCount * tripleBonus * comboFactor);
-				// Cap shield gain to a conservative fraction of player's max HP (20%), at least 8
+				const blShieldPct = (this.player && typeof this.player.shield_bonus_pct === 'number') ? this.player.shield_bonus_pct : 0;
+				let shieldGainRaw = Math.round(baseShield * matchCount * tripleBonus * comboFactor * (1 + blShieldPct));
 				const maxHp = (this.player && this.player.max_hp) ? this.player.max_hp : 100;
-				const cap = Math.max(8, Math.floor(maxHp * 0.20));
+				const cap = Math.max(8, Math.floor(maxHp * (0.20 + Math.max(0, blShieldPct) * 0.25)));
 				const shieldGain = Math.min(shieldGainRaw, cap);
 				this.player.shield += shieldGain;
 				showMessage(t('shieldGain', { count: matchCount, combo: effectiveCombo, shield: shieldGain }));
@@ -783,7 +812,12 @@ const BattleMixin = {
                 const comboBonus = Math.max(0, this.consecutivePrimaryCount - 1) * 0.3; // 30% per combo
                 const rawAdjustedDmg = Math.floor(baseAttack * rageMultiplier * (1 + comboBonus) * matchCount * tripleBonus);
                 const totalDef = this._getTotalAttr('def');
-                const adjustedDmg = totalDef > 0 ? Math.max(Math.ceil(rawAdjustedDmg * 0.2), rawAdjustedDmg - totalDef) : rawAdjustedDmg;
+                let adjustedDmg = totalDef > 0 ? Math.max(Math.ceil(rawAdjustedDmg * 0.2), rawAdjustedDmg - totalDef) : rawAdjustedDmg;
+                const dmgTakenMod = (this.player && typeof this.player.damage_taken_pct === 'number') ? this.player.damage_taken_pct : 0;
+                if (dmgTakenMod !== 0) {
+                    const mult = Math.max(0.25, 1 + dmgTakenMod);
+                    adjustedDmg = Math.max(1, Math.floor(adjustedDmg * mult));
+                }
 
                 // Log calculation details for debugging
                 console.log(`💀 Skull Symbol Damage: baseAttack=${baseAttack}, rageMultiplier=${rageMultiplier}, comboBonus=${comboBonus}, matchCount=${matchCount}, tripleBonus=${tripleBonus}, adjustedDmg=${adjustedDmg}`);
@@ -930,7 +964,12 @@ const BattleMixin = {
 				const pct = bl.flags.onKill_healPercent;
 				const heal = Math.max(1, Math.floor((this.player.max_hp || 0) * pct));
 				this.player.hp = Math.min(this.player.max_hp, (this.player.hp || 0) + heal);
-				this.showMessage(`❤ 血脈效果：擊殺回復 ${heal} HP`);
+				const blName = (typeof Bloodline !== 'undefined' && Bloodline.getName) ? Bloodline.getName(bl) : (bl.name || '');
+				const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+				const msg = lang === 'en' ? `❤️ Bloodline [${blName}]: Kill healed +${heal} HP!`
+					: lang === 'fr' ? `❤️ Lignée [${blName}] : +${heal} PV après victoire !`
+					: `❤️ 血脈【${blName}】發動：擊殺回復 +${heal} HP！`;
+				showMessage(msg);
 			}
 		}catch(e){ console.warn('onKill bloodline handling failed', e); }
 
@@ -1285,6 +1324,24 @@ const BattleMixin = {
 	 */
 	_checkPlayerDeath() {
 		if (this.player.hp <= 0) {
+			// Check Phoenix / onDeath_reviveOnce bloodline first (once per battle, saves potions!)
+			const bl = this.player && (this.player.bloodline || this.player.selectedBloodline);
+			if (bl && bl.flags && bl.flags.onDeath_reviveOnce && !this.player._bloodline_revive_used) {
+				const hpPct = bl.flags.onDeath_reviveOnce.hpPct || 0.60;
+				const heal = Math.max(1, Math.floor((this.player.max_hp || 100) * hpPct));
+				this.player.hp = heal;
+				this.player._bloodline_revive_used = true;
+				const blName = (typeof Bloodline !== 'undefined' && Bloodline.getName) ? Bloodline.getName(bl) : (bl.name || '');
+				const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+				const msg = lang === 'en' ? `🔥 Bloodline [${blName}]: Phoenix Rebirth! Revived with ${heal} HP (used for this battle).`
+					: lang === 'fr' ? `🔥 Lignée [${blName}] : Renaissance du Phénix ! ${heal} PV restaurés.`
+					: `🔥 血脈【${blName}】發動：免死復活並回復 ${heal} HP！（本場已觸發）`;
+				showMessage(msg);
+				if (typeof BattleStage !== 'undefined') {
+					BattleStage.playRevive();
+				}
+				return;
+			}
 			if (this.player.potions > 0) {
 				this.player.potions -= 1;
 				this.player.hp = this.player.max_hp;

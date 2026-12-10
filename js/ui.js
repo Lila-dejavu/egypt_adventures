@@ -31,13 +31,14 @@ const UIMixin = {
 			const xpNeeded = this.xpForNext(this.player.level);
 			const xpPct = this.player.level >= 99 ? 100 : Math.max(0, Math.min(100, Math.floor((this.player.xp / xpNeeded) * 100)));
 
-			// Bloodline display (shown inside Gear & Bloodline loadout panel)
+			// Bloodline display (shown inside Gear & Bloodline loadout panel, live-translated)
 			let bloodlineHtml = '';
 			try {
 				if (this.player && this.player.bloodline) {
-					const bn = this.player.bloodline.name || this.player.bloodline.id || '';
-					const desc = this.player.bloodline.description || '';
-					const tier = this.player.bloodline.tier || 'common';
+					const blObj = this.player.bloodline;
+					const bn = (typeof Bloodline !== 'undefined' && Bloodline.getName) ? Bloodline.getName(blObj) : (blObj.name || blObj.id || '');
+					const desc = (typeof Bloodline !== 'undefined' && Bloodline.getDesc) ? Bloodline.getDesc(blObj) : (blObj.description || '');
+					const tier = blObj.tier || 'common';
 					const tierMap = {
 						common: t('tier_common'),
 						fine: t('tier_fine'),
@@ -46,10 +47,20 @@ const UIMixin = {
 						legendary: t('tier_legendary')
 					};
 					const tierText = tierMap[tier] || tier.toUpperCase();
+					let liveStateTag = '';
+					if (blObj.flags && blObj.flags.onDeath_reviveOnce && this.inBattle) {
+						const used = !!this.player._bloodline_revive_used;
+						const langNow = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+						const txt = used
+							? (langNow === 'en' ? 'Revive Used' : langNow === 'fr' ? 'Résurrection utilisée' : '本場已復活')
+							: (langNow === 'en' ? '🔥 Revive Ready' : langNow === 'fr' ? '🔥 Résurrection prête' : '🔥 復活就緒');
+						liveStateTag = `<div class="small" style="margin-top:3px;font-weight:700;color:${used ? '#888' : '#d35400'};">${txt}</div>`;
+					}
 					bloodlineHtml = `<div class="combo-row bloodline-row"><span>${t('bloodline_awakened',{name:bn})}</span><span class="bloodline-tier tier-${tier}" style="margin-left:6px;font-size:10px;padding:2px 6px;">${tierText}</span></div>`;
 					if (desc) {
 						bloodlineHtml += `<div class="small" style="margin-top:4px;color:#555;line-height:1.35;">${desc}</div>`;
 					}
+					bloodlineHtml += liveStateTag;
 				}
 			} catch (e) { bloodlineHtml = ''; }
 
@@ -83,9 +94,12 @@ const UIMixin = {
 					const LABELS = { attack: t('buff_attack'), penetration: t('buff_penetration'), shield: t('buff_shield'), regen: t('buff_regen'), stamina: t('buff_stamina'), mana: t('buff_mana') };
 					const buffs = [];
 					for (const [key, val] of Object.entries(this.player.temp_buffs)) {
-						if (val && val.value) {
-							const label = LABELS[key] || key;
+						if (!val) continue;
+						const label = LABELS[key] || key;
+						if (typeof val.value === 'number' && val.value) {
 							buffs.push(`${label} +${val.value} (${val.turns}T)`);
+						} else if (typeof val.pct === 'number' && val.pct) {
+							buffs.push(`${label} +${Math.round(val.pct * 100)}% (${val.turns}T)`);
 						}
 					}
 					if (buffs.length) {
@@ -1049,9 +1063,12 @@ const UIMixin = {
 					'fr': 'Un obélisque antique résonne avec votre esprit ! Choisissez un style de combat et éveillez votre lignée.'
 				}));
 
+		const currentName = hasExisting
+			? ((typeof Bloodline !== 'undefined' && Bloodline.getName) ? Bloodline.getName(this.player.bloodline) : this.player.bloodline.name)
+			: '';
 		const currentBadgeHtml = hasExisting
 			? `<div class="bloodline-current-bar">
-					<span>${L({ 'zh-TW': '目前血脈：', 'en': 'Current: ', 'fr': 'Actuelle : ' })}<strong>${this.player.bloodline.name}</strong></span>
+					<span>${L({ 'zh-TW': '目前血脈：', 'en': 'Current: ', 'fr': 'Actuelle : ' })}<strong>${currentName}</strong></span>
 					<span class="bloodline-tier tier-${this.player.bloodline.tier || 'common'}">${TIER_LABELS[this.player.bloodline.tier] || ''}</span>
 			   </div>`
 			: '';
@@ -1140,15 +1157,17 @@ const UIMixin = {
 			opts.forEach(o => {
 				const tier = o.tier || 'common';
 				const tierText = TIER_LABELS[tier] || tier.toUpperCase();
+				const oName = (typeof Bloodline !== 'undefined' && Bloodline.getName) ? Bloodline.getName(o) : (o.name || '');
+				const oDesc = (typeof Bloodline !== 'undefined' && Bloodline.getDesc) ? Bloodline.getDesc(o) : (o.description || '');
 				const card = document.createElement('div');
 				card.className = `bloodline-card bloodline-awaken-card tier-${tier}`;
 				card.innerHTML = `
 					<div class="bloodline-header">
 						<span class="bloodline-star">★</span>
-						<div class="bloodline-name">${o.name}</div>
+						<div class="bloodline-name">${oName}</div>
 						<span class="bloodline-tier tier-${tier}" style="margin-left:auto;">${tierText}</span>
 					</div>
-					<div class="bloodline-awaken-desc">${o.description || ''}</div>
+					<div class="bloodline-awaken-desc">${oDesc}</div>
 					<button type="button" class="bloodline-pick-btn">${pickBtnLabel}</button>
 				`;
 				card.querySelector('.bloodline-pick-btn').addEventListener('click', () => {
@@ -1162,9 +1181,9 @@ const UIMixin = {
 						}
 						this.player.bloodlineAwakened = true;
 						const msg = L({
-							'zh-TW': `✨ 血脈覺醒成功！獲得【${o.name}】（${tierText}）— ${o.description || ''}`,
-							'en': `✨ Bloodline Awakened: [${o.name}] (${tierText}) — ${o.description || ''}`,
-							'fr': `✨ Lignée éveillée : [${o.name}] (${tierText}) — ${o.description || ''}`
+							'zh-TW': `✨ 血脈覺醒成功！獲得【${oName}】（${tierText}）— ${oDesc}`,
+							'en': `✨ Bloodline Awakened: [${oName}] (${tierText}) — ${oDesc}`,
+							'fr': `✨ Lignée éveillée : [${oName}] (${tierText}) — ${oDesc}`
 						});
 						showMessage(msg);
 						this.updateStatus();

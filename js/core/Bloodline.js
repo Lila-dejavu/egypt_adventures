@@ -1,15 +1,15 @@
 // ===== Bloodline.js =====
-// Generator and helper functions for bloodline system
-// Exposes a global `Bloodline` object with methods to generate and apply effects
+// Generator, localization, and real-time combat trigger engine for bloodlines.
+// Exposes global `Bloodline` object.
 
 (function(){
-    // Load data from separate data file if available (window.BLOODLINE_DATA)
     const BLOODLINE_POOLS = (window.BLOODLINE_DATA && window.BLOODLINE_DATA.pools) ? window.BLOODLINE_DATA.pools : {};
     const TIER_PROB = (window.BLOODLINE_DATA && window.BLOODLINE_DATA.tierProb) ? window.BLOODLINE_DATA.tierProb : [
         {tier:'legendary', weight:5},
         {tier:'epic', weight:10},
-        {tier:'rare', weight:25},
-        {tier:'common', weight:60}
+        {tier:'rare', weight:20},
+        {tier:'fine', weight:25},
+        {tier:'common', weight:40}
     ];
 
     const BOOSTED_TIER_PROB = [
@@ -19,6 +19,28 @@
         {tier:'fine', weight:20},
         {tier:'common', weight:5}
     ];
+
+    function getLang(){
+        return (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+    }
+
+    function getName(bl){
+        if(!bl) return '';
+        const lang = getLang();
+        if(bl.name_i18n && (bl.name_i18n[lang] || bl.name_i18n['en'])){
+            return bl.name_i18n[lang] || bl.name_i18n['en'];
+        }
+        return bl.name || bl.id || '';
+    }
+
+    function getDesc(bl){
+        if(!bl) return '';
+        const lang = getLang();
+        if(bl.desc_i18n && (bl.desc_i18n[lang] || bl.desc_i18n['en'])){
+            return bl.desc_i18n[lang] || bl.desc_i18n['en'];
+        }
+        return bl.description || '';
+    }
 
     function weightedPickTier(probTable){
         const table = probTable || TIER_PROB;
@@ -32,14 +54,7 @@
     }
 
     function instantiate(template){
-        const inst = JSON.parse(JSON.stringify(template));
-        if(inst.flags && inst.flags.onLightningSkill_applyStatus && inst.flags.onLightningSkill_applyStatus.perTurnPctRange){
-            const r = inst.flags.onLightningSkill_applyStatus.perTurnPctRange;
-            const v = +( (r[0] + Math.random()*(r[1]-r[0])) ).toFixed(3);
-            inst.flags.onLightningSkill_applyStatus.perTurnPct = v;
-            delete inst.flags.onLightningSkill_applyStatus.perTurnPctRange;
-        }
-        return inst;
+        return JSON.parse(JSON.stringify(template));
     }
 
     function generateOptionsForClass(cls, options){
@@ -71,79 +86,121 @@
     }
 
     /**
-     * Apply bloodline effects that trigger on Lightning Skill ('⚡️').
-     * This function is called from Battle logic after skill damage is applied.
-     * It may apply a debuff/status to the enemy (e.g., burn). The function
-     * mutates the `game.enemy` object to store debuffs.
-     *
-     * @param {Object} game - game instance (this)
+     * Trigger active bloodline effects when the player lands on the '💫' Bloodline symbol.
+     * Logs every triggered effect clearly and fires BattleStage visual callouts.
+     * @param {Object} game
+     * @param {number} dealtDamage
      */
-    function applyOnLightningSkill(game){
-        if(!game.player) return;
+    function applyOnBloodlineSymbol(game, dealtDamage){
+        if(!game || !game.player) return;
         const bl = game.player.bloodline || game.player.selectedBloodline;
         if(!bl || !bl.flags) return;
-        const flag = bl.flags.onLightningSkill_applyStatus;
-        if(!flag) return;
 
-        // Prepare enemy.debuffs container
-        game.enemy.debuffs = game.enemy.debuffs || {};
+        const flags = bl.flags;
+        const lang = getLang();
+        const L = (m) => (m && (m[lang] || m['en'])) || '';
+        const blName = getName(bl);
+        const log = (msg) => {
+            if(typeof showMessage === 'function') showMessage(msg);
+        };
 
-        // Example: apply burn or burn_strong
-        const statusName = flag.name || 'burn';
-        if(statusName === 'burn' || statusName === 'burn_strong'){
-            const perTurn = flag.perTurnPct || flag.perTurnPctRange && ((flag.perTurnPctRange[0]+flag.perTurnPctRange[1])/2) || 0.06;
-            const duration = flag.duration || 3;
-            // Store as absolute hp-per-turn by converting percent of enemy.max_hp
-            // Apply player's bloodline/spell modifiers and difficulty scaling so the effect feels meaningful
-            let totalMultiplier = 1;
-            try {
-                // Player bloodline modifiers (e.g., burn_damage_pct, spell_damage_pct, fire_skill_damage_pct)
-                const mods = (game.player && game.player.bloodline && game.player.bloodline.modifiers) ? game.player.bloodline.modifiers : {};
-                const modSum = (mods.burn_damage_pct || 0) + (mods.spell_damage_pct || 0) + (mods.fire_skill_damage_pct || 0) + (mods.lightning_trigger_bonus_pct || 0);
-                totalMultiplier += modSum;
+        // 1. Lifesteal healing
+        if(typeof flags.onBloodline_lifestealPct === 'number' && dealtDamage > 0){
+            const heal = Math.max(1, Math.floor(dealtDamage * flags.onBloodline_lifestealPct));
+            game.player.hp = Math.min(game.player.max_hp, (game.player.hp || 0) + heal);
+            log(L({
+                'zh-TW': `🩸 血脈【${blName}】發動：吸血回復 +${heal} HP！`,
+                'en': `🩸 Bloodline [${blName}]: Lifesteal healed +${heal} HP!`,
+                'fr': `🩸 Lignée [${blName}] : Vol de vie +${heal} PV !`
+            }));
+            if(typeof BattleStage !== 'undefined') BattleStage.playBuff({ label: `+${heal} HP`, color: '#4cd964' });
+        }
 
-                // Difficulty-based boost (10% per difficulty level)
-                const diffBoost = (typeof game.difficulty === 'number') ? (0.10 * game.difficulty) : 0;
-                totalMultiplier += diffBoost;
+        // 2. Grant Shield
+        if(typeof flags.onBloodline_grantShield === 'number' && flags.onBloodline_grantShield > 0){
+            const sh = flags.onBloodline_grantShield;
+            game.player.shield = (game.player.shield || 0) + sh;
+            log(L({
+                'zh-TW': `🛡️ 血脈【${blName}】發動：凝結 +${sh} 護盾！`,
+                'en': `🛡️ Bloodline [${blName}]: Gained +${sh} Shield!`,
+                'fr': `🛡️ Lignée [${blName}] : +${sh} Bouclier !`
+            }));
+            if(typeof BattleStage !== 'undefined') BattleStage.playBuff({ label: `+${sh} 🛡️`, color: '#5ac8fa' });
+        }
 
-                // New Game+ / playthroughs gentle scaling
-                const playthroughs = parseInt(localStorage.getItem('egypt_playthroughs') || '0', 10) || 0;
-                if (playthroughs > 0) totalMultiplier += (0.05 * playthroughs);
-            } catch (e) {
-                totalMultiplier = 1;
+        // 3. Apply enemy status DoT (burn / burn_strong / bleed / poison)
+        if(flags.onBloodline_applyStatus && game.enemy && game.enemy.hp > 0){
+            const st = flags.onBloodline_applyStatus;
+            const statusKey = st.name || 'burn';
+            const pctDmg = st.perTurnPct ? Math.floor((game.enemy.max_hp || 100) * st.perTurnPct) : 0;
+            const perTurn = Math.max(st.minDmg || 8, pctDmg);
+            const duration = st.duration || 3;
+            if(typeof game.addDebuffStack === 'function'){
+                game.addDebuffStack(game.enemy, statusKey, perTurn, duration, 'bloodline', 5);
             }
+            const statusLabels = {
+                burn:        { 'zh-TW': '灼燒', 'en': 'Burn', 'fr': 'Brûlure' },
+                burn_strong: { 'zh-TW': '強力灼燒', 'en': 'Strong Burn', 'fr': 'Brûlure intense' },
+                bleed:       { 'zh-TW': '流血', 'en': 'Bleed', 'fr': 'Saignement' },
+                poison:      { 'zh-TW': '劇毒', 'en': 'Poison', 'fr': 'Poison' }
+            };
+            const stLabel = L(statusLabels[statusKey] || statusLabels.burn);
+            log(L({
+                'zh-TW': `🔥 血脈【${blName}】發動：附加「${stLabel}」每回合 ${perTurn} 傷害（${duration} 回合）！`,
+                'en': `🔥 Bloodline [${blName}]: Inflicted ${stLabel} (${perTurn}/turn for ${duration}T)!`,
+                'fr': `🔥 Lignée [${blName}] : Inflige ${stLabel} (${perTurn}/tour, ${duration}T) !`
+            }));
+        }
 
-            let dmgPerTurn = Math.max(1, Math.floor(game.enemy.max_hp * perTurn * totalMultiplier));
-            // Ensure a sensible minimum (not just 1) so percentages feel impactful on low-HP enemies
-            const sensibleMin = 3;
-            if (dmgPerTurn < sensibleMin) dmgPerTurn = sensibleMin;
-            // Prefer engine helper if available (supports stacking). Bloodline stacks capped at 5 layers.
-            if (typeof game.addDebuffStack === 'function') {
-                try {
-                    game.addDebuffStack(game.enemy, statusName, dmgPerTurn, duration, 'bloodline', 5);
-                } catch (e) {
-                    // fallback to legacy behavior
-                    game.enemy.debuffs[statusName] = { turns: duration, dmg: dmgPerTurn };
-                }
-            } else {
-                game.enemy.debuffs[statusName] = { turns: duration, dmg: dmgPerTurn };
+        // 4. Temporary Attack Buff (visible in Player Status!)
+        if(flags.onBloodline_nextAttackBuff && flags.onBloodline_nextAttackBuff.pct){
+            const pct = flags.onBloodline_nextAttackBuff.pct;
+            const turns = flags.onBloodline_nextAttackBuff.turns || 2;
+            game.player.temp_buffs = game.player.temp_buffs || {};
+            game.player.temp_buffs.attack = { pct, turns };
+            const pctNum = Math.round(pct * 100);
+            log(L({
+                'zh-TW': `⚡ 血脈【${blName}】發動：攻擊力 +${pctNum}%（持續 ${turns} 回合）！`,
+                'en': `⚡ Bloodline [${blName}]: Attack +${pctNum}% for ${turns} turns!`,
+                'fr': `⚡ Lignée [${blName}] : Attaque +${pctNum}% (${turns} tours) !`
+            }));
+            if(typeof BattleStage !== 'undefined') BattleStage.playBuff({ label: `+${pctNum}% ATK`, color: '#ff9500' });
+        }
+
+        // 5. Restore Mana / Stamina
+        if(flags.onBloodline_restoreResources){
+            const res = flags.onBloodline_restoreResources;
+            const parts = [];
+            if(res.mana && game.player.max_mana > 0){
+                game.player.mana = Math.min(game.player.max_mana, (game.player.mana || 0) + res.mana);
+                parts.push(L({ 'zh-TW': `+${res.mana} 魔力`, 'en': `+${res.mana} Mana`, 'fr': `+${res.mana} Mana` }));
             }
-            if(typeof game.updateStatus === 'function'){
-                game.updateStatus();
+            if(res.stamina && game.player.max_stamina > 0){
+                game.player.stamina = Math.min(game.player.max_stamina, (game.player.stamina || 0) + res.stamina);
+                parts.push(L({ 'zh-TW': `+${res.stamina} 體力`, 'en': `+${res.stamina} Stamina`, 'fr': `+${res.stamina} Endurance` }));
             }
-            if(typeof game.showMessage === 'function'){
-                game.showMessage(`🧨 血脈觸發：對敵人施加 ${statusName}，每回合失血 ${dmgPerTurn}（持續 ${duration} 回合）`);
-            } else {
-                // fallback
-                showMessage(`🧨 血脈觸發：對敵人施加 ${statusName}，每回合失血 ${dmgPerTurn}（持續 ${duration} 回合）`);
+            if(parts.length){
+                log(L({
+                    'zh-TW': `🔋 血脈【${blName}】發動：回復 ${parts.join('、')}！`,
+                    'en': `🔋 Bloodline [${blName}]: Restored ${parts.join(', ')}!`,
+                    'fr': `🔋 Lignée [${blName}] : Restauré ${parts.join(', ')} !`
+                }));
+                if(typeof BattleStage !== 'undefined') BattleStage.playBuff({ label: parts[0], color: '#64d2ff' });
             }
         }
     }
 
-    // expose API
+    // Legacy compatibility alias
+    function applyOnLightningSkill(game){
+        applyOnBloodlineSymbol(game, 0);
+    }
+
     window.Bloodline = {
         generateOptionsForClass,
+        applyOnBloodlineSymbol,
         applyOnLightningSkill,
-        getClassFromWeapon
+        getClassFromWeapon,
+        getName,
+        getDesc
     };
 })();
