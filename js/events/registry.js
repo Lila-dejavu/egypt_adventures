@@ -55,6 +55,23 @@ const EventRegistry = {
     }
 };
 
+// Direct combat encounters on the normal map (~50% total encounter rate:
+// monster ~32%, elite ~13%, mini_boss ~5% alongside 233 weight of non-combat events)
+EventRegistry.register({
+    monster: {
+        weight: 149,
+        handler() { this.battle('monster'); }
+    },
+    elite: {
+        weight: 61,
+        handler() { this.battle('elite'); }
+    },
+    mini_boss: {
+        weight: 23,
+        handler() { this.battle('mini_boss'); }
+    }
+});
+
 // Backwards compatibility: chooseEvent() global function
 function chooseEvent() {
     return EventRegistry.chooseEvent();
