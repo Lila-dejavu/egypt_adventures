@@ -22,6 +22,10 @@ const MusicSystem = {
 	// Sequencer state
 	schedulerTimer: null,
 	victoryTimeout: null,
+	switchTimeout: null,
+	trackBus: null,
+	trackDelayBus: null,
+	_activeNodes: new Set(),
 	activeTrackData: null,
 	preparedTrack: null,
 	currentStep: 0,
@@ -64,12 +68,12 @@ const MusicSystem = {
 
 		const onUserGesture = () => {
 			if (!this.isEnabled) return;
-			const needsUnlock = !this._iosUnlocked || !this.audioContext || this.audioContext.state !== 'running' || !this.isPlaying;
+			const needsUnlock = !this._iosUnlocked || !this.audioContext || this.audioContext.state !== 'running' || (!this.isPlaying && !this.switchTimeout);
 			if (!needsUnlock) return;
 			this._unlockIOSAudio();
-			if (!this.isPlaying) {
+			if (!this.isPlaying && !this.switchTimeout) {
 				this.play();
-			} else if (this.audioContext && this.masterGain) {
+			} else if (this.isPlaying && this.audioContext && this.masterGain) {
 				const now = this.audioContext.currentTime;
 				this.masterGain.gain.cancelScheduledValues(now);
 				this.masterGain.gain.setValueAtTime(this._effectiveMasterVolume(), now);
@@ -281,7 +285,7 @@ const MusicSystem = {
 	switchTrack(trackName) {
 		if (trackName === this.currentTrack) return;
 
-		const wasPlaying = this.isPlaying;
+		const wasPlaying = this.isPlaying || !!this.switchTimeout;
 		this.stop();
 
 		this.currentTrack = trackName;
@@ -295,9 +299,12 @@ const MusicSystem = {
 		this.preparedTrack = this._prepareTrack(this.activeTrackData);
 
 		if (wasPlaying && this.isEnabled) {
-			setTimeout(() => {
-				this.play();
-			}, 80);
+			this.switchTimeout = setTimeout(() => {
+				this.switchTimeout = null;
+				if (this.isEnabled && !this.isPlaying) {
+					this.play();
+				}
+			}, 75);
 		}
 	},
 
@@ -369,10 +376,75 @@ const MusicSystem = {
 		}
 	},
 
+	_trackNode(node) {
+		if (!node) return node;
+		this._activeNodes.add(node);
+		node.onended = () => {
+			this._activeNodes.delete(node);
+		};
+		return node;
+	},
+
+	_createTrackBuses() {
+		const ctx = this.audioContext;
+		const now = ctx.currentTime;
+		const dry = ctx.createGain();
+		dry.gain.setValueAtTime(0.0001, now);
+		dry.gain.linearRampToValueAtTime(1.0, now + 0.06);
+		dry.connect(this.masterFilter);
+
+		const wet = ctx.createGain();
+		wet.gain.setValueAtTime(0.0001, now);
+		wet.gain.linearRampToValueAtTime(1.0, now + 0.06);
+		wet.connect(this.delaySend);
+
+		this.trackBus = dry;
+		this.trackDelayBus = wet;
+	},
+
+	_killActiveVoices() {
+		const ctx = this.audioContext;
+		const now = ctx ? ctx.currentTime : 0;
+
+		// Smoothly silence & detach the previous track's dedicated buses so old notes cannot bleed into the new track
+		const oldDry = this.trackBus;
+		const oldWet = this.trackDelayBus;
+		this.trackBus = null;
+		this.trackDelayBus = null;
+
+		[oldDry, oldWet].forEach(bus => {
+			if (!bus || !ctx) return;
+			try {
+				bus.gain.cancelScheduledValues(now);
+				bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), now);
+				bus.gain.linearRampToValueAtTime(0.0001, now + 0.03);
+				setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 60);
+			} catch (e) {}
+		});
+
+		// Stop all scheduled oscillators / noise sources from the old track
+		this._activeNodes.forEach(node => {
+			try { node.stop(now + 0.035); } catch (e) {}
+		});
+		this._activeNodes.clear();
+	},
+
 	play() {
 		if (!this.isEnabled || this.isPlaying || !this.preparedTrack) return;
 
+		if (this.switchTimeout) {
+			clearTimeout(this.switchTimeout);
+			this.switchTimeout = null;
+		}
+		if (this.schedulerTimer) {
+			clearInterval(this.schedulerTimer);
+			this.schedulerTimer = null;
+		}
+
 		this._ensureAudioGraph();
+		this._killActiveVoices();
+		this._createTrackBuses();
+
 		const ctx = this.audioContext;
 		if (ctx.state !== 'running') {
 			ctx.resume().then(() => {
@@ -385,10 +457,9 @@ const MusicSystem = {
 			}).catch(() => {});
 		}
 
-		// Restore master volume smoothly in case stop() faded it down
+		// Restore master volume cleanly
 		this.masterGain.gain.cancelScheduledValues(ctx.currentTime);
-		this.masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-		this.masterGain.gain.linearRampToValueAtTime(this._effectiveMasterVolume(), ctx.currentTime + 0.08);
+		this.masterGain.gain.setValueAtTime(this._effectiveMasterVolume(), ctx.currentTime);
 
 		this.isPlaying = true;
 		this.currentStep = 0;
@@ -408,13 +479,12 @@ const MusicSystem = {
 			clearTimeout(this.victoryTimeout);
 			this.victoryTimeout = null;
 		}
-
-		// Smooth 50ms fade-out to avoid audio pop
-		if (this.audioContext && this.masterGain) {
-			const now = this.audioContext.currentTime;
-			this.masterGain.gain.cancelScheduledValues(now);
-			this.masterGain.gain.setTargetAtTime(0.0001, now, 0.025);
+		if (this.switchTimeout) {
+			clearTimeout(this.switchTimeout);
+			this.switchTimeout = null;
 		}
+
+		this._killActiveVoices();
 	},
 
 	_schedulerTick() {
@@ -515,11 +585,11 @@ const MusicSystem = {
 		osc2.connect(osc2Gain);
 		osc2Gain.connect(filter);
 		filter.connect(env);
-		env.connect(this.masterFilter);
-		env.connect(this.delaySend);
+		env.connect(this.trackBus || this.masterFilter);
+		env.connect(this.trackDelayBus || this.delaySend);
 
-		osc1.start(time);
-		osc2.start(time);
+		this._trackNode(osc1).start(time);
+		this._trackNode(osc2).start(time);
 		osc1.stop(time + tail + 0.1);
 		osc2.stop(time + tail + 0.1);
 	},
@@ -564,12 +634,12 @@ const MusicSystem = {
 		harmonic.connect(harmGain);
 		harmGain.connect(filter);
 		filter.connect(env);
-		env.connect(this.masterFilter);
-		env.connect(this.delaySend);
+		env.connect(this.trackBus || this.masterFilter);
+		env.connect(this.trackDelayBus || this.delaySend);
 
-		osc.start(time);
-		harmonic.start(time);
-		lfo.start(time);
+		this._trackNode(osc).start(time);
+		this._trackNode(harmonic).start(time);
+		this._trackNode(lfo).start(time);
 		osc.stop(time + duration + 0.08);
 		harmonic.stop(time + duration + 0.08);
 		lfo.stop(time + duration + 0.08);
@@ -595,9 +665,9 @@ const MusicSystem = {
 
 		osc.connect(filter);
 		filter.connect(env);
-		env.connect(this.masterFilter);
+		env.connect(this.trackBus || this.masterFilter);
 
-		osc.start(time);
+		this._trackNode(osc).start(time);
 		osc.stop(time + duration + 0.12);
 	},
 
@@ -626,10 +696,10 @@ const MusicSystem = {
 		osc.connect(filter);
 		sub.connect(filter);
 		filter.connect(env);
-		env.connect(this.masterFilter);
+		env.connect(this.trackBus || this.masterFilter);
 
-		osc.start(time);
-		sub.start(time);
+		this._trackNode(osc).start(time);
+		this._trackNode(sub).start(time);
 		osc.stop(time + duration + 0.05);
 		sub.stop(time + duration + 0.05);
 	},
@@ -660,11 +730,11 @@ const MusicSystem = {
 		osc1.connect(filter);
 		osc2.connect(filter);
 		filter.connect(env);
-		env.connect(this.masterFilter);
-		env.connect(this.delaySend);
+		env.connect(this.trackBus || this.masterFilter);
+		env.connect(this.trackDelayBus || this.delaySend);
 
-		osc1.start(time);
-		osc2.start(time);
+		this._trackNode(osc1).start(time);
+		this._trackNode(osc2).start(time);
 		osc1.stop(time + duration + 0.18);
 		osc2.stop(time + duration + 0.18);
 	},
@@ -686,8 +756,8 @@ const MusicSystem = {
 			env.gain.exponentialRampToValueAtTime(0.0001, time + 0.16);
 
 			osc.connect(env);
-			env.connect(this.masterFilter);
-			osc.start(time);
+			env.connect(this.trackBus || this.masterFilter);
+			this._trackNode(osc).start(time);
 			osc.stop(time + 0.18);
 		} else {
 			// TAK ('T') or KA ('k'): crisp rim tap using band-passed noise + subtle metallic body ping
@@ -710,9 +780,9 @@ const MusicSystem = {
 
 				noise.connect(bp);
 				bp.connect(nEnv);
-				nEnv.connect(this.masterFilter);
+				nEnv.connect(this.trackBus || this.masterFilter);
 
-				noise.start(time);
+				this._trackNode(noise).start(time);
 				noise.stop(time + 0.07);
 			}
 
@@ -729,8 +799,8 @@ const MusicSystem = {
 				pEnv.gain.exponentialRampToValueAtTime(0.0001, time + 0.045);
 
 				ping.connect(pEnv);
-				pEnv.connect(this.masterFilter);
-				ping.start(time);
+				pEnv.connect(this.trackBus || this.masterFilter);
+				this._trackNode(ping).start(time);
 				ping.stop(time + 0.055);
 			}
 		}
