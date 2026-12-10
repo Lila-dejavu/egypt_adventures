@@ -496,8 +496,12 @@ const BattleMixin = {
 				break;
 			}
 			case '⚡️': {
-				// 閃電符號：職業技能攻擊（會依裝備提升傷害效果）
-				const playerClass = this.player && this.player.selectedClass;
+				// 閃電符號：依裝備武器類型觸發對應技能（劍→武技、杖→法術、弓→箭技）
+				const wType = this.player && this.player.equipment && this.player.equipment.weapon && this.player.equipment.weapon.type;
+				const playerClass = wType === 'staff' ? 'mage'
+					: wType === 'bow' ? 'archer'
+					: wType === 'melee' ? 'warrior'
+					: (this.player && this.player.selectedClass);
 				const enemyHpBeforeSkill = this.enemy ? this.enemy.hp : 0;
 				let skillTriggered = false;
 				let skillDisplayCrit = false;

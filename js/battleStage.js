@@ -461,12 +461,21 @@
             this.shakeMag = 0;
         },
 
+        _resolveHeroStyle(player) {
+            const wType = player && player.equipment && player.equipment.weapon && player.equipment.weapon.type;
+            if (wType === 'staff') return 'mage';
+            if (wType === 'bow') return 'archer';
+            if (wType === 'melee') return 'warrior';
+            if (player && player.selectedClass) return player.selectedClass;
+            return 'default';
+        },
+
         _applySnapshot(game) {
             if (!game) return;
             const p = game.player || {};
             const e = game.enemy || {};
             this.state.inPyramid = !!game.inPyramid;
-            this.state.playerClass = p.selectedClass || 'default';
+            this.state.playerClass = this._resolveHeroStyle(p);
             this.state.playerHp = Math.max(0, Math.round(p.hp || 0));
             this.state.playerMaxHp = Math.max(1, Math.round(p.max_hp || 100));
             this.state.playerShield = Math.max(0, Math.round(p.shield || 0));

@@ -86,123 +86,143 @@ const UIMixin = {
 				}
 			} catch (e) { playerBuffHtml = ''; }
 
+			// Compute active weapon combat style + live crit & dodge rates
+			const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+			const uiLabel = (key) => {
+				const d = {
+					style_melee:  { 'zh-TW': '⚔️ 近戰', 'en': '⚔️ Melee', 'fr': '⚔️ Mêlée' },
+					style_staff:  { 'zh-TW': '🪄 法術', 'en': '🪄 Arcane', 'fr': '🪄 Magie' },
+					style_bow:    { 'zh-TW': '🏹 弓箭', 'en': '🏹 Archery', 'fr': '🏹 Arc' },
+					style_none:   { 'zh-TW': '🧭 旅人', 'en': '🧭 Traveler', 'fr': '🧭 Voyageur' },
+					critRate:     { 'zh-TW': '暴擊', 'en': 'Crit', 'fr': 'Crit.' },
+					dodgeRate:    { 'zh-TW': '閃避', 'en': 'Dodge', 'fr': 'Esq.' },
+					gearHeader:   { 'zh-TW': '裝備與血脈', 'en': 'Gear & Bloodline', 'fr': 'Équip. & Lignée' },
+					bagCount:     { 'zh-TW': '背包', 'en': 'Bag', 'fr': 'Sac' },
+					noBloodline:  { 'zh-TW': '尚未覺醒血脈（探索中可觸發）', 'en': 'No bloodline awakened yet', 'fr': 'Aucune lignée éveillée' },
+					rageBadge:    { 'zh-TW': '🔥 狂怒', 'en': '🔥 RAGE', 'fr': '🔥 RAGE' }
+				};
+				return (d[key] && (d[key][lang] || d[key]['en'])) || key;
+			};
+
+			const wType = this.player.equipment && this.player.equipment.weapon && this.player.equipment.weapon.type;
+			const styleBadge = wType === 'melee' ? uiLabel('style_melee')
+				: wType === 'staff' ? uiLabel('style_staff')
+				: wType === 'bow' ? uiLabel('style_bow')
+				: uiLabel('style_none');
+
+			const critPct = Math.round(((typeof this._calcCritChance === 'function')
+				? this._calcCritChance()
+				: Math.min(0.75, 0.08 + 0.05 * (this.player.luck_combat || 0))) * 100);
+			const dodgePct = Math.round(((typeof this._calcDodgeChance === 'function')
+				? this._calcDodgeChance()
+				: Math.min(0.5, 0.03 + 0.02 * (this.player.luck_combat || 0))) * 100);
+
 			playerStatusEl.innerHTML = `
-				<div class="stat-label">${t('player')} Lv.${this.player.level}</div>
+				<div class="stat-label stat-header-row">
+					<span>${t('player')} Lv.${this.player.level}</span>
+					<span class="style-pill">${styleBadge}</span>
+				</div>
 				<div class="hp-row">${t('hp')}: <span class="hp-text">${this.player.hp}/${this.player.max_hp}</span></div>
 				<div class="hp-bar"><div class="hp-inner" style="width:${playerPct}%"></div></div>
 				<div class="xp-row">${t('xp')}: <span class="xp-text">${this.player.xp}/${xpNeeded === Infinity ? 'MAX' : xpNeeded}</span></div>
 				<div class="xp-bar"><div class="xp-inner" style="width:${xpPct}%"></div></div>
-				${bloodlineHtml}
-			<div class="stats-row">
-				<div>${t('stamina')}: ${this.player.stamina}/${this.player.max_stamina}</div>
+				<div class="stats-row">
+					<div>${t('stamina')}: ${this.player.stamina}/${this.player.max_stamina}</div>
 					<div>${t('mana') || '魔力'}: ${this.player.mana || 0}/${this.player.max_mana || 0}</div>
-				<div>${t('shield')}: ${this.player.shield}</div>
+					<div>${t('shield')}: ${this.player.shield}</div>
 					<div>${t('potions')}: ${this.player.potions}</div>
 					<div>${t('gold')}: ${this.player.gold}</div>
 					<div>${t('luckCombat')}: ${this.player.luck_combat}</div>
 					<div>${t('luckGoldShort')}: ${this.player.luck_gold}</div>
+					<div>${uiLabel('critRate')}: ${critPct}%</div>
+					<div>${uiLabel('dodgeRate')}: ${dodgePct}%</div>
 				</div>
-				${setBonusHtml}
 				${debuffHtml}
 				${playerBuffHtml || ''}
 				<div class="combo-row ${(this.inBattle && (this.consecutivePrimaryCount||0) > 1) ? 'combo-active' : ''}">Combo: ${comboText}</div>
-				<div class="equip-row">
-					<span class="equip-label">${t('weapon')}: ${this.player.equipment.weapon ? this.formatItem(this.player.equipment.weapon) : t('none')}</span>
-					<div class="equip-buttons">
-						<button class="open-equip-btn" data-slot="weapon">${t('equip')}</button>
-						<button class="unequip-btn" data-slot="weapon">${t('unequip')}</button>
-					</div>
-				</div>
-				<div class="equip-row">
-					<span class="equip-label">${t('armor')}: ${this.player.equipment.armor ? this.formatItem(this.player.equipment.armor) : t('none')}</span>
-					<div class="equip-buttons">
-						<button class="open-equip-btn" data-slot="armor">${t('equip')}</button>
-						<button class="unequip-btn" data-slot="armor">${t('unequip')}</button>
-					</div>
-				</div>
-				<div class="equip-row">
-					<span class="equip-label">${t('amulet')}: ${this.player.equipment.amulet ? this.formatItem(this.player.equipment.amulet) : t('none')}</span>
-					<div class="equip-buttons">
-						<button class="open-equip-btn" data-slot="amulet">${t('equip')}</button>
-						<button class="unequip-btn" data-slot="amulet">${t('unequip')}</button>
-					</div>
-			</div>
-		`;
-	}		// Update enemy status to right panel
-		if (enemyStatusEl) {
-			const enemyPct = this.enemy && this.enemy.max_hp ? Math.max(0, Math.min(100, Math.floor((this.enemy.hp / this.enemy.max_hp) * 100))) : 0;
+			`;
 
-			// Select enemy image based on type
-			let enemyImage = '';
-			if (this.inBattle && this.enemy.type) {
-				const imagePath = ENEMY_IMAGE_MAP[this.enemy.type] || ENEMY_IMAGE_MAP.default;
-				// Use larger width for boss images
-				// For boss, render as a blended background container so the art fuses with panel
-				if (this.enemy.type === 'boss') {
-					// Use background-image with overlay and blend to integrate into UI theme
-					enemyImage = `
-						<div style="display:flex;justify-content:center;align-items:center;margin-top:6px;">
-							<div style="width:100%;max-width:320px;height:220px;position:relative;border-radius:8px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,0.15);background-color:rgba(217,180,120,0.85);background-image: url('${imagePath}');background-size: cover;background-position:center;background-repeat:no-repeat;mix-blend-mode:multiply;">
-								<!-- subtle overlay to keep text readable -->
-								<div style=\"position:absolute;inset:0;background:linear-gradient(180deg, rgba(255,255,255,0.0) 0%, rgba(0,0,0,0.15) 100%);mix-blend-mode:overlay;\"></div>
-								<!-- foreground miniature art for clarity -->
-								<img src="${imagePath}" alt="${this.enemy.name || ''}" style="position:absolute;right:12px;bottom:8px;width:125px;height:auto;opacity:0.98;filter:drop-shadow(0 6px 12px rgba(0,0,0,0.35));">
-							</div>
-						</div>`;
-				} else {
-					const imageWidth = 120;
-					enemyImage = `<div style="text-align: center; margin-top: 5px;"><img src="${imagePath}" alt="${this.enemy.name || ''}" style="max-width: 100%; width: ${imageWidth}px; height: auto; opacity: 0.9;"></div>`;
-				}
+			// Right panel (#enemy-status repurposed as Gear & Bloodline Loadout)
+			if (enemyStatusEl) {
+				const bagLen = Array.isArray(this.player.inventory) ? this.player.inventory.length : 0;
+				enemyStatusEl.innerHTML = `
+					<div class="stat-label stat-header-row">
+						<span>${uiLabel('gearHeader')}</span>
+						<span class="bag-pill">🎒 ${uiLabel('bagCount')}: ${bagLen}</span>
+					</div>
+					<div class="equip-row">
+						<span class="equip-label">${t('weapon')}: ${this.player.equipment.weapon ? this.formatItem(this.player.equipment.weapon) : t('none')}</span>
+						<div class="equip-buttons">
+							<button class="open-equip-btn" data-slot="weapon">${t('equip')}</button>
+							<button class="unequip-btn" data-slot="weapon">${t('unequip')}</button>
+						</div>
+					</div>
+					<div class="equip-row">
+						<span class="equip-label">${t('armor')}: ${this.player.equipment.armor ? this.formatItem(this.player.equipment.armor) : t('none')}</span>
+						<div class="equip-buttons">
+							<button class="open-equip-btn" data-slot="armor">${t('equip')}</button>
+							<button class="unequip-btn" data-slot="armor">${t('unequip')}</button>
+						</div>
+					</div>
+					<div class="equip-row">
+						<span class="equip-label">${t('amulet')}: ${this.player.equipment.amulet ? this.formatItem(this.player.equipment.amulet) : t('none')}</span>
+						<div class="equip-buttons">
+							<button class="open-equip-btn" data-slot="amulet">${t('equip')}</button>
+							<button class="unequip-btn" data-slot="amulet">${t('unequip')}</button>
+						</div>
+					</div>
+					${setBonusHtml}
+					<div class="loadout-bloodline">
+						${bloodlineHtml || `<div class="bloodline-empty-hint">${uiLabel('noBloodline')}</div>`}
+					</div>
+				`;
 			}
+		}
 
-			// Build enemy debuff display (show each debuff like a combo box)
-			let enemyDebuffHtml = '';
-			try {
-				if (this.inBattle && this.enemy && this.enemy.debuffs) {
-					const STATUS_LABELS = { burn: t('status_burn'), burn_mage: t('status_burn_mage'), burn_strong: t('status_burn_strong'), bleed: t('status_bleed'), poison: t('status_poison'), frozen: t('status_frozen'), shock_mage: t('status_shock_mage'), curse_mage: t('status_curse_mage') };
-					const parts = [];
-					for (const key in this.enemy.debuffs) {
-						if (!Object.prototype.hasOwnProperty.call(this.enemy.debuffs, key)) continue;
-						const d = this.enemy.debuffs[key];
-						if (!d) continue;
-						const label = STATUS_LABELS[key] || (d.name || key);
-						// Stacked form
-						if (Array.isArray(d.stacks)) {
-							const stacks = d.stacks.length;
-							// find shortest remaining turns among stacks for display
-							const minTurns = d.stacks.reduce((m, s) => Math.min(m, s.turns || Infinity), Infinity) || 0;
-							parts.push(`<div class='combo-row debuff-row'>${t('debuffStacksUI', { label, stacks, turns: minTurns })}</div>`);
-							continue;
-						}
-						// Legacy single-object shape: { turns, dmg }
-						const turns = (typeof d.turns === 'number') ? d.turns : (typeof d.duration === 'number' ? d.duration : null);
-						if (turns !== null) {
-							parts.push(`<div class='combo-row debuff-row'>${t('debuffTurnsUI', { label, turns })}</div>`);
-						} else if (typeof d.total === 'number' || typeof d.dmg === 'number') {
-							// No explicit turns, show damage per turn if available
-							const dmg = d.total || d.dmg || 0;
-							parts.push(`<div class='combo-row debuff-row'>${t('debuffDmgPerTurnUI', { label, dmg })}</div>`);
-						} else {
-							parts.push(`<div class='combo-row debuff-row'>${label}</div>`);
+		// Update compact enemy info bar inside the Battle Stage (visible only during battle)
+		const stageEnemyInfoEl = document.getElementById('battle-stage-enemy-info');
+		if (stageEnemyInfoEl) {
+			if (this.inBattle && this.enemy) {
+				let enemyTags = [];
+				if (this.enemy.buffs && this.enemy.buffs.rage && this.enemy.buffs.rage.turns > 0) {
+					const rageLabel = (typeof currentLanguage !== 'undefined' && currentLanguage === 'zh-TW') ? '🔥 狂怒' : '🔥 RAGE';
+					enemyTags.push(`<span class="stage-tag stage-tag-rage">${rageLabel} (${this.enemy.buffs.rage.turns}T)</span>`);
+				}
+				try {
+					if (this.enemy.debuffs) {
+						const STATUS_LABELS = { burn: t('status_burn'), burn_mage: t('status_burn_mage'), burn_strong: t('status_burn_strong'), bleed: t('status_bleed'), poison: t('status_poison'), frozen: t('status_frozen'), shock_mage: t('status_shock_mage'), curse_mage: t('status_curse_mage') };
+						for (const key in this.enemy.debuffs) {
+							if (!Object.prototype.hasOwnProperty.call(this.enemy.debuffs, key)) continue;
+							const d = this.enemy.debuffs[key];
+							if (!d) continue;
+							const label = STATUS_LABELS[key] || (d.name || key);
+							if (Array.isArray(d.stacks)) {
+								const stacks = d.stacks.length;
+								const minTurns = d.stacks.reduce((m, s) => Math.min(m, s.turns || Infinity), Infinity) || 0;
+								enemyTags.push(`<span class="stage-tag">${label} x${stacks} (${minTurns}T)</span>`);
+							} else {
+								const turns = (typeof d.turns === 'number') ? d.turns : (typeof d.duration === 'number' ? d.duration : null);
+								enemyTags.push(`<span class="stage-tag">${label}${turns !== null ? ` (${turns}T)` : ''}</span>`);
+							}
 						}
 					}
-					enemyDebuffHtml = parts.join('');
-				}
-			} catch (e) { console.warn('enemy debuff render failed', e); }
+				} catch (e) { console.warn('enemy debuff render failed', e); }
 
-			enemyStatusEl.innerHTML = `
-				<div class="stat-label">${t('enemy')}</div>
-				${this.inBattle ? `
-					<div class="hp-row">${this.enemy.name || t('enemy')}  ${t('hp')}: <span class="hp-text">${this.enemy.hp}/${this.enemy.max_hp}</span></div>
-					<div class="hp-bar"><div class="hp-inner enemy-hp" style="width:${enemyPct}%"></div></div>
-					${enemyImage}
-					<div class="stats-row"><div>${t('attackIn')}: ${this.enemy.turnsToAttack}</div><div>${t('strengthX').replace(' x', '')}: x${(this.enemy.strength||1).toFixed(2)}</div></div>
-					${enemyDebuffHtml || ''}
-				` : `
-					<div class="hp-row">${t('none')}</div>
-					<div class="hp-bar"><div class="hp-inner enemy-hp" style="width:0%"></div></div>
-				`}
-			`;
+				const urgentCls = (this.enemy.turnsToAttack <= 1) ? ' is-urgent' : '';
+				stageEnemyInfoEl.innerHTML = `
+					<div class="stage-enemy-main">
+						<span class="stage-enemy-name">${this.enemy.name || t('enemy')}</span>
+						<span class="stage-enemy-hp">${t('hp')} ${Math.max(0, this.enemy.hp)}/${this.enemy.max_hp}</span>
+					</div>
+					<div class="stage-enemy-meta">
+						<span>${t('strengthX').replace(' x', '')}: x${(this.enemy.strength || 1).toFixed(2)}</span>
+						<span class="stage-enemy-atk${urgentCls}">${t('attackIn')}: ${this.enemy.turnsToAttack}</span>
+						${enemyTags.join('')}
+					</div>
+				`;
+			} else {
+				stageEnemyInfoEl.innerHTML = '';
+			}
 		}
 
 		// Sync brief status summary to sidebar (as backup display)
