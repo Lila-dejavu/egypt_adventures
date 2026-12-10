@@ -31,16 +31,24 @@ const UIMixin = {
 			const xpNeeded = this.xpForNext(this.player.level);
 			const xpPct = this.player.level >= 99 ? 100 : Math.max(0, Math.min(100, Math.floor((this.player.xp / xpNeeded) * 100)));
 
-			// Bloodline display (show below XP if present)
-			// 現在會同時顯示血脈名稱與說明（如果有）
+			// Bloodline display (shown inside Gear & Bloodline loadout panel)
 			let bloodlineHtml = '';
 			try {
 				if (this.player && this.player.bloodline) {
 					const bn = this.player.bloodline.name || this.player.bloodline.id || '';
 					const desc = this.player.bloodline.description || '';
-					bloodlineHtml = `<div class="combo-row bloodline-row">${t('bloodline_awakened',{name:bn})}</div>`;
+					const tier = this.player.bloodline.tier || 'common';
+					const tierMap = {
+						common: t('tier_common'),
+						fine: t('tier_fine'),
+						rare: t('tier_rare'),
+						epic: t('tier_epic'),
+						legendary: t('tier_legendary')
+					};
+					const tierText = tierMap[tier] || tier.toUpperCase();
+					bloodlineHtml = `<div class="combo-row bloodline-row"><span>${t('bloodline_awakened',{name:bn})}</span><span class="bloodline-tier tier-${tier}" style="margin-left:6px;font-size:10px;padding:2px 6px;">${tierText}</span></div>`;
 					if (desc) {
-						bloodlineHtml += `<div class="small" style="margin-top:4px;color:#555;">${desc}</div>`;
+						bloodlineHtml += `<div class="small" style="margin-top:4px;color:#555;line-height:1.35;">${desc}</div>`;
 					}
 				}
 			} catch (e) { bloodlineHtml = ''; }
@@ -98,7 +106,7 @@ const UIMixin = {
 					dodgeRate:    { 'zh-TW': '閃避', 'en': 'Dodge', 'fr': 'Esq.' },
 					gearHeader:   { 'zh-TW': '裝備與血脈', 'en': 'Gear & Bloodline', 'fr': 'Équip. & Lignée' },
 					bagCount:     { 'zh-TW': '背包', 'en': 'Bag', 'fr': 'Sac' },
-					noBloodline:  { 'zh-TW': '尚未覺醒血脈（探索中可觸發）', 'en': 'No bloodline awakened yet', 'fr': 'Aucune lignée éveillée' },
+					noBloodline:  { 'zh-TW': '尚未覺醒血脈（探索中可觸發）', 'en': 'No bloodline yet (awakens on the journey)', 'fr': 'Aucune lignée (s\'éveille en explorant)' },
 					rageBadge:    { 'zh-TW': '🔥 狂怒', 'en': '🔥 RAGE', 'fr': '🔥 RAGE' }
 				};
 				return (d[key] && (d[key][lang] || d[key]['en'])) || key;
@@ -762,7 +770,7 @@ const UIMixin = {
 			});
 			candidates.forEach(c => {
 				const card = document.createElement('div');
-				const allowed = modeIsNG || (pts >= (unlockReq[c.id] || 0));
+				const allowed = (c.unlock !== 'ngplus') || modeIsNG || pts >= 1;
 				card.style.cssText = 'position:relative;display:flex;flex-direction:column;justify-content:space-between;width:100%;min-width:130px;padding:12px;border-radius:8px;border:1px solid #ddd;background:' + (allowed ? '#fff' : '#f7f5f0') + ';box-sizing:border-box;';
 
 				const lockBadgeHtml = !allowed
@@ -970,26 +978,248 @@ const UIMixin = {
 	},
 
 	/**
+	 * Show Egyptian Bloodline Awakening / Pyramid Ascension modal
+	 * Weapon-driven with free style switching and cached rolls per style.
+	 * @param {Object} options - { source: 'obelisk'|'pyramid', boosted: boolean, onDone: Function }
+	 */
+	showBloodlineAwakeningModal(options = {}) {
+		if (typeof Bloodline === 'undefined' || typeof Bloodline.generateOptionsForClass !== 'function') {
+			if (typeof options.onDone === 'function') options.onDone(null);
+			return;
+		}
+
+		const prev = document.getElementById('bloodline-awaken-backdrop');
+		if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
+
+		const source = options.source || 'obelisk';
+		const boosted = !!options.boosted;
+		const isPyramid = source === 'pyramid';
+		const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+		const L = (m) => (m && (m[lang] || m['en'])) || '';
+
+		const pts = parseInt(localStorage.getItem('egypt_playthroughs') || '0', 10) || 0;
+		const weaponCls = (typeof Bloodline.getClassFromWeapon === 'function')
+			? Bloodline.getClassFromWeapon(this.player)
+			: null;
+		const hasExisting = !!(this.player && this.player.bloodline);
+
+		const styleList = [
+			{ id: 'warrior', label: L({ 'zh-TW': '⚔️ 近戰', 'en': '⚔️ Melee', 'fr': '⚔️ Mêlée' }) },
+			{ id: 'mage',    label: L({ 'zh-TW': '🪄 法術', 'en': '🪄 Arcane', 'fr': '🪄 Magie' }) },
+			{ id: 'archer',  label: L({ 'zh-TW': '🏹 弓箭', 'en': '🏹 Archery', 'fr': '🏹 Arc' }) }
+		];
+		if (pts >= 1 || isPyramid) {
+			styleList.push({
+				id: 'desert_mage',
+				label: L({ 'zh-TW': '🏜️ 沙漠巫師', 'en': '🏜️ Desert Mage', 'fr': '🏜️ Mage du désert' })
+			});
+		}
+
+		const defaultCls = weaponCls
+			|| (this.player && this.player.selectedClass && styleList.some(s => s.id === this.player.selectedClass) ? this.player.selectedClass : null)
+			|| 'warrior';
+
+		const TIER_LABELS = {
+			common: t('tier_common'),
+			fine: t('tier_fine'),
+			rare: t('tier_rare'),
+			epic: t('tier_epic'),
+			legendary: t('tier_legendary')
+		};
+
+		const titleText = isPyramid
+			? L({ 'zh-TW': '🔺 法老聖壇・血脈蛻變', 'en': '🔺 Pharaoh\'s Altar — Bloodline Ascension', 'fr': '🔺 Autel du Pharaon — Ascension de lignée' })
+			: L({ 'zh-TW': '✨ 古神方尖碑・血脈覺醒', 'en': '✨ Ancient Obelisk — Bloodline Awakening', 'fr': '✨ Obélisque antique — Éveil de lignée' });
+
+		const subtitleText = isPyramid
+			? L({
+				'zh-TW': '征服金字塔喚醒了更高階的古神之力！高品階血脈出現機率大幅提升，可依目前武器重塑血脈或保留原本血脈。',
+				'en': 'Conquering the Pyramid awakened higher divine resonance! Boosted Rare/Epic/Legendary odds — reforge for your weapon or keep your current bloodline.',
+				'fr': 'Conquérir la Pyramide éveille une résonance supérieure ! Chances accrues de rareté — reforgez selon votre arme ou gardez votre lignée.'
+			})
+			: (weaponCls
+				? L({
+					'zh-TW': '方尖碑感應到你手中的武器，喚醒了對應流派的古神血脈！你也可以先切換上方流派頁籤再挑選。',
+					'en': 'The Obelisk resonates with your equipped weapon! You may also switch style tabs above before choosing.',
+					'fr': 'L\'Obélisque résonne avec votre arme ! Vous pouvez aussi changer d\'onglet de style avant de choisir.'
+				})
+				: L({
+					'zh-TW': '沙漠深處的古神方尖碑向你發出共鳴！請選擇一個戰鬥流派並覺醒專屬血脈。',
+					'en': 'An ancient Obelisk in the dunes resonates with your spirit! Pick a combat style and awaken your bloodline.',
+					'fr': 'Un obélisque antique résonne avec votre esprit ! Choisissez un style de combat et éveillez votre lignée.'
+				}));
+
+		const currentBadgeHtml = hasExisting
+			? `<div class="bloodline-current-bar">
+					<span>${L({ 'zh-TW': '目前血脈：', 'en': 'Current: ', 'fr': 'Actuelle : ' })}<strong>${this.player.bloodline.name}</strong></span>
+					<span class="bloodline-tier tier-${this.player.bloodline.tier || 'common'}">${TIER_LABELS[this.player.bloodline.tier] || ''}</span>
+			   </div>`
+			: '';
+
+		const boostedPillHtml = boosted
+			? `<span class="bloodline-boost-pill">⭐ ${L({ 'zh-TW': '金字塔高階機率 UP', 'en': 'Pyramid Boosted Odds', 'fr': 'Chances Pyramide +' })}</span>`
+			: '';
+
+		const skipLabel = hasExisting
+			? L({ 'zh-TW': '保留現有血脈', 'en': 'Keep Current Bloodline', 'fr': 'Garder la lignée actuelle' })
+			: L({ 'zh-TW': '暫不覺醒', 'en': 'Skip for Now', 'fr': 'Passer pour l\'instant' });
+
+		// Lock movement while modal is open
+		this.inStoryEvent = true;
+		if (typeof DOMRefs !== 'undefined' && typeof DOMRefs.disableMovement === 'function') {
+			DOMRefs.disableMovement();
+		}
+
+		// Cache rolls per style tab so switching tabs doesn't grant infinite rerolls
+		const rolledByClass = {};
+		const currentId = (this.player && this.player.bloodline && this.player.bloodline.id) || null;
+		const getRolled = (cls) => {
+			if (!rolledByClass[cls]) {
+				rolledByClass[cls] = Bloodline.generateOptionsForClass(cls, { boosted, excludeId: currentId });
+			}
+			return rolledByClass[cls];
+		};
+
+		const backdrop = document.createElement('div');
+		backdrop.id = 'bloodline-awaken-backdrop';
+		backdrop.className = 'bloodline-awaken-backdrop';
+		backdrop.innerHTML = `
+			<div class="bloodline-awaken-modal" role="dialog" aria-modal="true">
+				<div class="bloodline-awaken-header">
+					<h3 class="bloodline-awaken-title">${titleText}</h3>
+					${boostedPillHtml}
+				</div>
+				<p class="bloodline-awaken-subtitle">${subtitleText}</p>
+				${currentBadgeHtml}
+				<div class="bloodline-style-tabs" id="bloodline-style-tabs"></div>
+				<div class="bloodline-cards-grid" id="bloodline-cards-grid"></div>
+				<div class="bloodline-awaken-footer">
+					<button type="button" id="bloodline-awaken-skip" class="bloodline-skip-btn">${skipLabel}</button>
+				</div>
+			</div>
+		`;
+		document.body.appendChild(backdrop);
+
+		let activeCls = defaultCls;
+		const tabsEl = backdrop.querySelector('#bloodline-style-tabs');
+		const gridEl = backdrop.querySelector('#bloodline-cards-grid');
+
+		const finish = (result) => {
+			if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+			this.inStoryEvent = false;
+			if (!this.inBattle && !this.inShop && typeof DOMRefs !== 'undefined' && typeof DOMRefs.enableMovement === 'function') {
+				DOMRefs.enableMovement();
+			}
+			if (typeof options.onDone === 'function') {
+				options.onDone(result);
+			}
+		};
+
+		const renderTabs = () => {
+			tabsEl.innerHTML = '';
+			styleList.forEach(s => {
+				const btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = 'bloodline-style-tab' + (s.id === activeCls ? ' is-active' : '');
+				const isWeaponMatch = weaponCls && weaponCls === s.id;
+				btn.textContent = s.label + (isWeaponMatch ? ' ★' : '');
+				btn.addEventListener('click', () => {
+					if (activeCls === s.id) return;
+					activeCls = s.id;
+					renderTabs();
+					renderCards();
+				});
+				tabsEl.appendChild(btn);
+			});
+		};
+
+		const renderCards = () => {
+			gridEl.innerHTML = '';
+			const opts = getRolled(activeCls);
+			const pickBtnLabel = L({ 'zh-TW': '覺醒此血脈', 'en': 'Awaken Bloodline', 'fr': 'Éveiller cette lignée' });
+			opts.forEach(o => {
+				const tier = o.tier || 'common';
+				const tierText = TIER_LABELS[tier] || tier.toUpperCase();
+				const card = document.createElement('div');
+				card.className = `bloodline-card bloodline-awaken-card tier-${tier}`;
+				card.innerHTML = `
+					<div class="bloodline-header">
+						<span class="bloodline-star">★</span>
+						<div class="bloodline-name">${o.name}</div>
+						<span class="bloodline-tier tier-${tier}" style="margin-left:auto;">${tierText}</span>
+					</div>
+					<div class="bloodline-awaken-desc">${o.description || ''}</div>
+					<button type="button" class="bloodline-pick-btn">${pickBtnLabel}</button>
+				`;
+				card.querySelector('.bloodline-pick-btn').addEventListener('click', () => {
+					try {
+						this.player.selectedClass = activeCls;
+						if (typeof this.applyClassBonuses === 'function') this.applyClassBonuses(activeCls);
+						if (typeof this.applyBloodlineModifiers === 'function') this.applyBloodlineModifiers(o);
+						else {
+							this.player.bloodline = o;
+							this.player.selectedBloodline = o;
+						}
+						this.player.bloodlineAwakened = true;
+						const msg = L({
+							'zh-TW': `✨ 血脈覺醒成功！獲得【${o.name}】（${tierText}）— ${o.description || ''}`,
+							'en': `✨ Bloodline Awakened: [${o.name}] (${tierText}) — ${o.description || ''}`,
+							'fr': `✨ Lignée éveillée : [${o.name}] (${tierText}) — ${o.description || ''}`
+						});
+						showMessage(msg);
+						this.updateStatus();
+					} catch (e) { console.error('Bloodline selection failed', e); }
+					finish({ class: activeCls, bloodline: o });
+				});
+				gridEl.appendChild(card);
+			});
+		};
+
+		renderTabs();
+		renderCards();
+
+		const skipBtn = backdrop.querySelector('#bloodline-awaken-skip');
+		if (skipBtn) {
+			skipBtn.addEventListener('click', () => {
+				if (hasExisting) {
+					showMessage(L({
+						'zh-TW': `🛡️ 你保留了原本的血脈【${this.player.bloodline.name}】。`,
+						'en': `🛡️ You kept your current bloodline [${this.player.bloodline.name}].`,
+						'fr': `🛡️ Vous conservez votre lignée [${this.player.bloodline.name}].`
+					}));
+				} else {
+					showMessage(L({
+						'zh-TW': '🏜️ 你暫時壓抑了血脈的共鳴，繼續前行。',
+						'en': '🏜️ You quiet the ancient resonance for now and press onward.',
+						'fr': '🏜️ Vous apaisez la résonance pour le moment et reprenez la route.'
+					}));
+				}
+				finish(null);
+			});
+		}
+	},
+
+	/**
 	 * Apply class-level bonuses when a class is selected
-	 * e.g., set up mana pool for mage and default selected skill
+	 * e.g., set up mana pool for mage/desert_mage and default selected skill
 	 */
 	applyClassBonuses(cls){
 		try{
 			if(!this.player) return;
-			if(cls === 'mage'){
-				// initialize mage mana if not already set
+			if(cls === 'mage' || cls === 'desert_mage'){
+				// initialize mana pool if not already set
 				if(!this.player.max_mana || this.player.max_mana === 0){
 					this.player.max_mana = 50;
 					this.player.mana = this.player.max_mana;
 				}
 				// set default mage skill if none
-				if(!this.player.mage_selected_skill && window.MageSkills){
+				if(cls === 'mage' && !this.player.mage_selected_skill && window.MageSkills){
 					this.player.mage_selected_skill = MageSkills.getDefaultSkillId();
 				}
 			} else {
-				// non-mage: leave mana at 0
-				if(!this.player.max_mana) this.player.max_mana = 0;
-				if(!this.player.mana) this.player.mana = 0;
+				// non-mage: ensure numeric defaults without clobbering existing mana
+				if(typeof this.player.max_mana !== 'number') this.player.max_mana = 0;
+				if(typeof this.player.mana !== 'number') this.player.mana = 0;
 			}
 			this.updateStatus();
 		}catch(e){ console.error('applyClassBonuses failed', e); }

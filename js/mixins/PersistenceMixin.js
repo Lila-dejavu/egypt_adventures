@@ -111,11 +111,17 @@ const PersistenceMixin = {
 			if(typeof this.applyClassBonuses === 'function'){
 				try{ this.applyClassBonuses(this.player && this.player.selectedClass); }catch(e){ console.warn('applyClassBonuses failed on load', e); }
 			}
-			// Re-apply bloodline modifiers on load. Support both `player.bloodline` and legacy `player.selectedBloodline`.
+			// Re-apply bloodline modifiers on load ONLY for legacy saves without _appliedBloodlineMods
+			// (Newer saves already include the applied modifier deltas on player)
 			if(typeof this.applyBloodlineModifiers === 'function' && this.player){
 				try{
 					const bl = this.player.bloodline || this.player.selectedBloodline;
-					if(bl) this.applyBloodlineModifiers(bl);
+					if(bl && !this.player._appliedBloodlineMods){
+						this.applyBloodlineModifiers(bl);
+					} else if(bl) {
+						this.player.bloodline = bl;
+						this.player.selectedBloodline = bl;
+					}
 				}catch(e){ console.warn('applyBloodlineModifiers failed on load', e); }
 			}
 			// Ensure mage has a default skill if missing

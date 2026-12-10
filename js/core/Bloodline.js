@@ -12,10 +12,19 @@
         {tier:'common', weight:60}
     ];
 
-    function weightedPickTier(){
-        const total = TIER_PROB.reduce((s,p)=>s+p.weight,0);
+    const BOOSTED_TIER_PROB = [
+        {tier:'legendary', weight:15},
+        {tier:'epic', weight:25},
+        {tier:'rare', weight:35},
+        {tier:'fine', weight:20},
+        {tier:'common', weight:5}
+    ];
+
+    function weightedPickTier(probTable){
+        const table = probTable || TIER_PROB;
+        const total = table.reduce((s,p)=>s+p.weight,0);
         let r = Math.random()*total;
-        for(const p of TIER_PROB){
+        for(const p of table){
             if(r < p.weight) return p.tier;
             r -= p.weight;
         }
@@ -33,19 +42,32 @@
         return inst;
     }
 
-    function generateOptionsForClass(cls){
+    function generateOptionsForClass(cls, options){
         const pool = BLOODLINE_POOLS[cls] || [];
+        if(!pool.length) return [];
+        const boosted = !!(options && options.boosted);
+        const excludeId = (options && options.excludeId) || null;
+        const probTable = boosted ? BOOSTED_TIER_PROB : TIER_PROB;
         const candidates = [];
         let attempts = 0;
-        while(candidates.length < 3 && attempts < 30){
+        while(candidates.length < 3 && attempts < 45){
             attempts++;
-            const tier = weightedPickTier();
-            const poolTier = pool.filter(b=>b.tier === tier);
+            const tier = weightedPickTier(probTable);
+            let poolTier = pool.filter(b=>b.tier === tier && b.id !== excludeId);
+            if(!poolTier.length) poolTier = pool.filter(b=>b.id !== excludeId);
             const chosenPool = poolTier.length ? poolTier : pool;
             const pick = chosenPool[Math.floor(Math.random()*chosenPool.length)];
-            if(!candidates.includes(pick)) candidates.push(pick);
+            if(pick && !candidates.includes(pick)) candidates.push(pick);
         }
         return candidates.map(instantiate);
+    }
+
+    function getClassFromWeapon(player){
+        const wType = player && player.equipment && player.equipment.weapon && player.equipment.weapon.type;
+        if(wType === 'staff') return 'mage';
+        if(wType === 'bow') return 'archer';
+        if(wType === 'melee') return 'warrior';
+        return null;
     }
 
     /**
@@ -121,6 +143,7 @@
     // expose API
     window.Bloodline = {
         generateOptionsForClass,
-        applyOnLightningSkill
+        applyOnLightningSkill,
+        getClassFromWeapon
     };
 })();

@@ -288,7 +288,37 @@ const NavigationMixin = {
 		// Check if a cross-step foreshadowing follow-up event is due on this step
 		const triggeredFollowup = (typeof AdventureSystem !== 'undefined' && AdventureSystem.checkPendingFollowup(this));
 
-		if (!triggeredFollowup) {
+		// Guaranteed Bloodline Awakening Obelisk during early desert exploration:
+		// Triggers at step 5+ once the player has a weapon, or guaranteed by step 7 even if unarmed.
+		let triggeredBloodlineObelisk = false;
+		if (!triggeredFollowup && !this.inPyramid && this.player && !this.player.bloodline && !this.player._bloodlineObeliskTriggered) {
+			const hasWeapon = !!(this.player.equipment && this.player.equipment.weapon);
+			if ((hasWeapon && this.map_steps >= 5) || this.map_steps >= 7) {
+				this.player._bloodlineObeliskTriggered = true;
+				if (typeof this.showBloodlineAwakeningModal === 'function') {
+					triggeredBloodlineObelisk = true;
+					const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+					const introMsg = lang === 'en'
+						? '✨ A towering Ancient Obelisk rises from the dunes—divine bloodline runes resonate with you!'
+						: (lang === 'fr'
+							? '✨ Un obélisque antique surgit des dunes — des runes divines résonnent avec votre lignée !'
+							: '✨ 沙漠深處升起一座古老方尖碑，碑文上的神聖血脈符文與你產生了強烈共鳴！');
+					showMessage(introMsg);
+					this.showBloodlineAwakeningModal({
+						source: 'obelisk',
+						boosted: false,
+						onDone: () => {
+							this.updateStatus();
+							if (!this.inBattle && !this.inShop && !this.inStoryEvent) {
+								this.generateDirectionHints();
+							}
+						}
+					});
+				}
+			}
+		}
+
+		if (!triggeredFollowup && !triggeredBloodlineObelisk) {
 			// Handle main event
 			this.handleEvent(eventPath.main);
 
@@ -428,6 +458,9 @@ const NavigationMixin = {
 	// Reset caravan rest tracking and per-map chain-event completion for new map
 	this.hasEncounteredCaravanRest = false;
 	this._lastNonCombatEvent = null;
+	if (this.player && !this.player.bloodline) {
+		this.player._bloodlineObeliskTriggered = false;
+	}
 	if (typeof AdventureSystem !== 'undefined' && typeof AdventureSystem.resetForNewMap === 'function') {
 		AdventureSystem.resetForNewMap(this);
 	}

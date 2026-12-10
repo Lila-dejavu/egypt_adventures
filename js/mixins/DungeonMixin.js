@@ -38,14 +38,35 @@ const DungeonMixin = {
 		this.pyramidSteps = 0;
 		this.map_steps = this.normalMapSteps; // Restore normal map steps
 		this.updateStatus();
-		
-		// Check if boss battle was pending after pyramid
-		if (this.pendingBossBattle && this.map_steps >= this.map_goal) {
-			this.pendingBossBattle = false;
-			this.battle('boss');
-		} else if (!this.inBattle && !this.inShop) {
-			// Generate direction hints for continuing the journey
-			this.generateDirectionHints();
+
+		const resumeAfterPyramid = () => {
+			this.updateStatus();
+			// Check if boss battle was pending after pyramid
+			if (this.pendingBossBattle && this.map_steps >= this.map_goal) {
+				this.pendingBossBattle = false;
+				this.battle('boss');
+			} else if (!this.inBattle && !this.inShop && !this.inStoryEvent) {
+				// Generate direction hints for continuing the journey
+				this.generateDirectionHints();
+			}
+		};
+
+		// Pyramid clear reward: high-tier Bloodline Ascension / Reforge altar
+		if (typeof this.showBloodlineAwakeningModal === 'function') {
+			const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+			const altarMsg = lang === 'en'
+				? '🔺 Inside the conquered Pyramid sanctum, Pharaoh\'s Altar awakens a higher bloodline resonance!'
+				: (lang === 'fr'
+					? '🔺 Au cœur de la Pyramide conquise, l\'Autel du Pharaon éveille une résonance supérieure !'
+					: '🔺 征服金字塔深處後，法老聖壇向你的血脈發出高階共鳴！');
+			showMessage(altarMsg);
+			this.showBloodlineAwakeningModal({
+				source: 'pyramid',
+				boosted: true,
+				onDone: resumeAfterPyramid
+			});
+		} else {
+			resumeAfterPyramid();
 		}
 	},
 
