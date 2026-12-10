@@ -15,6 +15,9 @@ const MusicSystem = {
 	volume: 0.5,
 	isEnabled: false,
 	currentTrack: 'exploration', // 'exploration' | 'battle' | 'victory'
+	_iosUnlocked: false,
+	_unlockListenersBound: false,
+	_silentAudioEl: null,
 
 	// Sequencer state
 	schedulerTimer: null,
@@ -46,7 +49,108 @@ const MusicSystem = {
 		this.activeTrackData = TrackData.exploration;
 		this.preparedTrack = this._prepareTrack(this.activeTrackData);
 
+		this._bindGestureUnlock();
 		this.updateUI();
+	},
+
+	/**
+	 * Bind first-touch / click unlock & iOS foreground resume handlers.
+	 * On iPhone Safari, AudioContext starts 'suspended' (or becomes 'interrupted' after backgrounding)
+	 * and requires a direct user gesture + Playback audio session to output sound.
+	 */
+	_bindGestureUnlock() {
+		if (this._unlockListenersBound) return;
+		this._unlockListenersBound = true;
+
+		const onUserGesture = () => {
+			if (!this.isEnabled) return;
+			const needsUnlock = !this._iosUnlocked || !this.audioContext || this.audioContext.state !== 'running' || !this.isPlaying;
+			if (!needsUnlock) return;
+			this._unlockIOSAudio();
+			if (!this.isPlaying) {
+				this.play();
+			} else if (this.audioContext && this.masterGain) {
+				const now = this.audioContext.currentTime;
+				this.masterGain.gain.cancelScheduledValues(now);
+				this.masterGain.gain.setValueAtTime(this._effectiveMasterVolume(), now);
+				this.nextStepTime = now + 0.05;
+			}
+		};
+
+		document.addEventListener('touchstart', onUserGesture, { passive: true });
+		document.addEventListener('touchend', onUserGesture, { passive: true });
+		document.addEventListener('click', onUserGesture, { passive: true });
+
+		document.addEventListener('visibilitychange', () => {
+			if (!document.hidden && this.isEnabled && this.audioContext && this.audioContext.state !== 'running') {
+				this.audioContext.resume().then(() => {
+					if (this.isPlaying && this.audioContext) {
+						this.nextStepTime = this.audioContext.currentTime + 0.05;
+					}
+				}).catch(() => {});
+			}
+		});
+	},
+
+	/**
+	 * Unlock iOS Safari Web Audio & switch iOS audio session to 'playback'
+	 * so sound works even when the iPhone hardware silent switch is enabled.
+	 */
+	_unlockIOSAudio() {
+		// 1. iOS 17+ AudioSession API: switch from 'ambient' (muted by silent switch) to 'playback'
+		try {
+			if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+				navigator.audioSession.type = 'playback';
+			}
+		} catch (e) { /* ignore on unsupported browsers */ }
+
+		// 2. Ensure AudioContext exists and play a 1-sample silent buffer synchronously in gesture
+		this._ensureAudioGraph();
+		const ctx = this.audioContext;
+		if (ctx) {
+			try {
+				const silentBuf = ctx.createBuffer(1, 1, 22050);
+				const src = ctx.createBufferSource();
+				src.buffer = silentBuf;
+				src.connect(ctx.destination);
+				src.start(0);
+			} catch (e) {}
+
+			if (ctx.state !== 'running') {
+				ctx.resume().then(() => {
+					if (this.isPlaying && this.audioContext && this.masterGain) {
+						const now = this.audioContext.currentTime;
+						this.masterGain.gain.cancelScheduledValues(now);
+						this.masterGain.gain.setValueAtTime(this._effectiveMasterVolume(), now);
+						this.nextStepTime = now + 0.05;
+					}
+				}).catch(() => {});
+			}
+		}
+
+		// 3. Fallback for iOS versions where silent switch still mutes Web Audio:
+		// playing a tiny silent <audio> WAV once inside a tap activates iOS Playback category
+		if (!this._iosUnlocked) {
+			try {
+				if (!this._silentAudioEl) {
+					const a = document.createElement('audio');
+					a.setAttribute('playsinline', '');
+					a.setAttribute('webkit-playsinline', '');
+					a.preload = 'auto';
+					// Minimal valid 1-sample silent PCM WAV (45 bytes base64)
+					a.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+					this._silentAudioEl = a;
+				}
+				const p = this._silentAudioEl.play();
+				if (p && typeof p.then === 'function') {
+					p.then(() => { this._iosUnlocked = true; }).catch(() => {});
+				} else {
+					this._iosUnlocked = true;
+				}
+			} catch (e) {
+				this._iosUnlocked = true;
+			}
+		}
 	},
 
 	/**
@@ -235,12 +339,14 @@ const MusicSystem = {
 		localStorage.setItem('musicEnabled', this.isEnabled);
 
 		if (this.isEnabled) {
-			this._ensureAudioGraph();
-			if (this.audioContext.state === 'suspended') {
-				this.audioContext.resume().then(() => this.play());
-			} else {
-				this.play();
+			this._unlockIOSAudio();
+			if (this.audioContext && this.audioContext.state !== 'running') {
+				this.audioContext.resume().then(() => {
+					if (this.isEnabled && !this.isPlaying) this.play();
+				}).catch(() => {});
 			}
+			// Start immediately inside the user gesture so iOS Safari keeps the audio stream active
+			this.play();
 		} else {
 			this.stop();
 		}
@@ -268,8 +374,15 @@ const MusicSystem = {
 
 		this._ensureAudioGraph();
 		const ctx = this.audioContext;
-		if (ctx.state === 'suspended') {
-			ctx.resume().catch(() => {});
+		if (ctx.state !== 'running') {
+			ctx.resume().then(() => {
+				if (this.isPlaying && this.audioContext && this.masterGain) {
+					const now = this.audioContext.currentTime;
+					this.masterGain.gain.cancelScheduledValues(now);
+					this.masterGain.gain.setValueAtTime(this._effectiveMasterVolume(), now);
+					this.nextStepTime = now + 0.05;
+				}
+			}).catch(() => {});
 		}
 
 		// Restore master volume smoothly in case stop() faded it down
@@ -307,7 +420,13 @@ const MusicSystem = {
 	_schedulerTick() {
 		if (!this.isPlaying || !this.preparedTrack || !this.audioContext) return;
 		const ctx = this.audioContext;
+		if (ctx.state !== 'running') return;
 		const track = this.preparedTrack;
+
+		// Prevent burst catch-up if tab was backgrounded or resumed from suspension on mobile
+		if (this.nextStepTime < ctx.currentTime - 0.25) {
+			this.nextStepTime = ctx.currentTime + 0.05;
+		}
 
 		while (this.nextStepTime < ctx.currentTime + this.scheduleAheadTime) {
 			if (this.currentStep >= track.totalSteps) {
