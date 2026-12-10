@@ -247,13 +247,38 @@ const UIMixin = {
 		}
 
 
-	// Update map steps display
+	// Update map steps display & visual desert progress bar
 	const mapEl = DOMRefs.mapSteps;
+	const mapInfoEl = document.getElementById('map-info');
+	const fillEl = document.getElementById('desert-track-fill');
+	const markerEl = document.getElementById('desert-marker');
+	const pyrMilestoneEl = document.getElementById('desert-milestone-pyr');
+	const goalIconEl = document.getElementById('desert-goal-icon');
+	const diffBadgeEl = document.getElementById('map-diff-badge');
 	if (mapEl) {
 		if (this.inPyramid) {
-			mapEl.textContent = `🔺 ${this.pyramidSteps}/${this.pyramidMaxSteps}`;
+			const cur = Math.min(this.pyramidMaxSteps || 8, this.pyramidSteps || 0);
+			const max = Math.max(1, this.pyramidMaxSteps || 8);
+			const pct = Math.max(0, Math.min(100, Math.round((cur / max) * 100)));
+			mapEl.textContent = `🔺 ${cur}/${max}`;
+			if (mapInfoEl) mapInfoEl.classList.add('is-pyramid');
+			if (fillEl) fillEl.style.width = `${pct}%`;
+			if (markerEl) { markerEl.style.left = `${pct}%`; markerEl.textContent = '🔦'; }
+			if (pyrMilestoneEl) pyrMilestoneEl.style.display = 'none';
+			if (goalIconEl) goalIconEl.textContent = '🏺';
+			if (diffBadgeEl) diffBadgeEl.textContent = `🔺 Lv.${this.difficulty}`;
 		} else {
-			mapEl.textContent = `${this.map_steps}/${this.map_goal}`;
+			const cur = Math.min(this.map_goal || 40, this.map_steps || 0);
+			const max = Math.max(1, this.map_goal || 40);
+			const pct = Math.max(0, Math.min(100, Math.round((cur / max) * 100)));
+			const pyrPct = Math.min(80, Math.round((10 / max) * 100));
+			mapEl.textContent = `${cur}/${max}`;
+			if (mapInfoEl) mapInfoEl.classList.remove('is-pyramid');
+			if (fillEl) fillEl.style.width = `${pct}%`;
+			if (markerEl) { markerEl.style.left = `${pct}%`; markerEl.textContent = '🐪'; }
+			if (pyrMilestoneEl) { pyrMilestoneEl.style.display = ''; pyrMilestoneEl.style.left = `${pyrPct}%`; }
+			if (goalIconEl) goalIconEl.textContent = '👑';
+			if (diffBadgeEl) diffBadgeEl.textContent = `🗺️ Lv.${this.difficulty}`;
 		}
 	}
 
@@ -326,7 +351,17 @@ const UIMixin = {
 			if (filterSlot && it.slot !== filterSlot) continue;
 			shown++;
 			const disp = this.formatItem(it) || `${it.name}`;
-			html += `<div>${i+1}. ${disp} (${it.rarity}) <button data-idx="${i}" class="equip-now">${t('equip')}</button></div>`;
+			const rarityLbl = this._getRarityText(it.rarity);
+			const diffHtml = (typeof this.formatItemDiff === 'function') ? this.formatItemDiff(it) : '';
+			html += `
+				<div class="equip-inv-item">
+					<div class="equip-inv-top">
+						<span>${i+1}. ${disp} <small class="equip-rarity-tag">(${rarityLbl})</small></span>
+						<button data-idx="${i}" class="equip-now">${t('equip')}</button>
+					</div>
+					${diffHtml}
+				</div>
+			`;
 		}
 
 		if (shown === 0) html += `<div>${t('noMatchingItems')}</div>`;
@@ -856,6 +891,86 @@ const UIMixin = {
 		if (typeof this.applyClassBonuses === 'function') this.applyClassBonuses(cls);
 		if (typeof this.saveGame === 'function') this.saveGame();
 		if (callback) callback({ class: cls });
+	},
+
+	/**
+	 * Show Egyptian Adventure Run Summary / Stats Card Modal
+	 * @param {'live'|'gameover'|'victory'} mode
+	 */
+	showRunSummary(mode = 'live') {
+		const prev = document.getElementById('run-summary-backdrop');
+		if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
+
+		const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+		const L = (key) => {
+			const map = {
+				title_live:     { 'zh-TW': '🏆 冒險戰績卡', 'en': '🏆 Adventure Summary', 'fr': '🏆 Bilan d\'aventure' },
+				title_gameover: { 'zh-TW': '💀 旅途終點・冒險戰績', 'en': '💀 Journey Ended — Summary', 'fr': '💀 Fin du voyage — Bilan' },
+				title_victory:  { 'zh-TW': '👑 征服沙漠・榮耀戰績', 'en': '👑 Desert Conquered — Summary', 'fr': '👑 Désert conquis — Bilan' },
+				level:          { 'zh-TW': '角色等級', 'en': 'Hero Level', 'fr': 'Niveau' },
+				mapDiff:        { 'zh-TW': '目前地圖', 'en': 'Map Tier', 'fr': 'Carte' },
+				steps:          { 'zh-TW': '探索總步數', 'en': 'Total Steps', 'fr': 'Pas totaux' },
+				defeated:       { 'zh-TW': '擊敗敵人', 'en': 'Enemies Defeated', 'fr': 'Ennemis vaincus' },
+				bosses:         { 'zh-TW': '菁英 / 頭目', 'en': 'Elites / Bosses', 'fr': 'Élites / Boss' },
+				maxCombo:       { 'zh-TW': '最高連擊', 'en': 'Best Combo', 'fr': 'Meilleur Combo' },
+				pyramids:       { 'zh-TW': '通關金字塔', 'en': 'Pyramids Cleared', 'fr': 'Pyramides finies' },
+				playthroughs:   { 'zh-TW': '完成周目數', 'en': 'Completed Runs', 'fr': 'Parties finies' },
+				gold:           { 'zh-TW': '目前金幣', 'en': 'Current Gold', 'fr': 'Or actuel' },
+				gearTitle:      { 'zh-TW': '🛡️ 目前裝備配置', 'en': '🛡️ Equipped Loadout', 'fr': '🛡️ Équipement actuel' },
+				setActive:      { 'zh-TW': '套裝加成', 'en': 'Set Bonus', 'fr': 'Bonus d\'ensemble' },
+				close:          { 'zh-TW': '返回冒險', 'en': 'Close', 'fr': 'Fermer' },
+				restart:        { 'zh-TW': '🔄 重新開始冒險', 'en': '🔄 Start New Adventure', 'fr': '🔄 Nouvelle aventure' }
+			};
+			return (map[key] && (map[key][lang] || map[key]['en'])) || key;
+		};
+
+		const st = (this.player && this.player.stats) || {};
+		const pts = parseInt(localStorage.getItem('egypt_playthroughs') || '0', 10) || 0;
+		const setBonus = (typeof this.getActiveSetBonus === 'function') ? this.getActiveSetBonus() : null;
+		const titleKey = mode === 'gameover' ? 'title_gameover' : (mode === 'victory' ? 'title_victory' : 'title_live');
+
+		const backdrop = document.createElement('div');
+		backdrop.id = 'run-summary-backdrop';
+		backdrop.className = 'run-summary-backdrop';
+		backdrop.innerHTML = `
+			<div class="run-summary-card">
+				<div class="run-summary-head">
+					<h2>${L(titleKey)}</h2>
+					<button type="button" class="run-summary-x" id="runSummaryCloseX" aria-label="Close">✕</button>
+				</div>
+				<div class="run-summary-grid">
+					<div class="run-stat-tile"><span class="run-stat-lbl">${L('level')}</span><strong>Lv.${this.player.level}</strong></div>
+					<div class="run-stat-tile"><span class="run-stat-lbl">${L('mapDiff')}</span><strong>Lv.${this.difficulty}</strong></div>
+					<div class="run-stat-tile"><span class="run-stat-lbl">${L('steps')}</span><strong>${st.stepsTaken || 0}</strong></div>
+					<div class="run-stat-tile"><span class="run-stat-lbl">${L('defeated')}</span><strong>${st.defeated || 0}</strong></div>
+					<div class="run-stat-tile"><span class="run-stat-lbl">${L('bosses')}</span><strong>${st.elitesDefeated || 0} / ${st.bossesDefeated || 0}</strong></div>
+					<div class="run-stat-tile"><span class="run-stat-lbl">${L('maxCombo')}</span><strong>x${st.maxCombo || 0}</strong></div>
+					<div class="run-stat-tile"><span class="run-stat-lbl">${L('pyramids')}</span><strong>${st.pyramidsCleared || 0}</strong></div>
+					<div class="run-stat-tile"><span class="run-stat-lbl">${L('playthroughs')}</span><strong>${pts}</strong></div>
+				</div>
+				<div class="run-summary-gear">
+					<div class="run-summary-gear-title">${L('gearTitle')} (${L('gold')}: ${this.player.gold})</div>
+					<div>${t('weapon')}: ${this.player.equipment.weapon ? this.formatItem(this.player.equipment.weapon) : t('none')}</div>
+					<div>${t('armor')}: ${this.player.equipment.armor ? this.formatItem(this.player.equipment.armor) : t('none')}</div>
+					<div>${t('amulet')}: ${this.player.equipment.amulet ? this.formatItem(this.player.equipment.amulet) : t('none')}</div>
+					${setBonus ? `<div class="run-summary-set">⚡ ${L('setActive')}: ${setBonus.name} (${this._getRarityText(setBonus.rarity)})</div>` : ''}
+				</div>
+				<div class="run-summary-actions">
+					${mode === 'gameover' ? `<button type="button" class="run-summary-btn primary" id="runSummaryRestartBtn">${L('restart')}</button>` : ''}
+					<button type="button" class="run-summary-btn" id="runSummaryCloseBtn">${L('close')}</button>
+				</div>
+			</div>
+		`;
+		document.body.appendChild(backdrop);
+
+		const close = () => { if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop); };
+		backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+		document.getElementById('runSummaryCloseX').addEventListener('click', close);
+		document.getElementById('runSummaryCloseBtn').addEventListener('click', close);
+		const restartBtn = document.getElementById('runSummaryRestartBtn');
+		if (restartBtn) {
+			restartBtn.addEventListener('click', () => window.location.reload());
+		}
 	},
 
 	/**

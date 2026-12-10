@@ -81,6 +81,10 @@ const PersistenceMixin = {
 		if (this.player) {
 			if (!Number.isFinite(this.player.max_hp) || this.player.max_hp <= 0) this.player.max_hp = 100;
 			if (!Number.isFinite(this.player.hp)) this.player.hp = this.player.max_hp;
+			this.player.stats = Object.assign(
+				{ defeated: 0, elitesDefeated: 0, bossesDefeated: 0, maxCombo: 0, pyramidsCleared: 0, stepsTaken: 0, totalGoldEarned: 0 },
+				this.player.stats || {}
+			);
 		}
 		if (this.enemy) {
 			if (!Number.isFinite(this.enemy.max_hp) || this.enemy.max_hp <= 0) this.enemy.max_hp = 100;

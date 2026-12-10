@@ -30,6 +30,10 @@ const DungeonMixin = {
 	exitPyramid() {
 		showMessage(t('pyramidExit1'));
 		showMessage(t('pyramidExit2', { steps: this.pyramidSteps, maxSteps: this.pyramidMaxSteps }));
+		if (this.player) {
+			this.player.stats = this.player.stats || { defeated: 0, elitesDefeated: 0, bossesDefeated: 0, maxCombo: 0, pyramidsCleared: 0, stepsTaken: 0, totalGoldEarned: 0 };
+			this.player.stats.pyramidsCleared = (this.player.stats.pyramidsCleared || 0) + 1;
+		}
 		this.inPyramid = false;
 		this.pyramidSteps = 0;
 		this.map_steps = this.normalMapSteps; // Restore normal map steps

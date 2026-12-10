@@ -3350,3 +3350,319 @@ body {
         padding: 4px 6px;
     }
 }
+
+/* ===================================================================
+   SECTION 3 MOBILE-RPG POLISH:
+   Hidden Command Bar, Visual Desert Progress Bar, Gear Diff & Summary
+   =================================================================== */
+
+#command-bar.is-hidden-cmd {
+    display: none !important;
+}
+
+#command-bar:not(.is-hidden-cmd) #game-input,
+#command-bar:not(.is-hidden-cmd) #submit-btn {
+    display: inline-block !important;
+}
+
+#stats-summary-btn {
+    padding: 5px 10px;
+    font-size: 0.85em;
+    font-weight: 700;
+    border-radius: 6px;
+    border: 1.5px solid #b8860b;
+    background: linear-gradient(180deg, #fff6dc, #eed79c);
+    color: #5c3d0e;
+    cursor: pointer;
+    white-space: nowrap;
+}
+#stats-summary-btn:hover {
+    filter: brightness(1.05);
+}
+
+/* Visual Desert / Pyramid Progress Bar */
+#map-info.desert-progress-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 220px;
+    padding: 6px 12px 8px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #fff8e4, #f2e0b4);
+    border: 1.5px solid #b8860b;
+    box-sizing: border-box;
+}
+
+#map-info.desert-progress-wrap.is-pyramid {
+    background: linear-gradient(180deg, #3a291a, #26190f);
+    border-color: #d4a026;
+    color: #ffe8a3;
+}
+
+.desert-progress-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.86em;
+    font-weight: 800;
+}
+
+.map-diff-badge {
+    font-size: 0.85em;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(184, 134, 11, 0.16);
+    border: 1px solid rgba(184, 134, 11, 0.45);
+}
+
+#map-info.is-pyramid .map-diff-badge {
+    background: rgba(255, 216, 77, 0.18);
+    border-color: rgba(255, 216, 77, 0.45);
+    color: #ffd84d;
+}
+
+.desert-track {
+    position: relative;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(139, 98, 28, 0.22);
+    border: 1px solid rgba(139, 98, 28, 0.35);
+    margin: 4px 10px 2px 6px;
+}
+
+#map-info.is-pyramid .desert-track {
+    background: rgba(255, 232, 163, 0.15);
+    border-color: rgba(255, 216, 77, 0.35);
+}
+
+.desert-track-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #e2a43b, #c46b1a);
+    transition: width 0.3s ease;
+}
+
+#map-info.is-pyramid .desert-track-fill {
+    background: linear-gradient(90deg, #d4a026, #ffcf48);
+}
+
+.desert-milestone,
+.desert-marker,
+.desert-goal-icon {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -56%);
+    font-size: 13px;
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
+}
+
+.desert-milestone {
+    font-size: 11px;
+    opacity: 0.85;
+}
+
+.desert-marker {
+    z-index: 3;
+    font-size: 15px;
+    transition: left 0.3s ease;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+}
+
+.desert-goal-icon {
+    left: 100%;
+    z-index: 2;
+    font-size: 13px;
+}
+
+/* Equipment Stat Diff Badges */
+.equip-inv-item {
+    padding: 7px 8px;
+    margin: 6px 0;
+    border: 1px solid #e2d4b7;
+    border-radius: 6px;
+    background: #fffdf7;
+}
+
+.equip-inv-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.9em;
+}
+
+.equip-rarity-tag {
+    color: #77664b;
+    font-size: 0.85em;
+}
+
+.equip-diff-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 5px;
+}
+
+.equip-diff-pill {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 0.76em;
+    font-weight: 700;
+}
+
+.equip-diff-pill.is-up {
+    background: #e6f7ec;
+    color: #167a3c;
+    border: 1px solid #8bd4a5;
+}
+
+.equip-diff-pill.is-down {
+    background: #fdecec;
+    color: #b82924;
+    border: 1px solid #efaaaa;
+}
+
+.equip-diff-pill.is-same {
+    background: #f1eee7;
+    color: #6e624d;
+    border: 1px solid #d7cbb3;
+}
+
+/* Adventure Run Summary Modal */
+.run-summary-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(25, 16, 7, 0.62);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 10050;
+}
+
+.run-summary-card {
+    width: 100%;
+    max-width: 460px;
+    background: linear-gradient(180deg, #fffdf6 0%, #f5e6c4 100%);
+    border: 3px solid #b8860b;
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 18px 42px rgba(24, 14, 4, 0.45);
+    color: #3d280b;
+    box-sizing: border-box;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.run-summary-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1.5px solid rgba(184, 134, 11, 0.35);
+    padding-bottom: 8px;
+}
+
+.run-summary-head h2 {
+    margin: 0;
+    font-size: 1.2em;
+    color: #5c3a0b;
+}
+
+.run-summary-x {
+    border: 1px solid #b8860b;
+    background: #fff7e0;
+    color: #5c3a0b;
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.run-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.run-stat-tile {
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(184, 134, 11, 0.35);
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.run-stat-lbl {
+    font-size: 0.76em;
+    color: #7a5c2e;
+}
+
+.run-stat-tile strong {
+    font-size: 1.05em;
+    color: #4a2e08;
+}
+
+.run-summary-gear {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px dashed rgba(184, 134, 11, 0.5);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.86em;
+    line-height: 1.55;
+    margin-bottom: 14px;
+}
+
+.run-summary-gear-title {
+    font-weight: 800;
+    color: #5c3a0b;
+    margin-bottom: 4px;
+}
+
+.run-summary-set {
+    margin-top: 6px;
+    padding: 4px 8px;
+    border-radius: 5px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    font-weight: 700;
+}
+
+.run-summary-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.run-summary-btn {
+    padding: 8px 16px;
+    border-radius: 7px;
+    border: 1.5px solid #b8860b;
+    background: #fff8e6;
+    color: #5c3a0b;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.run-summary-btn.primary {
+    background: linear-gradient(180deg, #d9822b, #b65d12);
+    border-color: #8a440a;
+    color: #fff;
+}
+
+@media (max-width: 600px) {
+    #map-info.desert-progress-wrap {
+        min-width: 0;
+        width: 100%;
+        padding: 6px 10px 8px;
+    }
+}

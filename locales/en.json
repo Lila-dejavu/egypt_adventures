@@ -1,5 +1,6 @@
 {
     "en":  {
+               "runSummaryBtn":  "Stats",
                "supplySuccess":  "Resupplied successfully.",
                "eventName_merchant":  "Merchant",
                "eventName_lost_merchant":  "Lost Caravan",

@@ -1,5 +1,6 @@
 {
     "fr":  {
+               "runSummaryBtn":  "Bilan",
                "supplySuccess":  "Approvisionnement réussi, potion +1",
                "eventName_merchant":  "Marchand",
                "eventName_lost_merchant":  "Caravane Perdue",

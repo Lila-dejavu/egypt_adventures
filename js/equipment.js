@@ -88,6 +88,47 @@ const EquipmentMixin = {
 	},
 
 	/**
+	 * Build color-coded stat comparison pills against the currently equipped item in the same slot
+	 * @param {Object} candidate - Inventory item to compare
+	 * @returns {string} HTML string of green/red diff pills
+	 */
+	formatItemDiff(candidate) {
+		if (!candidate || !candidate.slot) return '';
+		const current = (this.player && this.player.equipment) ? this.player.equipment[candidate.slot] : null;
+		const fields = [
+			{ key: 'atk', label: t('attrAtk'), suffix: '' },
+			{ key: 'def', label: t('attrDef'), suffix: '' },
+			{ key: 'max_hp_bonus', label: t('attrHp'), suffix: '' },
+			{ key: 'stamina_bonus', label: t('attrStamina'), suffix: '' },
+			{ key: 'mana_bonus', label: t('attrMana'), suffix: '' },
+			{ key: 'crit_rate', label: t('attrCrit'), suffix: '%' },
+			{ key: 'dodge_rate', label: t('attrDodge'), suffix: '%' },
+			{ key: 'combo_rate', label: t('attrCombo'), suffix: '%' },
+			{ key: 'skill_power', label: t('attrSkill'), suffix: '%' },
+			{ key: 'luck_combat', label: t('attrCombatLuck'), suffix: '' },
+			{ key: 'luck_gold', label: t('attrGoldLuck'), suffix: '' }
+		];
+		const pills = [];
+		for (const f of fields) {
+			const nextVal = Number(candidate[f.key]) || 0;
+			const curVal = current ? (Number(current[f.key]) || 0) : 0;
+			const delta = nextVal - curVal;
+			if (delta > 0) {
+				pills.push(`<span class="equip-diff-pill is-up">+${delta}${f.suffix} ${f.label}</span>`);
+			} else if (delta < 0) {
+				pills.push(`<span class="equip-diff-pill is-down">${delta}${f.suffix} ${f.label}</span>`);
+			}
+		}
+		if (!pills.length) {
+			const sameLbl = (typeof currentLanguage !== 'undefined' && currentLanguage === 'en') ? 'Same stats'
+				: (typeof currentLanguage !== 'undefined' && currentLanguage === 'fr') ? 'Identique'
+				: '數值相同';
+			return `<div class="equip-diff-row"><span class="equip-diff-pill is-same">${sameLbl}</span></div>`;
+		}
+		return `<div class="equip-diff-row">${pills.join('')}</div>`;
+	},
+
+	/**
 	 * Equip item from inventory
 	 * @param {number} index - Inventory index
 	 */

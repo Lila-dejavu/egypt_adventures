@@ -37,7 +37,17 @@ const GameState = {
             selectedClass: null,
             bloodline: null,
             // Player debuffs (for DoT effects applied by enemies or bloodlines)
-            debuffs: {}
+            debuffs: {},
+            // Run summary statistics
+            stats: {
+                defeated: 0,
+                elitesDefeated: 0,
+                bossesDefeated: 0,
+                maxCombo: 0,
+                pyramidsCleared: 0,
+                stepsTaken: 0,
+                totalGoldEarned: 0
+            }
         };
     },
 

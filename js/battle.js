@@ -399,6 +399,12 @@ const BattleMixin = {
 				this.consecutivePrimarySymbol = primary;
 				this.consecutivePrimaryCount = 1;
 			}
+			if (this.player) {
+				this.player.stats = this.player.stats || { defeated: 0, elitesDefeated: 0, bossesDefeated: 0, maxCombo: 0, pyramidsCleared: 0, stepsTaken: 0, totalGoldEarned: 0 };
+				if (this.consecutivePrimaryCount > (this.player.stats.maxCombo || 0)) {
+					this.player.stats.maxCombo = this.consecutivePrimaryCount;
+				}
+			}
 			showMessage(t('current_consecutive_primary', { symbol: this.consecutivePrimarySymbol, count: this.consecutivePrimaryCount }));
 
 			// Update status and messages first
@@ -848,6 +854,13 @@ const BattleMixin = {
 	const baseReward = 20 * this.difficulty;
 	const reward = Math.floor(baseReward * pyramidMultiplier * enemyTypeMultiplier * ngPlusRewardMultiplier);
 	this.player.gold += reward;
+	if (this.player) {
+		this.player.stats = this.player.stats || { defeated: 0, elitesDefeated: 0, bossesDefeated: 0, maxCombo: 0, pyramidsCleared: 0, stepsTaken: 0, totalGoldEarned: 0 };
+		this.player.stats.defeated = (this.player.stats.defeated || 0) + 1;
+		this.player.stats.totalGoldEarned = (this.player.stats.totalGoldEarned || 0) + reward;
+		if (this.enemy && this.enemy.type === 'elite') this.player.stats.elitesDefeated = (this.player.stats.elitesDefeated || 0) + 1;
+		if (this.enemy && (this.enemy.type === 'mini_boss' || this.enemy.type === 'boss')) this.player.stats.bossesDefeated = (this.player.stats.bossesDefeated || 0) + 1;
+	}
 
 	let rewardMsg = `獲得金幣 ${reward}`;
 	if (playthroughs > 0) {
@@ -1226,6 +1239,9 @@ const BattleMixin = {
 					DOMRefs.autoSpinBtn.disabled = true;
 					DOMRefs.autoSpinBtn.textContent = '自動旋轉';
 					DOMRefs.autoSpinBtn.style.background = '';
+				}
+				if (typeof this.showRunSummary === 'function') {
+					setTimeout(() => this.showRunSummary('gameover'), 600);
 				}
 			}
 		}

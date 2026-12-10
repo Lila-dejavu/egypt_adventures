@@ -181,6 +181,35 @@ document.addEventListener('DOMContentLoaded', async function() {
 		DebugSystem.init(game);
 	}
 
+	// Adventure Run Summary Card button
+	const summaryBtn = document.getElementById('stats-summary-btn');
+	if (summaryBtn) {
+		summaryBtn.addEventListener('click', () => {
+			if (typeof game.showRunSummary === 'function') game.showRunSummary('live');
+		});
+	}
+
+	// Easter egg: tap version badge 5 times to toggle hidden command/debug input bar
+	const verEl = document.getElementById('version-display');
+	if (verEl) {
+		let verTaps = 0;
+		let verTapTimer = null;
+		verEl.style.cursor = 'pointer';
+		verEl.addEventListener('click', () => {
+			verTaps++;
+			clearTimeout(verTapTimer);
+			verTapTimer = setTimeout(() => { verTaps = 0; }, 1600);
+			if (verTaps >= 5) {
+				verTaps = 0;
+				const cmdBar = document.getElementById('command-bar');
+				if (cmdBar) {
+					const nowHidden = cmdBar.classList.toggle('is-hidden-cmd');
+					showMessage(nowHidden ? '🛠️ 已收起底部指令列' : '🛠️ 已開啟底部除錯指令列');
+				}
+			}
+		});
+	}
+
 	// Weapon-driven build system: no blocking class-selection popup at startup.
 	// Combat style & pixel appearance automatically adapt to equipped weapon + bloodline.
 

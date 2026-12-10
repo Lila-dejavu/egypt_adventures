@@ -260,6 +260,10 @@ const NavigationMixin = {
 			this.map_steps += 1;
 			showMessage(`${t('youChose')} ${dirLabel} ${t('direction')} ${t('movedSteps')} ${this.map_steps}/${this.map_goal} ${t('steps')}`);
 		}
+		if (this.player) {
+			this.player.stats = this.player.stats || { defeated: 0, elitesDefeated: 0, bossesDefeated: 0, maxCombo: 0, pyramidsCleared: 0, stepsTaken: 0, totalGoldEarned: 0 };
+			this.player.stats.stepsTaken = (this.player.stats.stepsTaken || 0) + 1;
+		}
 
 		// Clear current direction mapping
 		this.currentDirections = null;

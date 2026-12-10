@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <title>Egypt Adventures</title>
-    <link rel="stylesheet" href="style.css?v=20261210-03">
+    <link rel="stylesheet" href="style.css?v=20261210-04">
 </head>
 <body>
     <div id="game-container">
@@ -28,6 +28,7 @@
                     <input type="range" id="volume-slider" min="0" max="100" value="50">
                     <span id="volume-display">50%</span>
                 </div>
+                <button id="stats-summary-btn" type="button" title="冒險戰績卡">🏆 <span data-i18n="runSummaryBtn">戰績</span></button>
             </div>
             <aside id="sidebar">
                 <h2 data-i18n="symbolGuide">符號說明</h2>
@@ -51,12 +52,23 @@
                         <button id="move-left" data-i18n="left" type="button">左</button>
                         <button id="move-right" data-i18n="right" type="button">右</button>
                     </div>
-                    <div id="map-info"><span data-i18n-prefix="remainingSteps">剩餘步數</span>: <span id="map-steps">30</span></div>
+                    <div id="map-info" class="desert-progress-wrap">
+                        <div class="desert-progress-top">
+                            <span id="map-zone-label">🏜️ <span data-i18n-prefix="remainingSteps">剩餘步數</span>: <span id="map-steps">0/40</span></span>
+                            <span id="map-diff-badge" class="map-diff-badge">Lv.1</span>
+                        </div>
+                        <div class="desert-track" id="desert-track">
+                            <div class="desert-track-fill" id="desert-track-fill" style="width:0%"></div>
+                            <span class="desert-milestone" id="desert-milestone-pyr" style="left:25%" title="金字塔探索解鎖">🔺</span>
+                            <span class="desert-marker" id="desert-marker" style="left:0%">🐪</span>
+                            <span class="desert-goal-icon" id="desert-goal-icon" title="終點頭目">👑</span>
+                        </div>
+                    </div>
                 </div>
                  <!-- 戰鬥區域：左側角色狀態 + 中間對戰舞台與輪盤 + 右側裝備與血脈 -->
                  <div id="battle-area">
                      <div id="player-status" class="status-box-side"></div>
-                    <div id="equipment-panel" style="display:none; border:1px solid #666; padding:8px; background:#fff; position:absolute; left:10px; top:60px; width:240px; z-index:9000;">
+                    <div id="equipment-panel" style="display:none; border:1px solid #666; padding:10px; background:#fff; position:absolute; left:10px; top:60px; width:320px; z-index:9000;">
                         <h3 data-i18n="equipmentAndInventory">裝備與背包</h3>
                         <div id="equip-content" data-i18n="empty">空</div>
                         <div style="margin-top:8px;"><button id="close-equip" data-i18n="close" type="button">關閉</button></div>
@@ -90,7 +102,7 @@
                     <div style="margin-top:8px;"><button id="close-blackmarket" data-i18n="close" type="button">關閉</button></div>
                 </div>
         </div>
-        <div id="command-bar">
+        <div id="command-bar" class="is-hidden-cmd">
             <input type="text" id="game-input" data-i18n-placeholder="inputPlaceholder" placeholder="請輸入指令...">
             <button id="submit-btn" data-i18n="submit" type="button">送出</button>
         </div>
@@ -99,7 +111,7 @@
     <!-- Core modules -->
     <script src="js/ui/DOMRefs.js"></script>
     <script src="js/core/App.js"></script>
-    <script src="js/core/GameState.js"></script>
+    <script src="js/core/GameState.js?v=20261210-04"></script>
     <script src="js/core/Config.js"></script>
     <script src="js/data.js"></script>
     <script src="js/core/Utils.js"></script>
@@ -117,8 +129,8 @@
     <script src="js/events/immersive.js"></script>
     <script src="js/events/branchHandlers.js"></script>
     <!-- Game modules -->
-    <script src="js/equipment.js"></script>
-    <script src="js/ui.js?v=20261210-01"></script>
+    <script src="js/equipment.js?v=20261210-04"></script>
+    <script src="js/ui.js?v=20261210-04"></script>
     <script src="js/combat/EnemyGenerator.js"></script>
     <script src="js/core/bloodline_data.js"></script>
     <script src="js/core/Bloodline.js"></script>
@@ -127,17 +139,17 @@
     <script src="js/core/archer_skills.js"></script>
     <script src="js/core/desert_mage_skills.js"></script>
     <script src="js/battleStage.js?v=20261210-01"></script>
-    <script src="js/battle.js?v=20261210-01"></script>
+    <script src="js/battle.js?v=20261210-04"></script>
     <script src="js/shops.js"></script>
     <script src="js/slotMachine.js"></script>
     <!-- Mixins -->
-    <script src="js/mixins/PersistenceMixin.js?v=20261210-01"></script>
-    <script src="js/mixins/DungeonMixin.js"></script>
-    <script src="js/mixins/NavigationMixin.js"></script>
+    <script src="js/mixins/PersistenceMixin.js?v=20261210-04"></script>
+    <script src="js/mixins/DungeonMixin.js?v=20261210-04"></script>
+    <script src="js/mixins/NavigationMixin.js?v=20261210-04"></script>
     <script src="js/mixins/XPMixin.js"></script>
     <script src="js/mixins/DebugMixin.js"></script>
     <script src="js/mixins/BloodlineMixin.js"></script>
     <script src="js/mixins/NewGamePlusMixin.js"></script>
-    <script src="main.js?v=20251128-01"></script>
+    <script src="main.js?v=20261210-04"></script>
 </body>
 </html>
