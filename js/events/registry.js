@@ -14,15 +14,21 @@ const EventRegistry = {
         return Object.values(this.events).reduce((sum, e) => sum + e.weight, 0);
     },
 
-    // Choose a random event based on weights
-    chooseEvent() {
-        const total = this.getTotalWeight();
+    // Choose a random event based on weights, optionally excluding a Set of event names
+    chooseEvent(excludedSet) {
+        const entries = Object.entries(this.events).filter(([name, ev]) => {
+            if (!ev || !(ev.weight > 0)) return false;
+            if (excludedSet && excludedSet.has(name)) return false;
+            return true;
+        });
+        const total = entries.reduce((sum, [, e]) => sum + e.weight, 0);
+        if (total <= 0) return 'empty';
         let r = Math.random() * total;
-        for (const [name, event] of Object.entries(this.events)) {
+        for (const [name, event] of entries) {
             r -= event.weight;
             if (r <= 0) return name;
         }
-        return 'empty';
+        return entries[entries.length - 1][0] || 'empty';
     },
 
     // Trigger an event by name, with game instance as context
@@ -72,7 +78,7 @@ EventRegistry.register({
     }
 });
 
-// Backwards compatibility: chooseEvent() global function
-function chooseEvent() {
-    return EventRegistry.chooseEvent();
+// Backwards compatibility: chooseEvent(excludedSet?) global function
+function chooseEvent(excludedSet) {
+    return EventRegistry.chooseEvent(excludedSet);
 }

@@ -21,12 +21,29 @@ const NavigationMixin = {
 			showMessage(`🌴 綠洲祝福：自動恢復 ${healAmount} HP 和 ${staminaAmount} 體力（剩餘 ${this.player.oasisBlessing} 次）`);
 		}
 
-		// Pre-determine events and possible branches for each direction
-		const directions = {
-			'前': this.generateBranchPath(),
-			'左': this.generateBranchPath(),
-			'右': this.generateBranchPath()
-		};
+		// Pre-determine events and possible branches for each direction.
+		// Exclude chain-story events already completed on this map, the immediate previous
+		// non-combat event, and duplicate non-combat events across the 3 directions.
+		const COMBAT_EVENTS = new Set(['monster', 'elite', 'mini_boss']);
+		const excluded = new Set();
+		if (!this.inPyramid) {
+			if (typeof AdventureSystem !== 'undefined') {
+				const advSt = AdventureSystem.ensureState(this);
+				(advSt.completed || []).forEach(id => excluded.add(id));
+			}
+			if (this._lastNonCombatEvent && !COMBAT_EVENTS.has(this._lastNonCombatEvent)) {
+				excluded.add(this._lastNonCombatEvent);
+			}
+		}
+
+		const directions = {};
+		['前', '左', '右'].forEach(dir => {
+			const path = this.generateBranchPath(excluded);
+			directions[dir] = path;
+			if (!this.inPyramid && path && path.main && !COMBAT_EVENTS.has(path.main)) {
+				excluded.add(path.main);
+			}
+		});
 
 		// Caravan rest guarantee: ensure at least one caravan rest per map
 		if (!this.inPyramid && !this.hasEncounteredCaravanRest) {
@@ -59,12 +76,12 @@ const NavigationMixin = {
 
 		// Pyramid dungeon doesn't appear in first 10 steps
 		if (!this.inPyramid && this.map_steps <= 10) {
+			excluded.add('pyramid');
 			Object.keys(directions).forEach(dir => {
 				if (directions[dir].main === 'pyramid') {
-					directions[dir] = this.generateBranchPath();
-					if (directions[dir].main === 'pyramid') {
-						directions[dir].main = 'monster';
-						directions[dir].branches = [];
+					directions[dir] = this.generateBranchPath(excluded);
+					if (directions[dir].main && !COMBAT_EVENTS.has(directions[dir].main)) {
+						excluded.add(directions[dir].main);
 					}
 				}
 			});
@@ -181,8 +198,8 @@ const NavigationMixin = {
 	 * Generate branch path with main event and possible branches
 	 * @returns {Object} Path object with main event and branches array
 	 */
-	generateBranchPath() {
-		const mainEvent = this.inPyramid ? this.choosePyramidEvent() : chooseEvent();
+	generateBranchPath(excludedSet) {
+		const mainEvent = this.inPyramid ? this.choosePyramidEvent() : chooseEvent(excludedSet);
 		const branches = [];
 
 		// 30% chance to trigger branch
@@ -408,8 +425,12 @@ const NavigationMixin = {
 		showMessage(`⚡ 周目 ${playthroughs + 1} 難度提升：地圖難度 +${difficultyIncrease.toFixed(1)}，目標步數 +${goalIncrease}`);
 	}
 	
-	// Reset caravan rest tracking for new map
+	// Reset caravan rest tracking and per-map chain-event completion for new map
 	this.hasEncounteredCaravanRest = false;
+	this._lastNonCombatEvent = null;
+	if (typeof AdventureSystem !== 'undefined' && typeof AdventureSystem.resetForNewMap === 'function') {
+		AdventureSystem.resetForNewMap(this);
+	}
 	// Rebase any pending cross-step adventure follow-ups for the new map's step counter
 	if (this.player && this.player.adventureState && Array.isArray(this.player.adventureState.pendingFollowups)) {
 		this.player.adventureState.pendingFollowups.forEach(f => {
@@ -429,6 +450,14 @@ const NavigationMixin = {
 		if (event === 'monster' || event === 'elite' || event === 'mini_boss') {
 			this.battle(event);
 			return;
+		}
+
+		// Remember last non-combat event to avoid back-to-back repeats
+		this._lastNonCombatEvent = event;
+
+		// Mark immersive multi-stage chain events as completed for this map (once per map)
+		if (typeof AdventureSystem !== 'undefined' && Array.isArray(AdventureSystem.IMMERSIVE_IDS) && AdventureSystem.IMMERSIVE_IDS.includes(event)) {
+			AdventureSystem.markCompleted(this, event);
 		}
 
 		// Special case: caravan_rest sets a flag

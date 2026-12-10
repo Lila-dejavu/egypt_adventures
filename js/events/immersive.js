@@ -46,6 +46,8 @@
 	};
 
 	const AdventureSystem = {
+		IMMERSIVE_IDS: ['sphinx_trial', 'pharaoh_sanctum', 'anubis_scales', 'phantom_caravan', 'nile_oracle'],
+
 		/**
 		 * Ensure persistent adventure state lives inside game.player (auto-saved by PersistenceMixin)
 		 */
@@ -65,6 +67,24 @@
 			if (!Array.isArray(st.pendingFollowups)) st.pendingFollowups = [];
 			if (!Array.isArray(st.completed)) st.completed = [];
 			return st;
+		},
+
+		markCompleted(game, eventId) {
+			if (!eventId) return;
+			const st = this.ensureState(game);
+			if (!st.completed.includes(eventId)) {
+				st.completed.push(eventId);
+			}
+		},
+
+		isCompleted(game, eventId) {
+			const st = this.ensureState(game);
+			return st.completed.includes(eventId);
+		},
+
+		resetForNewMap(game) {
+			const st = this.ensureState(game);
+			st.completed = [];
 		},
 
 		addKarma(game, delta) {
