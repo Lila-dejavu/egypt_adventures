@@ -45,13 +45,13 @@ const UIMixin = {
 				}
 			} catch (e) { bloodlineHtml = ''; }
 
-			// Check set bonus
+			// Check set bonus (2pc = 50%, 3pc = 100%, any rarity)
 			const setBonus = this.getActiveSetBonus();
 			let setBonusHtml = '';
 			if (setBonus) {
-				const rarityText = this._getRarityText(setBonus.rarity);
 				const bonusTitle = typeof localizeTerm === 'function' ? localizeTerm(setBonus.name) : setBonus.name;
-				setBonusHtml = `<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 4px 8px; border-radius: 4px; color: white; font-size: 11px; margin: 4px 0;">⚡ ${bonusTitle} (${rarityText})</div>`;
+				const statsSummary = (typeof this.formatSetEffects === 'function') ? this.formatSetEffects(setBonus.effects) : '';
+				setBonusHtml = `<div class="set-bonus-badge">⚡ ${bonusTitle} (${setBonus.pieces}/3)${statsSummary ? `<div class="set-bonus-stats">${statsSummary}</div>` : ''}</div>`;
 			}
 			
 			// Show active debuffs (e.g., 屍毒)
@@ -117,10 +117,15 @@ const UIMixin = {
 				? this._calcDodgeChance()
 				: Math.min(0.5, 0.03 + 0.02 * (this.player.luck_combat || 0))) * 100);
 
+			const lowPotCls = (this.player.potions || 0) <= 1 ? ' is-low' : '';
+
 			playerStatusEl.innerHTML = `
 				<div class="stat-label stat-header-row">
 					<span>${t('player')} Lv.${this.player.level}</span>
-					<span class="style-pill">${styleBadge}</span>
+					<span class="header-pills">
+						<span class="potion-pill${lowPotCls}" title="${t('potions')}">🧪 ×${this.player.potions || 0}</span>
+						<span class="style-pill">${styleBadge}</span>
+					</span>
 				</div>
 				<div class="hp-row">${t('hp')}: <span class="hp-text">${this.player.hp}/${this.player.max_hp}</span></div>
 				<div class="hp-bar"><div class="hp-inner" style="width:${playerPct}%"></div></div>
@@ -224,12 +229,14 @@ const UIMixin = {
 				} catch (e) { console.warn('enemy debuff render failed', e); }
 
 				const urgentCls = (this.enemy.turnsToAttack <= 1) ? ' is-urgent' : '';
+				const stageLowPotCls = (this.player.potions || 0) <= 1 ? ' is-low' : '';
 				stageEnemyInfoEl.innerHTML = `
 					<div class="stage-enemy-main">
 						<span class="stage-enemy-name">${this.enemy.name || t('enemy')}</span>
 						<span class="stage-enemy-hp">${t('hp')} ${Math.max(0, this.enemy.hp)}/${this.enemy.max_hp}</span>
 					</div>
 					<div class="stage-enemy-meta">
+						<span class="stage-potion-pill${stageLowPotCls}">🧪 ${t('potions')} ×${this.player.potions || 0}</span>
 						<span>${t('strengthX').replace(' x', '')}: x${(this.enemy.strength || 1).toFixed(2)}</span>
 						<span class="stage-enemy-atk${urgentCls}">${t('attackIn')}: ${this.enemy.turnsToAttack}</span>
 						${enemyTags.join('')}
@@ -323,23 +330,12 @@ const UIMixin = {
 		html += `<div>${t('armor')}: ${armText} <button class="unequip-inline" data-slot="armor">${t('unequip')}</button> <button class="open-equip-inline" data-slot="armor">${t('equip')}</button></div>`;
 		html += `<div>${t('amulet')}: ${amuText} <button class="unequip-inline" data-slot="amulet">${t('unequip')}</button> <button class="open-equip-inline" data-slot="amulet">${t('equip')}</button></div>`;
 
-		// Show set bonus
+		// Show set bonus (2pc = 50%, 3pc = 100%, any rarity)
 		const setBonus = this.getActiveSetBonus();
 		if (setBonus) {
-			const setParts = [];
-			if (setBonus.effects.atk) setParts.push(`${t('atkShort')}+${setBonus.effects.atk}`);
-			if (setBonus.effects.def) setParts.push(`${t('defShort')}+${setBonus.effects.def}`);
-			if (setBonus.effects.max_hp_bonus) setParts.push(`${t('hp')}+${setBonus.effects.max_hp_bonus}`);
-			if (setBonus.effects.stamina_bonus) setParts.push(`${t('stamina')}+${setBonus.effects.stamina_bonus}`);
-			if (setBonus.effects.luck_combat) setParts.push(`${t('combatLuck')}+${setBonus.effects.luck_combat}`);
-			if (setBonus.effects.luck_gold) setParts.push(`${t('goldLuck')}+${setBonus.effects.luck_gold}`);
-			if (setBonus.effects.crit_rate) setParts.push(`Crit+${setBonus.effects.crit_rate}%`);
-			if (setBonus.effects.combo_rate) setParts.push(`Combo+${setBonus.effects.combo_rate}%`);
-			if (setBonus.effects.skill_power) setParts.push(`${t('skill')}+${setBonus.effects.skill_power}%`);
-			if (setBonus.effects.dodge_rate) setParts.push(`Dodge+${setBonus.effects.dodge_rate}%`);
-
-			const rarityText = this._getRarityText(setBonus.rarity);
-			html += `<hr/><div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 10px; border-radius: 6px; color: white; margin: 8px 0;"><strong>⚡ ${t('setBonus')}: ${setBonus.name} (${rarityText})</strong><br/>${setParts.join(' ')}</div>`;
+			const bonusTitle = typeof localizeTerm === 'function' ? localizeTerm(setBonus.name) : setBonus.name;
+			const statsSummary = (typeof this.formatSetEffects === 'function') ? this.formatSetEffects(setBonus.effects) : '';
+			html += `<hr/><div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 10px; border-radius: 6px; color: white; margin: 8px 0;"><strong>⚡ ${t('setBonus')} (${setBonus.pieces}/3): ${bonusTitle}</strong><br/>${statsSummary}</div>`;
 		}
 
 		html += `<hr/><div><strong>${t('inventory')}</strong></div>`;
@@ -953,7 +949,7 @@ const UIMixin = {
 					<div>${t('weapon')}: ${this.player.equipment.weapon ? this.formatItem(this.player.equipment.weapon) : t('none')}</div>
 					<div>${t('armor')}: ${this.player.equipment.armor ? this.formatItem(this.player.equipment.armor) : t('none')}</div>
 					<div>${t('amulet')}: ${this.player.equipment.amulet ? this.formatItem(this.player.equipment.amulet) : t('none')}</div>
-					${setBonus ? `<div class="run-summary-set">⚡ ${L('setActive')}: ${setBonus.name} (${this._getRarityText(setBonus.rarity)})</div>` : ''}
+					${setBonus ? `<div class="run-summary-set">⚡ ${L('setActive')}: ${typeof localizeTerm === 'function' ? localizeTerm(setBonus.name) : setBonus.name} (${setBonus.pieces}/3) — ${typeof this.formatSetEffects === 'function' ? this.formatSetEffects(setBonus.effects) : ''}</div>` : ''}
 				</div>
 				<div class="run-summary-actions">
 					${mode === 'gameover' ? `<button type="button" class="run-summary-btn primary" id="runSummaryRestartBtn">${L('restart')}</button>` : ''}

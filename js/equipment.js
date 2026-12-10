@@ -8,30 +8,50 @@
  */
 const EquipmentMixin = {
 	/**
-	 * Check for active set bonus (requires weapon+armor+amulet with same affix and rarity)
+	 * Check for active set bonus (2-piece gives 50%, 3-piece gives 100% same affix, any rarity)
 	 * @returns {Object|null} Set bonus object or null if no set is active
 	 */
 	getActiveSetBonus() {
-		const weapon = this.player.equipment.weapon;
-		const armor = this.player.equipment.armor;
-		const amulet = this.player.equipment.amulet;
+		if (!this.player || !this.player.equipment) return null;
+		const slots = ['weapon', 'armor', 'amulet'];
+		const counts = {};
+		const names = {};
 
-		// Check if all slots have pyramid equipment
-		if (!weapon || !armor || !amulet) return null;
-		if (!weapon.isPyramid || !armor.isPyramid || !amulet.isPyramid) return null;
-
-		// Check if affixes match
-		if (weapon.affix !== armor.affix || weapon.affix !== amulet.affix) return null;
-
-		// Check if rarities match (no mixing)
-		if (weapon.rarity !== armor.rarity || weapon.rarity !== amulet.rarity) return null;
-
-		// Return set bonus
-		const setBonus = SET_BONUSES[weapon.affix];
-		if (setBonus) {
-			return { ...setBonus, affix: weapon.affix, affixName: weapon.affixName, rarity: weapon.rarity };
+		for (const slot of slots) {
+			const it = this.player.equipment[slot];
+			if (it && it.isPyramid && it.affix) {
+				counts[it.affix] = (counts[it.affix] || 0) + 1;
+				if (!names[it.affix] && it.affixName) names[it.affix] = it.affixName;
+			}
 		}
-		return null;
+
+		let bestAffix = null;
+		let bestCount = 0;
+		for (const affix in counts) {
+			if (counts[affix] >= 2 && counts[affix] > bestCount) {
+				bestAffix = affix;
+				bestCount = counts[affix];
+			}
+		}
+		if (!bestAffix) return null;
+
+		const setBonus = SET_BONUSES[bestAffix];
+		if (!setBonus || !setBonus.effects) return null;
+
+		const mult = bestCount >= 3 ? 1.0 : 0.5;
+		const scaledEffects = {};
+		for (const key in setBonus.effects) {
+			if (!Object.prototype.hasOwnProperty.call(setBonus.effects, key)) continue;
+			scaledEffects[key] = Math.max(1, Math.round(setBonus.effects[key] * mult));
+		}
+
+		return {
+			...setBonus,
+			effects: scaledEffects,
+			affix: bestAffix,
+			affixName: names[bestAffix] || '',
+			pieces: bestCount
+		};
 	},
 
 	/**
@@ -42,7 +62,89 @@ const EquipmentMixin = {
 	getSetBonusValue(attrName) {
 		const setBonus = this.getActiveSetBonus();
 		if (!setBonus || !setBonus.effects) return 0;
-		return setBonus.effects[attrName] || 0;
+		return Number(setBonus.effects[attrName]) || 0;
+	},
+
+	/**
+	 * Get total attribute value across all equipped slots plus any active set bonus
+	 * @param {string} attrName - Attribute key (e.g. 'atk', 'def', 'crit_rate', 'dodge_rate', 'skill_power', 'combo_rate')
+	 * @returns {number}
+	 */
+	getTotalEquipAttr(attrName) {
+		let total = 0;
+		const eq = this.player && this.player.equipment;
+		if (eq) {
+			for (const slot of ['weapon', 'armor', 'amulet']) {
+				const it = eq[slot];
+				if (it && it[attrName]) total += Number(it[attrName]) || 0;
+			}
+		}
+		total += this.getSetBonusValue(attrName);
+		return total;
+	},
+
+	/**
+	 * Format active set bonus effects into a concise localized string
+	 * @param {Object} effects
+	 * @returns {string}
+	 */
+	formatSetEffects(effects) {
+		if (!effects) return '';
+		const parts = [];
+		if (effects.atk) parts.push(`${t('attrAtk')}+${effects.atk}`);
+		if (effects.def) parts.push(`${t('attrDef')}+${effects.def}`);
+		if (effects.max_hp_bonus) parts.push(`${t('attrHp')}+${effects.max_hp_bonus}`);
+		if (effects.stamina_bonus) parts.push(`${t('attrStamina')}+${effects.stamina_bonus}`);
+		if (effects.luck_combat) parts.push(`${t('attrCombatLuck')}+${effects.luck_combat}`);
+		if (effects.luck_gold) parts.push(`${t('attrGoldLuck')}+${effects.luck_gold}`);
+		if (effects.crit_rate) parts.push(`${t('attrCrit')}+${effects.crit_rate}%`);
+		if (effects.combo_rate) parts.push(`${t('attrCombo')}+${effects.combo_rate}%`);
+		if (effects.skill_power) parts.push(`${t('attrSkill')}+${effects.skill_power}%`);
+		if (effects.dodge_rate) parts.push(`${t('attrDodge')}+${effects.dodge_rate}%`);
+		return parts.join(' ');
+	},
+
+	/**
+	 * Apply delta of stateful set-bonus attributes (max_hp, max_stamina, luck_gold, luck_combat)
+	 * @private
+	 */
+	_syncSetStatefulBonuses(prevSet, nextSet) {
+		const prevEff = (prevSet && prevSet.effects) || {};
+		const nextEff = (nextSet && nextSet.effects) || {};
+
+		const dHp = (nextEff.max_hp_bonus || 0) - (prevEff.max_hp_bonus || 0);
+		if (dHp !== 0) {
+			this.player.max_hp = Math.max(1, (this.player.max_hp || 100) + dHp);
+			this.player.hp = dHp > 0
+				? Math.min(this.player.max_hp, (this.player.hp || 0) + dHp)
+				: Math.min(this.player.max_hp, this.player.hp || 0);
+		}
+
+		const dSta = (nextEff.stamina_bonus || 0) - (prevEff.stamina_bonus || 0);
+		if (dSta !== 0) {
+			this.player.max_stamina = Math.max(1, (this.player.max_stamina || 100) + dSta);
+			this.player.stamina = dSta > 0
+				? Math.min(this.player.max_stamina, (this.player.stamina || 0) + dSta)
+				: Math.min(this.player.max_stamina, this.player.stamina || 0);
+		}
+
+		const dGoldLuck = (nextEff.luck_gold || 0) - (prevEff.luck_gold || 0);
+		if (dGoldLuck !== 0) {
+			this.player.luck_gold = Math.max(0, (this.player.luck_gold || 0) + dGoldLuck);
+		}
+
+		const dCombatLuck = (nextEff.luck_combat || 0) - (prevEff.luck_combat || 0);
+		if (dCombatLuck !== 0) {
+			this.player.luck_combat = Math.max(0, (this.player.luck_combat || 0) + dCombatLuck);
+		}
+
+		const changed = (!prevSet && nextSet)
+			|| (prevSet && nextSet && (prevSet.affix !== nextSet.affix || prevSet.pieces !== nextSet.pieces));
+		if (changed && nextSet) {
+			const bonusTitle = typeof localizeTerm === 'function' ? localizeTerm(nextSet.name) : nextSet.name;
+			const statsText = this.formatSetEffects(nextSet.effects);
+			showMessage(`⚡ ${t('setBonus')} (${nextSet.pieces}/3)「${bonusTitle}」：${statsText}`);
+		}
 	},
 
 	/**
@@ -137,12 +239,16 @@ const EquipmentMixin = {
 		if (!it) return;
 
 		if (it.slot && this.player.equipment.hasOwnProperty(it.slot)) {
+			const prevSet = this.getActiveSetBonus();
 			// Check if slot already has equipment, unequip first
 			const oldEquipment = this.player.equipment[it.slot];
 			if (oldEquipment) {
 				// Remove old equipment bonuses
 				if (oldEquipment.luck_gold) {
 					this.player.luck_gold = Math.max(0, this.player.luck_gold - (oldEquipment.luck_gold || 0));
+				}
+				if (oldEquipment.luck_combat) {
+					this.player.luck_combat = Math.max(0, this.player.luck_combat - (oldEquipment.luck_combat || 0));
 				}
 				if (oldEquipment.max_hp_bonus) {
 					this.player.max_hp = Math.max(1, this.player.max_hp - oldEquipment.max_hp_bonus);
@@ -171,6 +277,9 @@ const EquipmentMixin = {
 				this.player.luck_gold += it.luck_gold;
 				showMessage(`${t('gainedGoldLuck')} +${it.luck_gold}`);
 			}
+			if (it.luck_combat) {
+				this.player.luck_combat += it.luck_combat;
+			}
 			if (it.max_hp_bonus) {
 				this.player.max_hp += it.max_hp_bonus;
 				this.player.hp = Math.min(this.player.max_hp, this.player.hp + it.max_hp_bonus);
@@ -189,6 +298,10 @@ const EquipmentMixin = {
 
 			// Remove new item from inventory
 			this.player.inventory.splice(index, 1);
+
+			// Sync any set bonus transitions (2pc / 3pc)
+			const nextSet = this.getActiveSetBonus();
+			this._syncSetStatefulBonuses(prevSet, nextSet);
 			this.updateStatus();
 		} else {
 			showMessage(t('cannotEquip'));
@@ -205,6 +318,7 @@ const EquipmentMixin = {
 			return;
 		}
 
+		const prevSet = this.getActiveSetBonus();
 		const it = this.player.equipment[slot];
 		this.player.inventory.push(it);
 		this.player.equipment[slot] = null;
@@ -214,6 +328,9 @@ const EquipmentMixin = {
 		if (it.luck_gold) {
 			this.player.luck_gold = Math.max(0, this.player.luck_gold - (it.luck_gold || 0));
 			showMessage(`${t('goldLuckRemaining')} -${it.luck_gold}（${t('remaining')} ${this.player.luck_gold}）。`);
+		}
+		if (it.luck_combat) {
+			this.player.luck_combat = Math.max(0, this.player.luck_combat - (it.luck_combat || 0));
 		}
 		if (it.max_hp_bonus) {
 			this.player.max_hp = Math.max(1, this.player.max_hp - it.max_hp_bonus);
@@ -231,6 +348,8 @@ const EquipmentMixin = {
 			showMessage(`${t('maxManaBonus')} -${it.mana_bonus}`);
 		}
 
+		const nextSet = this.getActiveSetBonus();
+		this._syncSetStatefulBonuses(prevSet, nextSet);
 		this.updateStatus();
 	}
 };

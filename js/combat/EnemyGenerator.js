@@ -13,8 +13,8 @@ function cloneItem(base, rarity, isPyramid = false) {
     const it = Object.assign({}, base);
     it.rarity = rarity;
 
-    // Scale attributes based on rarity
-    const scale = RARITY_SCALE[rarity] || 1;
+    // Scale attributes based on rarity (Pyramid gear gets an extra 1.25x base stat boost)
+    const scale = (RARITY_SCALE[rarity] || 1) * (isPyramid ? 1.25 : 1);
     if (it.atk) it.atk = Math.max(1, Math.round(it.atk * scale));
     if (it.def) it.def = Math.max(1, Math.round(it.def * scale));
     if (it.luck_gold) it.luck_gold = Math.max(1, Math.round(it.luck_gold * scale));
@@ -26,14 +26,17 @@ function cloneItem(base, rarity, isPyramid = false) {
     if (it.combo_rate) it.combo_rate = Math.max(1, Math.round(it.combo_rate * scale));
     if (it.skill_power) it.skill_power = Math.max(1, Math.round(it.skill_power * scale));
 
-    // Add quality bonuses based on rarity
+    // Add quality bonuses based on rarity (additive so base stats are never overwritten)
     const bonusCount = BONUS_COUNT_BY_RARITY[rarity] || 0;
     if (bonusCount > 0 && QUALITY_BONUS[it.slot] && QUALITY_BONUS[it.slot][rarity]) {
         const pool = QUALITY_BONUS[it.slot][rarity].slice();
         for (let n = 0; n < bonusCount && pool.length > 0; n++) {
             const idx = Math.floor(Math.random() * pool.length);
             const bonus = pool.splice(idx, 1)[0];
-            Object.assign(it, bonus);
+            for (const key in bonus) {
+                if (!Object.prototype.hasOwnProperty.call(bonus, key)) continue;
+                it[key] = (Number(it[key]) || 0) + (Number(bonus[key]) || 0);
+            }
         }
     }
 

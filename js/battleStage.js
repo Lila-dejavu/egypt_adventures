@@ -376,6 +376,7 @@
             playerHp: 100,
             playerMaxHp: 100,
             playerShield: 0,
+            playerPotions: 0,
             enemyType: 'monster',
             enemyName: '',
             enemyHp: 100,
@@ -479,6 +480,7 @@
             this.state.playerHp = Math.max(0, Math.round(p.hp || 0));
             this.state.playerMaxHp = Math.max(1, Math.round(p.max_hp || 100));
             this.state.playerShield = Math.max(0, Math.round(p.shield || 0));
+            this.state.playerPotions = Math.max(0, Math.round(p.potions || 0));
             this.state.enemyType = e.type || 'monster';
             this.state.enemyName = e.name || '';
             this.state.enemyHp = Math.max(0, Math.round(e.hp || 0));
@@ -1501,6 +1503,37 @@
             if (sPct > 0) {
                 ctx.fillStyle = '#6bd4ff';
                 ctx.fillRect(8, 7, Math.round(barW * sPct), 2);
+            }
+
+            // Player Revive Potion Counter Pill (bottom-left of player HP bar)
+            {
+                const pots = this.state.playerPotions || 0;
+                const low = pots <= 1;
+                const label = `x${pots}`;
+                const pBadgeW = pots >= 100 ? 44 : (pots >= 10 ? 38 : 32);
+                const pbx = 6;
+                const pby = 18;
+                ctx.fillStyle = low
+                    ? (Math.sin(this.time * 10) > 0 ? '#c0392b' : '#7f1d1d')
+                    : 'rgba(20, 13, 6, 0.76)';
+                ctx.fillRect(pbx, pby, pBadgeW, 11);
+
+                // Crisp tiny 5x7 pixel potion flask icon
+                const fx = pbx + 4;
+                const fy = pby + 2;
+                ctx.fillStyle = '#d4a359'; // cork
+                ctx.fillRect(fx + 1, fy, 3, 1);
+                ctx.fillStyle = '#d9f2ff'; // glass neck
+                ctx.fillRect(fx + 1, fy + 1, 3, 1);
+                ctx.fillStyle = low ? (pots === 0 ? '#7f8c8d' : '#ff6b6b') : '#4cd964'; // liquid
+                ctx.fillRect(fx, fy + 2, 5, 5);
+                ctx.fillStyle = '#ffffff'; // glass specular pixel
+                ctx.fillRect(fx + 1, fy + 3, 1, 2);
+
+                ctx.fillStyle = low ? '#ffe44d' : '#b7ffca';
+                ctx.font = 'bold 8px monospace';
+                ctx.textAlign = 'left';
+                ctx.fillText(label, pbx + 12, pby + 8);
             }
 
             // Center VS / Pyramid tag

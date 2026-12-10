@@ -16,12 +16,14 @@ const RARITY_SCALE = {
 };
 
 // Bonus count by rarity for quality bonuses
+// Note: rare/excellent pools have 1 stat per entry (pick 2);
+// epic pools have 2-stat bundles (pick 1); legendary pools have 4-stat bundles (pick 1)
 const BONUS_COUNT_BY_RARITY = {
     common: 0,
     rare: 2,
-    excellent: 1,
-    epic: 3,
-    legendary: 4
+    excellent: 2,
+    epic: 1,
+    legendary: 1
 };
 
 // 敵人圖片 Mapping
@@ -96,6 +98,17 @@ const QUALITY_BONUS = {
 			{ mana_bonus: 15 }, // 法師專屬：魔力
 			{ stamina_bonus: 15 } // 戰士/弓箭手：體力
 		],
+		excellent: [ // 精良：2個進階額外屬性
+			{ crit_rate: 9 },
+			{ crit_rate: 11 },
+			{ combo_rate: 12 },
+			{ combo_rate: 15 },
+			{ skill_power: 16 },
+			{ skill_power: 20 },
+			{ atk: 4 },
+			{ mana_bonus: 22 },
+			{ stamina_bonus: 22 }
+		],
 		epic: [ // 史詩：2個額外屬性
 			{ crit_rate: 10, combo_rate: 15 },
 			{ crit_rate: 12, skill_power: 20 },
@@ -126,6 +139,13 @@ const QUALITY_BONUS = {
 			{ dodge_rate: 5 }, // +5% 閃避率
 			{ dodge_rate: 8 }
 		],
+		excellent: [ // 精良：2個進階額外屬性
+			{ max_hp_bonus: 24 },
+			{ max_hp_bonus: 30 },
+			{ stamina_bonus: 18 },
+			{ dodge_rate: 9 },
+			{ def: 3 }
+		],
 		epic: [ // 史詩：2個額外屬性
 			{ max_hp_bonus: 30, stamina_bonus: 20 },
 			{ max_hp_bonus: 25, dodge_rate: 10 },
@@ -149,6 +169,14 @@ const QUALITY_BONUS = {
 			{ max_hp_bonus: 15 },
 			{ atk: 2 },
 			{ def: 2 }
+		],
+		excellent: [ // 精良：2個進階額外屬性
+			{ luck_combat: 2 },
+			{ luck_gold: 2 },
+			{ max_hp_bonus: 24 },
+			{ atk: 3 },
+			{ def: 3 },
+			{ crit_rate: 6 }
 		],
 		epic: [ // 史詩：2個額外屬性
 			{ luck_combat: 2, luck_gold: 2 },
@@ -177,7 +205,7 @@ const PYRAMID_AFFIXES = [
 	{ id: 'thoth', name: '智慧神托特之', color: '#00CED1', bonus: { skill_power: 20, dodge_rate: 10 } }
 ];
 
-// 套裝效果（需要武器+護甲+護符三件相同字綴，且同品質）
+// 套裝效果（同字綴 2 件啟用 50% 加成，3 件啟用 100% 完整加成，不限品質）
 const SET_BONUSES = {
 	'ra': { name: '太陽神的榮耀', effects: { atk: 10, crit_rate: 15, skill_power: 25 } },
 	'anubis': { name: '死神的庇護', effects: { def: 10, max_hp_bonus: 80, dodge_rate: 15 } },

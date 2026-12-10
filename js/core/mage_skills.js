@@ -196,8 +196,10 @@
             return null;
         }
         game.player.mana = Math.max(0, game.player.mana - cost);
-        // 應用武器技能增幅
-        const weaponSkillPower = (game.player.equipment.weapon && game.player.equipment.weapon.skill_power) || 0;
+        // 應用裝備與套裝技能增幅
+        const weaponSkillPower = (typeof game.getTotalEquipAttr === 'function')
+            ? game.getTotalEquipAttr('skill_power')
+            : ((game.player.equipment.weapon && game.player.equipment.weapon.skill_power) || 0);
         if(weaponSkillPower > 0) {
             comboMultiplier = comboMultiplier * (1 + weaponSkillPower / 100);
         }

@@ -35,21 +35,32 @@ const BattleMixin = {
 	},
 
 	/**
-	 * Calculate crit chance based on luck and weapon
+	 * Get total attribute across all equipped gear + active set bonus
 	 * @private
 	 */
-	_calcCritChance() {
-		const weaponCritRate = this._getWeaponAttr('crit_rate');
-		return Math.min(0.75, 0.08 + 0.05 * this.player.luck_combat + weaponCritRate / 100);
+	_getTotalAttr(attr) {
+		if (typeof this.getTotalEquipAttr === 'function') {
+			return this.getTotalEquipAttr(attr);
+		}
+		return this._getWeaponAttr(attr) + this._getArmorAttr(attr);
 	},
 
 	/**
-	 * Calculate dodge chance based on luck and armor
+	 * Calculate crit chance based on luck, equipment, and set bonus
+	 * @private
+	 */
+	_calcCritChance() {
+		const totalCritRate = this._getTotalAttr('crit_rate');
+		return Math.min(0.85, 0.08 + 0.05 * this.player.luck_combat + totalCritRate / 100);
+	},
+
+	/**
+	 * Calculate dodge chance based on luck, equipment, and set bonus
 	 * @private
 	 */
 	_calcDodgeChance() {
-		const armorDodge = this._getArmorAttr('dodge_rate');
-		return Math.min(0.5, 0.03 + 0.02 * this.player.luck_combat + armorDodge / 100);
+		const totalDodge = this._getTotalAttr('dodge_rate');
+		return Math.min(0.65, 0.03 + 0.02 * this.player.luck_combat + totalDodge / 100);
 	},
 
 	/**
@@ -290,7 +301,9 @@ const BattleMixin = {
 			rageMultiplier = 1.0 + this.enemy.buffs.rage.attackBonus;
 		}
 		const extra = Math.max(0, this.consecutivePrimaryCount - 1) * 0.3; // 30% counter per combo
-		const dmg = Math.floor(raw * rageMultiplier * (1 + extra));
+		const rawDmg = Math.floor(raw * rageMultiplier * (1 + extra));
+		const totalDef = this._getTotalAttr('def');
+		const dmg = totalDef > 0 ? Math.max(Math.ceil(rawDmg * 0.2), rawDmg - totalDef) : rawDmg;
 
 		if (Math.random() < this._calcDodgeChance()) {
 			showMessage(t('dodgedAutoAttack', { luck: this.player.luck_combat }));
@@ -396,8 +409,19 @@ const BattleMixin = {
 			if (this.consecutivePrimarySymbol === primary) {
 				this.consecutivePrimaryCount += 1;
 			} else {
-				this.consecutivePrimarySymbol = primary;
-				this.consecutivePrimaryCount = 1;
+				const comboKeepRate = Math.min(80, this._getTotalAttr('combo_rate'));
+				if (this.consecutivePrimaryCount > 0 && comboKeepRate > 0 && (Math.random() * 100) < comboKeepRate) {
+					this.consecutivePrimarySymbol = primary;
+					this.consecutivePrimaryCount += 1;
+					const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+					const keepMsg = lang === 'en' ? `⚡ Combo Retained! (${comboKeepRate}%)`
+						: lang === 'fr' ? `⚡ Combo maintenu ! (${comboKeepRate}%)`
+						: `⚡ 裝備連擊維持觸發（${comboKeepRate}%），連擊不斷！`;
+					showMessage(keepMsg);
+				} else {
+					this.consecutivePrimarySymbol = primary;
+					this.consecutivePrimaryCount = 1;
+				}
 			}
 			if (this.player) {
 				this.player.stats = this.player.stats || { defeated: 0, elitesDefeated: 0, bossesDefeated: 0, maxCombo: 0, pyramidsCleared: 0, stepsTaken: 0, totalGoldEarned: 0 };
@@ -452,9 +476,9 @@ const BattleMixin = {
 	_processSymbolEffect(primary, matchCount, tripleBonus, comboMultiplier, effectiveCombo) {
 		switch (primary) {
 			case '⚔️': {
-				// 武器符號：普通攻擊（會依裝備提升傷害）
+				// 武器符號：普通攻擊（會依全身裝備與套裝提升傷害）
 				let baseDmg = this._calcScaledValue(15, matchCount, tripleBonus, comboMultiplier);
-				baseDmg += this._getWeaponAttr('atk');
+				baseDmg += this._getTotalAttr('atk');
 				const isCrit = Math.random() < this._calcCritChance();
 				const finalDmg = isCrit ? Math.floor(baseDmg * 2.0) : baseDmg;
 				// Apply possible temporary attack buff from temp_buffs
@@ -617,10 +641,10 @@ const BattleMixin = {
 				// 如果技能未觸發（資源不足或無職業），使用基礎技能傷害
 				if (!skillTriggered) {
 					let baseDmg = this._calcScaledValue(20, matchCount, tripleBonus, comboMultiplier);
-					// 技能也會受裝備加成影響
-					baseDmg += this._getWeaponAttr('atk');
+					// 技能也會受裝備與套裝加成影響
+					baseDmg += this._getTotalAttr('atk');
 					// 技能受到 skill_power 加成
-					const skillPower = this._getWeaponAttr('skill_power') || 0;
+					const skillPower = this._getTotalAttr('skill_power') || 0;
 					baseDmg = Math.floor(baseDmg * (1 + skillPower / 100));
 					
 					const isCrit = Math.random() < this._calcCritChance();
@@ -640,7 +664,7 @@ const BattleMixin = {
 				try {
 					// 先執行基礎傷害
 					let baseDmg = this._calcScaledValue(25, matchCount, tripleBonus, comboMultiplier);
-					baseDmg += this._getWeaponAttr('atk');
+					baseDmg += this._getTotalAttr('atk');
 					const isCrit = Math.random() < this._calcCritChance();
 					const finalDmg = isCrit ? Math.floor(baseDmg * 2.0) : baseDmg;
 					this.enemy.hp -= finalDmg;
@@ -757,7 +781,9 @@ const BattleMixin = {
                 	rageMultiplier = 1.0 + this.enemy.buffs.rage.attackBonus;
                 }
                 const comboBonus = Math.max(0, this.consecutivePrimaryCount - 1) * 0.3; // 30% per combo
-                const adjustedDmg = Math.floor(baseAttack * rageMultiplier * (1 + comboBonus) * matchCount * tripleBonus);
+                const rawAdjustedDmg = Math.floor(baseAttack * rageMultiplier * (1 + comboBonus) * matchCount * tripleBonus);
+                const totalDef = this._getTotalAttr('def');
+                const adjustedDmg = totalDef > 0 ? Math.max(Math.ceil(rawAdjustedDmg * 0.2), rawAdjustedDmg - totalDef) : rawAdjustedDmg;
 
                 // Log calculation details for debugging
                 console.log(`💀 Skull Symbol Damage: baseAttack=${baseAttack}, rageMultiplier=${rageMultiplier}, comboBonus=${comboBonus}, matchCount=${matchCount}, tripleBonus=${tripleBonus}, adjustedDmg=${adjustedDmg}`);
@@ -1110,17 +1136,17 @@ const BattleMixin = {
 		let dropped = null;
 
 		if (this.inPyramid) {
-			// Reduced pyramid rewards: 0-1 items, epic less likely
-			const dropCount = Math.random() < 0.5 ? 0 : 1; // 50% chance to drop 1 item
+			// Pyramid rewards: guaranteed drop on elite/mini_boss/boss, 75% on normal pyramid enemies
+			const isToughPyramid = enemyTypeMultiplier >= 2;
+			const dropCount = isToughPyramid ? 1 : (Math.random() < 0.75 ? 1 : 0);
 			if (dropCount > 0) {
-				showMessage(`🔺 金字塔寶藏！掉落 ${dropCount} 件裝備`);
+				showMessage(`🔺 金字塔寶藏！掉落 ${dropCount} 件套裝裝備`);
 			} else {
 				showMessage(`🔺 金字塔寶藏...但這次沒有額外掉落`);
 			}
 			for (let i = 0; i < dropCount; i++) {
-				// Allow pyramid drops to be any rarity (including common) with weighted probabilities
 				// Weights correspond to [common, rare, excellent, epic, legendary]
-				const pyramidWeights = [40, 30, 15, 10, 5];
+				const pyramidWeights = isToughPyramid ? [0, 15, 25, 35, 25] : [10, 30, 25, 25, 10];
 				let targetRarity = Utils.pickWeightedRarity(pyramidWeights);
 				const candidateItems = ITEMS.filter(it => it.slot);
 				if (candidateItems.length > 0) {
