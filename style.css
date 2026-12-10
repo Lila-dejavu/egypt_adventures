@@ -2764,8 +2764,37 @@ body {
     }
 
     #move-controls {
+        flex-direction: column;
+        align-items: stretch;
         justify-content: center;
-        padding: 6px;
+        gap: 8px;
+        width: 100%;
+        max-width: 100%;
+        padding: 8px;
+        box-sizing: border-box;
+    }
+
+    #move-buttons {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    #move-buttons button {
+        width: 100%;
+        min-width: 0;
+        padding: 9px 6px;
+        margin-right: 0;
+        box-sizing: border-box;
+        white-space: nowrap;
+    }
+
+    #map-info {
+        width: 100%;
+        box-sizing: border-box;
+        text-align: center;
     }
 
     #battle-area {
