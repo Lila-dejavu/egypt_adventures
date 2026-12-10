@@ -197,6 +197,8 @@ const BattleMixin = {
 
 		this.enemy.hp = this.enemy.max_hp;
 		this.enemy.turnsToAttack = 3;
+		this.enemy.debuffs = {};
+		this.enemy.buffs = {};
 		this.consecutivePrimarySymbol = null;
 		this.consecutivePrimaryCount = 0;
 		this.updateStatus();
@@ -359,8 +361,10 @@ const BattleMixin = {
 
 		// Apply any active debuffs on player at the start of their turn (e.g., 屍毒)
 		try { this._processDebuffs(); } catch(e) { console.error('Debuff processing failed', e); }
+		if (!this.inBattle) return;
 		// Apply any active debuffs on enemy (e.g., burn from bloodline)
 		try { this._processEnemyDebuffs(); } catch(e) { console.error('Enemy debuff processing failed', e); }
+		if (!this.inBattle) return;
 
 		// Use leftmost slot (results[0]) as primary symbol, only count consecutive same symbols from left
 		const primary = results[0];
@@ -412,8 +416,9 @@ const BattleMixin = {
 				}, 300);
 			}
 
-			// If enemy is defeated, end battle (immediate processing)
-			if (this.enemy.hp <= 0) {
+			// If enemy is defeated (or HP somehow became NaN), end battle cleanly
+			if (!Number.isFinite(this.enemy.hp) || this.enemy.hp <= 0) {
+				this.enemy.hp = 0;
 				this._handleVictory();
 			}
 		}
@@ -931,8 +936,11 @@ const BattleMixin = {
 				this._checkPlayerDeath();
 			} else if (info.turns > 0) {
 				// legacy single-object format
-				this.player.hp = Math.max(0, this.player.hp - info.dmg);
-				showMessage(t('corpse_poison_tick_single', { dmg: info.dmg, turns: info.turns }));
+				const dotDmg = Number(info.dmg) || 0;
+				if (dotDmg > 0) {
+					this.player.hp = Math.max(0, (Number(this.player.hp) || 0) - dotDmg);
+					showMessage(t('corpse_poison_tick_single', { dmg: dotDmg, turns: info.turns }));
+				}
 				info.turns -= 1;
 				if (info.turns <= 0) {
 					delete d.corpse_poison;
@@ -975,12 +983,12 @@ const BattleMixin = {
 				let minTurns = Infinity;
 				for (const st of info.stacks) {
 					if (st.turns > 0) {
-						total += st.dmg || 0;
+						total += Number(st.dmg) || 0;
 						minTurns = Math.min(minTurns, st.turns || 0);
 					}
 				}
 				if (total > 0) {
-					this.enemy.hp = Math.max(0, this.enemy.hp - total);
+					this.enemy.hp = Math.max(0, (Number(this.enemy.hp) || 0) - total);
 					showMessage(`🔥 敵人 ${key}：受到 ${total} 點傷害（${info.stacks.length} 層，最短 ${minTurns} 回合）`);
 				}
 				// decrement and cleanup
@@ -993,9 +1001,12 @@ const BattleMixin = {
 					showMessage(`🟢 敵人 ${key} 效果消失`);
 				}
 			} else if (info.turns > 0) {
-				// legacy single-object format
-				this.enemy.hp = Math.max(0, this.enemy.hp - info.dmg);
-				showMessage(`🔥 敵人 ${key}：受到 ${info.dmg} 點傷害（剩餘 ${info.turns} 回合）`);
+				// legacy single-object format (supports non-damage debuffs like armor_break, slow_archer, blind, frozen)
+				const dotDmg = Number(info.dmg) || 0;
+				if (dotDmg > 0) {
+					this.enemy.hp = Math.max(0, (Number(this.enemy.hp) || 0) - dotDmg);
+					showMessage(`🔥 敵人 ${key}：受到 ${dotDmg} 點傷害（剩餘 ${info.turns} 回合）`);
+				}
 				info.turns -= 1;
 				if (info.turns <= 0) {
 					delete d[key];
@@ -1003,8 +1014,9 @@ const BattleMixin = {
 				}
 			}
 		}
-		// If enemy died from DoT, handle victory
-		if (this.enemy.hp <= 0) {
+		// If enemy died from DoT (or HP somehow invalid), handle victory
+		if (!Number.isFinite(this.enemy.hp) || this.enemy.hp <= 0) {
+			this.enemy.hp = 0;
 			this._handleVictory();
 		}
 	},

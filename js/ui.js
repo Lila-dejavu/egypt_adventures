@@ -190,7 +190,22 @@ const UIMixin = {
 				}
 				try {
 					if (this.enemy.debuffs) {
-						const STATUS_LABELS = { burn: t('status_burn'), burn_mage: t('status_burn_mage'), burn_strong: t('status_burn_strong'), bleed: t('status_bleed'), poison: t('status_poison'), frozen: t('status_frozen'), shock_mage: t('status_shock_mage'), curse_mage: t('status_curse_mage') };
+						const STATUS_LABELS = {
+							burn: t('status_burn'),
+							burn_mage: t('status_burn_mage'),
+							burn_strong: t('status_burn_strong'),
+							bleed: t('status_bleed'),
+							bleed_warrior: t('status_bleed'),
+							poison: t('status_poison'),
+							poison_archer: t('status_poison'),
+							frozen: t('status_frozen'),
+							shock_mage: t('status_shock_mage'),
+							curse_mage: t('status_curse_mage'),
+							armor_break: (typeof currentLanguage !== 'undefined' && currentLanguage === 'zh-TW') ? '破甲' : 'Armor Break',
+							slow_archer: (typeof currentLanguage !== 'undefined' && currentLanguage === 'zh-TW') ? '減速' : 'Slow',
+							blind: (typeof currentLanguage !== 'undefined' && currentLanguage === 'zh-TW') ? '致盲' : 'Blind',
+							quicksand_slow: (typeof currentLanguage !== 'undefined' && currentLanguage === 'zh-TW') ? '流沙減速' : 'Quicksand'
+						};
 						for (const key in this.enemy.debuffs) {
 							if (!Object.prototype.hasOwnProperty.call(this.enemy.debuffs, key)) continue;
 							const d = this.enemy.debuffs[key];

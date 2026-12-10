@@ -77,6 +77,15 @@ const PersistenceMixin = {
 		this.player = data.player;
 		this.enemy = data.enemy;
 		this.inBattle = data.inBattle;
+		// Guard against corrupted NaN/null HP in older saved states
+		if (this.player) {
+			if (!Number.isFinite(this.player.max_hp) || this.player.max_hp <= 0) this.player.max_hp = 100;
+			if (!Number.isFinite(this.player.hp)) this.player.hp = this.player.max_hp;
+		}
+		if (this.enemy) {
+			if (!Number.isFinite(this.enemy.max_hp) || this.enemy.max_hp <= 0) this.enemy.max_hp = 100;
+			if (!Number.isFinite(this.enemy.hp)) this.enemy.hp = this.inBattle ? this.enemy.max_hp : 0;
+		}
 		this.consecutivePrimarySymbol = data.consecutivePrimarySymbol;
 		this.consecutivePrimaryCount = data.consecutivePrimaryCount;
 		this.map_steps = data.map_steps;
