@@ -912,6 +912,49 @@ const BattleMixin = {
 	},
 
 	/**
+	 * Return human-readable localized name for internal buff/debuff keys
+	 * so raw snake_case identifiers never appear in game messages.
+	 * @private
+	 */
+	_statusName(key) {
+		const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+		const map = {
+			attack:           { 'zh-TW': '攻擊提升', 'en': 'Attack Up', 'fr': 'Attaque +' },
+			penetration:      { 'zh-TW': '穿透提升', 'en': 'Armor Pierce', 'fr': 'Perce-armure' },
+			evasion:          { 'zh-TW': '閃避提升', 'en': 'Evasion Up', 'fr': 'Esquive +' },
+			counter:          { 'zh-TW': '反擊姿態', 'en': 'Counter Stance', 'fr': 'Contre-attaque' },
+			shield:           { 'zh-TW': '護盾增益', 'en': 'Shield Buff', 'fr': 'Bouclier' },
+			regen:            { 'zh-TW': '持續回復', 'en': 'Regeneration', 'fr': 'Régénération' },
+			stamina:          { 'zh-TW': '體力回復', 'en': 'Stamina Boost', 'fr': 'Endurance +' },
+			mana:             { 'zh-TW': '魔力回復', 'en': 'Mana Boost', 'fr': 'Mana +' },
+			burn:             { 'zh-TW': '灼燒', 'en': 'Burn', 'fr': 'Brûlure' },
+			burn_mage:        { 'zh-TW': '烈焰灼燒', 'en': 'Flame Burn', 'fr': 'Brûlure de feu' },
+			burn_mage_strong: { 'zh-TW': '強化灼燒', 'en': 'Intense Burn', 'fr': 'Brûlure intense' },
+			burn_strong:      { 'zh-TW': '烈火灼燒', 'en': 'Strong Burn', 'fr': 'Brûlure forte' },
+			scorch_mage:      { 'zh-TW': '焦炎灼燒', 'en': 'Scorch', 'fr': 'Calcination' },
+			solar_burn:       { 'zh-TW': '太陽灼燒', 'en': 'Solar Burn', 'fr': 'Brûlure solaire' },
+			desert_wrath_burn:{ 'zh-TW': '沙暴炎灼', 'en': 'Desert Wrath', 'fr': 'Colère du désert' },
+			bleed:            { 'zh-TW': '流血', 'en': 'Bleed', 'fr': 'Saignement' },
+			bleed_warrior:    { 'zh-TW': '裂傷流血', 'en': 'Laceration', 'fr': 'Saignement' },
+			poison:           { 'zh-TW': '中毒', 'en': 'Poison', 'fr': 'Poison' },
+			poison_archer:    { 'zh-TW': '毒箭劇毒', 'en': 'Venom', 'fr': 'Poison' },
+			corpse_poison:    { 'zh-TW': '屍毒', 'en': 'Corpse Poison', 'fr': 'Poison macabre' },
+			frozen:           { 'zh-TW': '冰凍', 'en': 'Frozen', 'fr': 'Gel' },
+			shock_mage:       { 'zh-TW': '雷電震盪', 'en': 'Shock', 'fr': 'Choc électrique' },
+			curse_mage:       { 'zh-TW': '虛弱詛咒', 'en': 'Curse', 'fr': 'Malédiction' },
+			armor_break:      { 'zh-TW': '破甲', 'en': 'Armor Break', 'fr': 'Armure brisée' },
+			armor_down:       { 'zh-TW': '防禦下降', 'en': 'Defense Down', 'fr': 'Défense -' },
+			slow_archer:      { 'zh-TW': '冰凍減速', 'en': 'Frost Slow', 'fr': 'Ralentissement' },
+			blind:            { 'zh-TW': '致盲', 'en': 'Blind', 'fr': 'Cécité' },
+			quicksand_slow:   { 'zh-TW': '流沙減速', 'en': 'Quicksand Slow', 'fr': 'Sables mouvants' },
+			rage:             { 'zh-TW': '狂怒', 'en': 'Rage', 'fr': 'Rage' }
+		};
+		const entry = map[key];
+		if (entry) return entry[lang] || entry['en'];
+		return lang === 'zh-TW' ? '特殊狀態' : (lang === 'fr' ? 'Effet spécial' : 'Special Effect');
+	},
+
+	/**
 	 * Process active debuffs on player (called at start of player's turn)
 	 * Applies damage-over-time effects and decrements counters
 	 * @private
@@ -972,7 +1015,7 @@ const BattleMixin = {
 						info.turns -= 1;
 						if(info.turns <= 0){
 							delete this.player.temp_buffs[key];
-							this.showMessage(`🔻 暫時增益 ${key} 已消失`);
+							this.showMessage(`🔻 暫時增益「${this._statusName(key)}」已消失`);
 						}
 					}
 				}
@@ -1002,7 +1045,7 @@ const BattleMixin = {
 				}
 				if (total > 0) {
 					this.enemy.hp = Math.max(0, (Number(this.enemy.hp) || 0) - total);
-					showMessage(`🔥 敵人 ${key}：受到 ${total} 點傷害（${info.stacks.length} 層，最短 ${minTurns} 回合）`);
+					showMessage(`🔥 敵人「${this._statusName(key)}」：受到 ${total} 點傷害（${info.stacks.length} 層，最短 ${minTurns} 回合）`);
 				}
 				// decrement and cleanup
 				for (let i = info.stacks.length - 1; i >= 0; i--) {
@@ -1011,19 +1054,19 @@ const BattleMixin = {
 				}
 				if (!info.stacks.length) {
 					delete d[key];
-					showMessage(`🟢 敵人 ${key} 效果消失`);
+					showMessage(`🟢 敵人「${this._statusName(key)}」效果消失`);
 				}
 			} else if (info.turns > 0) {
 				// legacy single-object format (supports non-damage debuffs like armor_break, slow_archer, blind, frozen)
 				const dotDmg = Number(info.dmg) || 0;
 				if (dotDmg > 0) {
 					this.enemy.hp = Math.max(0, (Number(this.enemy.hp) || 0) - dotDmg);
-					showMessage(`🔥 敵人 ${key}：受到 ${dotDmg} 點傷害（剩餘 ${info.turns} 回合）`);
+					showMessage(`🔥 敵人「${this._statusName(key)}」：受到 ${dotDmg} 點傷害（剩餘 ${info.turns} 回合）`);
 				}
 				info.turns -= 1;
 				if (info.turns <= 0) {
 					delete d[key];
-					showMessage(`🟢 敵人 ${key} 效果消失`);
+					showMessage(`🟢 敵人「${this._statusName(key)}」效果消失`);
 				}
 			}
 		}
@@ -1052,7 +1095,7 @@ const BattleMixin = {
 					if (key === 'rage') {
 						showMessage('🔥 菁英怪物的狂怒狀態消失了！');
 					} else {
-						showMessage(`🟢 敵人 ${key} 效果消失`);
+						showMessage(`🟢 敵人「${this._statusName(key)}」效果消失`);
 					}
 				}
 			}

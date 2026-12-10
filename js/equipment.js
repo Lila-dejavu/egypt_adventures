@@ -163,7 +163,8 @@ const EquipmentMixin = {
 
 			// Equip new item
 			this.player.equipment[it.slot] = it;
-			showMessage(`${t('equipTo')} ${it.name} ${t('to')} ${it.slot}`);
+			const slotLabel = t(it.slot) !== it.slot ? t(it.slot) : it.slot;
+			showMessage(`${t('equipTo')} ${it.name} ${t('to')} ${slotLabel}`);
 
 			// Apply new equipment bonuses
 			if (it.luck_gold) {

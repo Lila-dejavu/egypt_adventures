@@ -310,12 +310,46 @@ const NavigationMixin = {
 	 * @param {string[]} branches - Array of branch event types
 	 */
 	handleBranchEvents(branches) {
+		const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+		const branchFallbackLabels = {
+			trade_quest:       { 'zh-TW': '商隊委託線索', 'en': 'Caravan Trade Lead', 'fr': 'Piste marchande' },
+			caravan_info:      { 'zh-TW': '商旅沙漠情報', 'en': 'Desert Caravan Rumor', 'fr': 'Rumeur de caravane' },
+			stolen_goods:      { 'zh-TW': '遺落黑市貨物', 'en': 'Lost Smuggler Goods', 'fr': 'Marchandises égarées' },
+			black_contract:    { 'zh-TW': '神秘暗巷契約', 'en': 'Shadowy Contract', 'fr': 'Contrat mystérieux' },
+			smuggler_route:    { 'zh-TW': '走私者密道', 'en': 'Smuggler Shortcut', 'fr': 'Raccourci secret' },
+			forbidden_item:    { 'zh-TW': '禁忌古物氣息', 'en': 'Forbidden Relic Aura', 'fr': 'Aura de relique' },
+			lost_items:        { 'zh-TW': '沙暴吹散的行囊', 'en': 'Storm-Scattered Pack', 'fr': 'Sac dispersé' },
+			shelter_find:      { 'zh-TW': '避風岩洞庇護', 'en': 'Sheltered Rock Alcove', 'fr': 'Abri rocheux' },
+			storm_vision:      { 'zh-TW': '沙暴中的海市幻象', 'en': 'Vision in the Storm', 'fr': 'Vision dans la tempête' },
+			sand_curse:        { 'zh-TW': '流沙低語', 'en': 'Whispers of the Sand', 'fr': 'Murmures du sable' },
+			pharaoh_curse:     { 'zh-TW': '法老碑文警戒', 'en': 'Pharaoh\'s Warning', 'fr': 'Avertissement du pharaon' },
+			treasure_vault:    { 'zh-TW': '隱秘石室痕跡', 'en': 'Hidden Vault Marks', 'fr': 'Traces d\'un caveau' },
+			god_trial:         { 'zh-TW': '神殿試煉之風', 'en': 'Breeze of Divine Trial', 'fr': 'Souffle d\'épreuve' },
+			divine_gift:       { 'zh-TW': '神明微光庇佑', 'en': 'Faint Divine Blessing', 'fr': 'Lueur divine' },
+			ancient_wisdom:    { 'zh-TW': '古老象形啟示', 'en': 'Ancient Hieroglyph Insight', 'fr': 'Sagesse ancienne' },
+			curse_removal:     { 'zh-TW': '淨化聖水微風', 'en': 'Purifying Breeze', 'fr': 'Brise purifiante' },
+			trap_avoid:        { 'zh-TW': '識破流沙機關', 'en': 'Spotted Hidden Trap', 'fr': 'Piège évité' },
+			treasure_map:      { 'zh-TW': '殘破藏寶圖碎片', 'en': 'Torn Treasure Map Scrap', 'fr': 'Fragment de carte' },
+			dying_wish:        { 'zh-TW': '旅人遺留的筆記', 'en': 'Traveler\'s Final Note', 'fr': 'Carnet d\'un voyageur' },
+			inherited_skill:   { 'zh-TW': '沙地求生心得', 'en': 'Desert Survival Insight', 'fr': 'Savoir-faire du désert' },
+			trade_opportunity: { 'zh-TW': '順路易物良機', 'en': 'Passing Trade Opportunity', 'fr': 'Occasion d\'échange' },
+			rest_bonus:        { 'zh-TW': '營火旁的片刻安寧', 'en': 'Campfire Restfulness', 'fr': 'Repos au coin du feu' },
+			caravan_quest:     { 'zh-TW': '商隊護送傳聞', 'en': 'Caravan Escort Rumor', 'fr': 'Rumeur d\'escorte' },
+			guide_hire:        { 'zh-TW': '老練嚮導指路', 'en': 'Veteran Guide\'s Advice', 'fr': 'Conseil d\'un guide' },
+			mirage:            { 'zh-TW': '遠方海市蜃樓', 'en': 'Distant Mirage', 'fr': 'Mirage lointain' },
+			buried_cache:      { 'zh-TW': '半埋的補給木箱', 'en': 'Half-Buried Supply Crate', 'fr': 'Caisse ensablée' },
+			desert_spirit:     { 'zh-TW': '沙漠精靈的微笑', 'en': 'Desert Spirit\'s Glimpse', 'fr': 'Esprit du désert' },
+			empty:             { 'zh-TW': '平靜的沙漠微風', 'en': 'Calm Desert Breeze', 'fr': 'Brise calme du désert' },
+			random_event:      { 'zh-TW': '沙漠奇遇氣息', 'en': 'Desert Oddity', 'fr': 'Curiosité du désert' }
+		};
 		branches.forEach(branch => {
 			// Use BranchHandlers dispatch table
 			if (typeof BranchHandlers !== 'undefined' && BranchHandlers[branch]) {
 				BranchHandlers[branch].call(this);
 			} else {
-				showMessage(`${t('branchSpecialEvent')}: ${branch}`);
+				const entry = branchFallbackLabels[branch];
+				const label = entry ? (entry[lang] || entry['en']) : (lang === 'zh-TW' ? '沙漠奇遇' : (lang === 'fr' ? 'Rencontre du désert' : 'Desert Encounter'));
+				showMessage(`${t('branchSpecialEvent')}：${label}`);
 			}
 		});
 	},
