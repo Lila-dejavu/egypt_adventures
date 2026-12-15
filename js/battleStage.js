@@ -749,6 +749,7 @@
             });
 
             this.wrap.classList.add('is-active');
+            document.body.classList.add('is-in-battle');
             this.wrap.setAttribute('aria-hidden', 'false');
             this._startLoop();
         },
@@ -763,6 +764,7 @@
             this.currentAction = null;
             if (this.wrap) {
                 this.wrap.classList.remove('is-active');
+                document.body.classList.remove('is-in-battle');
                 this.wrap.setAttribute('aria-hidden', 'true');
             }
             this._stopLoop();

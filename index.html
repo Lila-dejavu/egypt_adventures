@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <title>Egypt Adventures</title>
-    <link rel="stylesheet" href="style.css?v=20261215-13">
+    <link rel="stylesheet" href="style.css?v=20261215-15">
 </head>
 <body>
     <div id="game-container">
@@ -41,35 +41,48 @@
                 </ul>
             </aside>
         </div>
-           <div id="main-area">
-            <!-- 歡迎欄位（固定顯示） -->
-            <div id="welcome-panel" data-i18n="welcomeMessage">迷途的旅人，請選擇前進的方向來決定你在沙漠中的命運吧！</div>
-            <!-- 事件與戰鬥說明 -->
-            <div id="game-output"></div>
-                <div id="move-controls">
-                    <div id="move-buttons">
-                        <button id="move-front" data-i18n="front" type="button">前</button>
-                        <button id="move-left" data-i18n="left" type="button">左</button>
-                        <button id="move-right" data-i18n="right" type="button">右</button>
+        <div id="main-area">
+            <div id="explore-top-grid">
+                <div id="explore-map-col">
+                    <div id="board-map-wrap" class="board-map-wrap">
+                        <div class="board-map-frame">
+                            <div id="board-grid" class="board-grid"></div>
+                            <div class="board-cursor-layer" aria-hidden="true">
+                                <div id="board-cursor" class="board-cursor"></div>
+                            </div>
+                        </div>
+                        <div id="map-info" class="board-progress-footer">
+                            <div class="board-progress-meta">
+                                <span id="map-zone-label"><span data-i18n-prefix="remainingSteps">已開格</span>: <strong id="map-steps">1/40</strong></span>
+                                <span id="map-diff-badge" class="map-diff-badge">Lv.1</span>
+                            </div>
+                            <div class="board-progress-track">
+                                <div id="board-progress-fill" class="board-progress-fill" style="width:2.5%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="move-controls">
+                        <div id="move-buttons">
+                            <button id="move-front" data-i18n="front" type="button">前</button>
+                            <button id="move-left" data-i18n="left" type="button">左</button>
+                            <button id="move-right" data-i18n="right" type="button">右</button>
+                        </div>
                     </div>
                 </div>
-                <div id="board-map-wrap" class="board-map-wrap">
-                    <div class="board-map-frame">
-                        <div id="board-grid" class="board-grid"></div>
-                        <div class="board-cursor-layer" aria-hidden="true">
-                            <div id="board-cursor" class="board-cursor"></div>
+                <div id="explore-log-col">
+                    <!-- 歡迎欄位（固定顯示） -->
+                    <div id="welcome-panel" data-i18n="welcomeMessage">迷途的旅人，請選擇前進的方向來決定你在沙漠中的命運吧！</div>
+                    <!-- 劇情/日誌摘要與摺疊列 -->
+                    <div id="log-panel-wrap" class="log-panel-wrap is-collapsed">
+                        <div id="log-summary-bar" class="log-summary-bar">
+                            <span id="log-latest-text" class="log-latest-text" data-i18n="welcomeMessage">迷途的旅人，請選擇前進的方向來決定你在沙漠中的命運吧！</span>
+                            <button id="log-toggle-btn" class="log-toggle-btn" type="button" aria-expanded="false">日誌 ▾</button>
                         </div>
-                    </div>
-                    <div id="map-info" class="board-progress-footer">
-                        <div class="board-progress-meta">
-                            <span id="map-zone-label"><span data-i18n-prefix="remainingSteps">已開格</span>: <strong id="map-steps">1/40</strong></span>
-                            <span id="map-diff-badge" class="map-diff-badge">Lv.1</span>
-                        </div>
-                        <div class="board-progress-track">
-                            <div id="board-progress-fill" class="board-progress-fill" style="width:2.5%"></div>
-                        </div>
+                        <!-- 事件與戰鬥說明 -->
+                        <div id="game-output" tabindex="-1"></div>
                     </div>
                 </div>
+            </div>
                  <!-- 戰鬥區域：左側角色狀態 + 中間對戰舞台與輪盤 + 右側裝備與血脈 -->
                  <div id="battle-area">
                      <div id="player-status" class="status-box-side"></div>
@@ -115,7 +128,7 @@
     <script src="i18n.js"></script>
     <!-- Core modules -->
     <script src="js/ui/DOMRefs.js"></script>
-    <script src="js/core/App.js?v=20261210-10"></script>
+    <script src="js/core/App.js?v=20261215-14"></script>
     <script src="js/core/GameState.js?v=20261210-04"></script>
     <script src="js/core/Config.js"></script>
     <script src="js/data.js?v=20261210-07"></script>
@@ -143,7 +156,7 @@
     <script src="js/core/warrior_skills.js?v=20261210-07"></script>
     <script src="js/core/archer_skills.js?v=20261210-07"></script>
     <script src="js/core/desert_mage_skills.js?v=20261210-07"></script>
-    <script src="js/battleStage.js?v=20261215-13"></script>
+    <script src="js/battleStage.js?v=20261215-14"></script>
     <script src="js/battle.js?v=20261215-13"></script>
     <script src="js/shops.js"></script>
     <script src="js/slotMachine.js"></script>

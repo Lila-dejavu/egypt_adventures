@@ -4185,3 +4185,603 @@ body {
         border-width: 2.5px;
     }
 }
+
+/* ===================================================================
+   PHASE 1: NO-SCROLL UNIFIED VIEWPORT LAYOUT (MOBILE PORTRAIT + DESKTOP)
+   =================================================================== */
+
+/* Desktop & Shared Compact Shell */
+#game-container {
+    margin: 6px auto 10px auto;
+    padding: 10px 14px;
+}
+
+#header-area {
+    gap: 6px 12px;
+    margin-bottom: 6px;
+}
+
+#header-area h1 {
+    font-size: 1.45em;
+}
+
+#sidebar {
+    padding: 4px 10px;
+    font-size: 12px;
+    gap: 4px 14px;
+}
+
+#explore-top-grid {
+    display: grid;
+    grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
+    gap: 10px;
+    align-items: stretch;
+    margin-bottom: 8px;
+}
+
+#explore-map-col,
+#explore-log-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+#explore-map-col .board-map-wrap {
+    max-width: 100%;
+    width: 100%;
+    margin: 0 0 6px 0;
+    padding: 4px;
+}
+
+#explore-map-col .board-map-frame {
+    aspect-ratio: auto;
+    height: 168px;
+}
+
+body.is-in-battle #explore-map-col .board-map-frame {
+    height: 128px;
+}
+
+#explore-map-col .board-progress-footer {
+    margin-top: 4px;
+    padding: 3px 6px 4px;
+    font-size: 0.74em;
+}
+
+#explore-map-col #move-controls {
+    margin: 0;
+    padding: 4px 8px;
+    justify-content: center;
+}
+
+#explore-map-col #move-buttons {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+#explore-map-col #move-buttons button {
+    min-width: 0;
+    padding: 5px 8px;
+    font-size: 0.88em;
+}
+
+#explore-log-col #welcome-panel {
+    padding: 5px 10px;
+    margin-bottom: 5px;
+    font-size: 0.88em;
+    line-height: 1.3;
+    letter-spacing: 0.4px;
+}
+
+.log-panel-wrap {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.log-summary-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 9px;
+    background: linear-gradient(180deg, #fff6df, #ecd6a2);
+    border: 1.5px solid #b8860b;
+    border-radius: 6px;
+    color: #4a310b;
+    font-size: 0.82em;
+    line-height: 1.3;
+    box-sizing: border-box;
+}
+
+.log-latest-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+}
+
+.log-toggle-btn {
+    flex: 0 0 auto;
+    padding: 2px 8px;
+    font-size: 0.88em;
+    font-weight: 700;
+    border-radius: 999px;
+    border: 1px solid #9c6e12;
+    background: linear-gradient(180deg, #fffaf0, #e6c67c);
+    color: #4a310b;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.log-panel-wrap.is-collapsed #game-output {
+    display: none;
+}
+
+.log-panel-wrap:not(.is-collapsed) #game-output {
+    display: block;
+    flex: 1 1 auto;
+    height: 152px;
+    max-height: 170px;
+    margin: 4px 0 0 0;
+    padding: 8px 10px;
+    font-size: 0.86em;
+    line-height: 1.42;
+    border-width: 2px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
+    height: 112px;
+    max-height: 128px;
+}
+
+/* Compact 3-Column Desktop Battle Dashboard */
+#battle-area {
+    padding: 8px 10px;
+    gap: 10px;
+    margin-bottom: 0;
+}
+
+.status-box-side {
+    padding: 8px 10px;
+    font-size: 0.9em;
+}
+
+#slot-center {
+    gap: 6px;
+}
+
+.battle-stage-wrap {
+    max-width: 330px;
+    padding: 3px;
+}
+
+#battle-stage-canvas {
+    max-height: 116px;
+    object-fit: contain;
+}
+
+#slot-machine {
+    padding: 6px 14px;
+}
+
+.reel {
+    height: 100px;
+}
+
+#slot-controls {
+    grid-template-columns: repeat(3, minmax(92px, 118px));
+    gap: 5px;
+}
+
+#slot-controls button {
+    padding: 6px 6px;
+    font-size: 0.84em;
+}
+
+#save-btn,
+#load-btn {
+    padding: 6px 6px;
+    font-size: 0.8em;
+}
+
+/* Tablet (601px - 880px) */
+@media (max-width: 880px) and (min-width: 601px) {
+    #explore-top-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    #explore-map-col .board-map-frame {
+        height: 175px;
+    }
+}
+
+/* Mobile Portrait Priority (<= 600px): Everything Visible in 1 Viewport, Safe Bottom Padding */
+@media (max-width: 600px) {
+    body {
+        overflow-y: auto;
+    }
+
+    #game-container {
+        width: 100%;
+        margin: 0;
+        padding: 4px 6px calc(10px + env(safe-area-inset-bottom, 0px)) 6px;
+        border-width: 2px;
+        border-left-width: 2px;
+        border-right-width: 2px;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    #header-area {
+        gap: 3px 6px;
+        margin-bottom: 4px;
+        justify-content: space-between;
+    }
+
+    .header-title-group {
+        width: auto;
+        justify-content: flex-start;
+        gap: 5px;
+    }
+
+    #header-area h1 {
+        font-size: 0.98em;
+        letter-spacing: 0.5px;
+    }
+
+    #version-display {
+        font-size: 9.5px;
+        padding: 1px 5px;
+    }
+
+    .header-controls-group {
+        width: 100%;
+        justify-content: space-between;
+        gap: 4px;
+        flex-wrap: nowrap;
+        align-items: center;
+    }
+
+    #language-selector {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    #language-select {
+        padding: 2px 3px;
+        font-size: 10.5px;
+        border-width: 1.5px;
+        max-width: none;
+        width: auto;
+        white-space: nowrap;
+        min-height: 24px;
+        height: 24px;
+        line-height: 1.1;
+    }
+
+    #music-controls {
+        gap: 3px;
+        flex: 1 1 auto;
+        justify-content: center;
+        min-width: 0;
+    }
+
+    #music-toggle {
+        padding: 2px 5px;
+        font-size: 10.5px;
+        border-width: 1.5px;
+        min-height: 24px;
+        height: 24px;
+        line-height: 1.1;
+        flex-shrink: 0;
+    }
+
+    #volume-slider {
+        width: 36px;
+        min-width: 32px;
+        flex-shrink: 1;
+    }
+
+    #volume-display {
+        font-size: 10px;
+        min-width: 24px;
+        flex-shrink: 0;
+    }
+
+    #stats-summary-btn {
+        padding: 2px 5px;
+        font-size: 10.5px;
+        border-width: 1.5px;
+        min-height: 24px;
+        height: 24px;
+        line-height: 1.1;
+        flex-shrink: 0;
+    }
+
+    #sidebar {
+        padding: 2px 5px;
+        gap: 2px 7px;
+        font-size: 10.5px;
+        border-width: 1.5px;
+        justify-content: center;
+    }
+
+    #sidebar h2 {
+        display: none;
+    }
+
+    #sidebar ul {
+        gap: 2px 8px;
+    }
+
+    #explore-top-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-bottom: 4px;
+    }
+
+    #explore-map-col .board-map-wrap {
+        margin: 0 0 3px 0;
+        padding: 3px;
+        border-radius: 7px;
+    }
+
+    #explore-map-col .board-map-frame {
+        aspect-ratio: auto;
+        height: 138px;
+    }
+
+    body.is-in-battle #explore-map-col .board-map-frame {
+        height: 80px;
+    }
+
+    #explore-map-col .board-progress-footer {
+        margin-top: 3px;
+        padding: 2px 5px 3px;
+        font-size: 0.68em;
+    }
+
+    #explore-map-col .board-progress-meta {
+        margin-bottom: 2px;
+    }
+
+    #explore-map-col .board-progress-track {
+        height: 4px;
+    }
+
+    #explore-map-col #move-controls {
+        padding: 3px;
+        gap: 4px;
+        border-width: 1.5px;
+    }
+
+    #explore-map-col #move-buttons {
+        gap: 5px;
+    }
+
+    #explore-map-col #move-buttons button {
+        padding: 4px 4px;
+        min-height: 28px;
+        font-size: 12px;
+        line-height: 1.15;
+        border-radius: 5px;
+    }
+
+    #explore-log-col #welcome-panel {
+        order: -1;
+        padding: 2px 7px;
+        margin-bottom: 3px;
+        font-size: 10.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        border-width: 1.5px;
+    }
+
+    .log-summary-bar {
+        padding: 2px 6px;
+        font-size: 10.5px;
+        border-radius: 5px;
+    }
+
+    .log-toggle-btn {
+        padding: 1px 7px;
+        min-height: 22px;
+        height: 22px;
+        line-height: 1.1;
+        font-size: 10px;
+    }
+
+    .log-panel-wrap:not(.is-collapsed) #game-output {
+        height: 106px;
+        max-height: 112px;
+        padding: 6px 8px;
+        font-size: 11px;
+        line-height: 1.38;
+    }
+
+    #battle-area {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+        gap: 5px;
+        padding: 4px 5px;
+        margin-bottom: 0;
+        border-width: 1.5px;
+    }
+
+    #slot-center {
+        grid-column: 1 / -1;
+        order: -1;
+        gap: 4px;
+    }
+
+    .battle-stage-wrap {
+        max-width: 264px;
+        margin: 0 auto 1px auto;
+        padding: 2px;
+        border-radius: 6px;
+    }
+
+    #battle-stage-canvas {
+        max-height: 82px;
+        object-fit: contain;
+    }
+
+    .battle-stage-enemy-info {
+        margin-top: 2px;
+        padding: 2px 5px;
+        font-size: 9.5px;
+        gap: 1px;
+    }
+
+    #slot-machine {
+        padding: 4px 10px;
+        gap: 6px;
+        border-width: 2.5px;
+        border-radius: 8px;
+    }
+
+    .reel {
+        width: 66px;
+        height: 72px;
+        border-width: 2.5px;
+    }
+
+    .symbol {
+        height: 42px;
+        line-height: 42px;
+        font-size: 22px;
+    }
+
+    .reel::after {
+        height: 42px;
+        border-width: 2px;
+    }
+
+    #slot-controls {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        max-width: 100%;
+        width: 100%;
+        gap: 4px;
+    }
+
+    #slot-controls button {
+        padding: 4px 3px;
+        min-height: 28px;
+        font-size: 11px;
+        line-height: 1.15;
+        border-radius: 5px;
+    }
+
+    #save-btn,
+    #load-btn {
+        padding: 4px 3px;
+        min-height: 28px;
+        font-size: 10.5px;
+    }
+
+    #player-status,
+    #enemy-status {
+        width: auto !important;
+        min-width: 0;
+        padding: 5px 6px !important;
+        font-size: 10px !important;
+        border-radius: 5px;
+    }
+
+    .stat-header-row {
+        gap: 2px;
+        font-size: 10.5px;
+    }
+
+    .header-pills {
+        gap: 2px;
+    }
+
+    .potion-pill,
+    .style-pill,
+    .bag-pill {
+        padding: 1px 4px;
+        font-size: 9px;
+    }
+
+    .hp-row,
+    .xp-row {
+        font-size: 9.5px;
+        margin: 1px 0;
+    }
+
+    .hp-bar,
+    .xp-bar {
+        height: 5px;
+        margin: 1px 0;
+    }
+
+    #player-status .stats-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 1px 4px !important;
+        font-size: 9.5px !important;
+        margin: 2px 0 !important;
+        line-height: 1.25;
+    }
+
+    .status-box-side .combo-row {
+        margin: 2px 0 0 0;
+        padding: 2px 4px;
+        font-size: 9.5px;
+    }
+
+    .equip-row {
+        margin-top: 2px;
+        padding-top: 2px;
+    }
+
+    .equip-label {
+        font-size: 9.8px;
+        margin-bottom: 1px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .equip-buttons {
+        gap: 3px;
+    }
+
+    .equip-buttons button {
+        padding: 2px 3px;
+        min-height: 22px;
+        height: 22px;
+        line-height: 1.1;
+        font-size: 9.8px;
+        white-space: nowrap;
+    }
+
+    .loadout-bloodline {
+        margin-top: 3px;
+        padding-top: 3px;
+    }
+
+    .bloodline-empty-hint {
+        font-size: 9.5px;
+        line-height: 1.25;
+    }
+
+    .ui-sprite-icon {
+        width: 13px !important;
+        height: 13px !important;
+        vertical-align: -2px;
+        margin-right: 2px !important;
+    }
+}
