@@ -93,113 +93,17 @@ const NavigationMixin = {
 	},
 
 	/**
-	 * Generate direction hints with branch paths
+	 * Prepare direction events silently (3-direction preview text removed across zh-TW/en/fr)
 	 */
 	generateDirectionHints() {
-		const directions = this.prepareDirectionEvents();
-
-		// Hint key pools by event type (storing keys lets renderDirectionHints re-translate cleanly on language switch)
-		const hintKeyPools = {
-			'monster': ['hintBattle', 'hintDust', 'hintKilling', 'hintRoar', 'hintFootprints', 'hintMonster1', 'hintMonster2', 'hintMonster3', 'hintMonster4', 'hintMonster5', 'hintMonster6', 'hintMonster7', 'hintMonster8', 'hintMonster9', 'hintMonster10'],
-			'elite': ['hintPowerful', 'hintGiantShadow', 'hintDeepRoar', 'hintDanger', 'hintElite1', 'hintElite2', 'hintElite3', 'hintElite4', 'hintElite5', 'hintElite6', 'hintElite7', 'hintElite8', 'hintElite9', 'hintElite10'],
-			'mini_boss': ['hintTemple', 'hintTerror', 'hintFootsteps', 'hintHugeShadow', 'hintMiniBoss1', 'hintMiniBoss2', 'hintMiniBoss3', 'hintMiniBoss4', 'hintMiniBoss5', 'hintMiniBoss6', 'hintMiniBoss7', 'hintMiniBoss8', 'hintMiniBoss9', 'hintMiniBoss10'],
-			'merchant': ['hintCaravanBells', 'hintTent', 'hintSpices', 'hintMerchantFlag', 'hintMerchant1', 'hintMerchant2', 'hintMerchant3', 'hintMerchant4', 'hintMerchant5', 'hintMerchant6', 'hintMerchant7', 'hintMerchant8', 'hintMerchant9', 'hintMerchant10'],
-			'black_market': ['hintMysteryDeal', 'hintBlackTent', 'hintBlackMarket', 'hintMaskedMerchant', 'hintBlackMarket1', 'hintBlackMarket2', 'hintBlackMarket3', 'hintBlackMarket4', 'hintBlackMarket5', 'hintBlackMarket6', 'hintBlackMarket7', 'hintBlackMarket8', 'hintBlackMarket9', 'hintBlackMarket10'],
-			'oasis': ['hintWater', 'hintGreen', 'hintMoist', 'hintPalms', 'hintFreshWater', 'hintOasis1', 'hintOasis2', 'hintOasis3', 'hintOasis4', 'hintOasis5', 'hintOasis6', 'hintOasis7', 'hintOasis8', 'hintOasis9', 'hintOasis10'],
-			'sandstorm': ['hintSandstorm', 'hintStrongWind', 'hintWindSound', 'hintDarkSky', 'hintSandstorm1', 'hintSandstorm2', 'hintSandstorm3', 'hintSandstorm4', 'hintSandstorm5', 'hintSandstorm6', 'hintSandstorm7', 'hintSandstorm8', 'hintSandstorm9', 'hintSandstorm10'],
-			'buried_treasure': ['hintStrangeMark', 'hintAncientSign', 'hintShining', 'hintTreasure', 'hintTreasure1', 'hintTreasure2', 'hintTreasure3', 'hintTreasure4', 'hintTreasure5', 'hintTreasure6', 'hintTreasure7', 'hintTreasure8', 'hintTreasure9', 'hintTreasure10'],
-			'pyramid': ['hintPyramidTop', 'hintAncientTemple', 'hintStone', 'hintMystery', 'hintPyramid1', 'hintPyramid2', 'hintPyramid3', 'hintPyramid4', 'hintPyramid5', 'hintPyramid6', 'hintPyramid7', 'hintPyramid8', 'hintPyramid9', 'hintPyramid10'],
-			'dead_traveler': ['hintDeadTraveler', 'hintAbandonedItems', 'hintOldBackpack', 'hintTragedy', 'hintDeadTraveler1', 'hintDeadTraveler2', 'hintDeadTraveler3', 'hintDeadTraveler4', 'hintDeadTraveler5', 'hintDeadTraveler6', 'hintDeadTraveler7', 'hintDeadTraveler8', 'hintDeadTraveler9', 'hintDeadTraveler10'],
-			'ancient_shrine': ['hintShrine', 'hintStatue', 'hintHoly', 'hintRune', 'hintShrine1', 'hintShrine2', 'hintShrine3', 'hintShrine4', 'hintShrine5', 'hintShrine6', 'hintShrine7', 'hintShrine8', 'hintShrine9', 'hintShrine10'],
-			'caravan_rest': ['hintCaravanRest', 'hintLaughter', 'hintCampfire', 'hintFood', 'hintCaravanRest1', 'hintCaravanRest2', 'hintCaravanRest3', 'hintCaravanRest4', 'hintCaravanRest5', 'hintCaravanRest6', 'hintCaravanRest7', 'hintCaravanRest8', 'hintCaravanRest9', 'hintCaravanRest10'],
-			'lost_merchant': ['hintLostMerchant1', 'hintLostMerchant2', 'hintLostMerchant3'],
-			'cursed_shrine': ['hintCursedShrine1', 'hintCursedShrine2', 'hintCursedShrine3'],
-			'bandit_ambush': ['hintBanditAmbush1', 'hintBanditAmbush2', 'hintBanditAmbush3'],
-			'ancient_puzzle': ['hintAncientPuzzle1', 'hintAncientPuzzle2', 'hintAncientPuzzle3'],
-			'desert_oasis': ['hintDesertOasis1', 'hintDesertOasis2', 'hintDesertOasis3', 'hintDesertOasis4'],
-			'sphinx_trial': ['hintSphinxTrial1', 'hintSphinxTrial2'],
-			'pharaoh_sanctum': ['hintPharaohSanctum1', 'hintPharaohSanctum2'],
-			'anubis_scales': ['hintAnubisScales1', 'hintAnubisScales2'],
-			'phantom_caravan': ['hintPhantomCaravan1', 'hintPhantomCaravan2'],
-			'nile_oracle': ['hintNileOracle1', 'hintNileOracle2'],
-			'empty': ['hintEmpty1', 'hintEmpty2', 'hintEmpty3', 'hintEmpty4', 'hintEmpty5']
-		};
-
-		// Pick one hint key per direction and snapshot compass state
-		const hasCompass = !!(this.player.compassEffect && this.player.compassEffect > 0);
-		const chosenHintKeys = {};
-		Object.keys(directions).forEach(dir => {
-			const event = directions[dir].main;
-			const pool = hintKeyPools[event] || hintKeyPools['empty'];
-			chosenHintKeys[dir] = pool[Math.floor(Math.random() * pool.length)];
-		});
-
-		this._lastDirectionSnapshot = {
-			directions,
-			chosenHintKeys,
-			hasCompass
-		};
-
-		// Consume compass effect ONCE per actual step (never on language switch!)
-		if (hasCompass) {
-			this.player.compassEffect--;
-			if (this.player.compassEffect > 0) {
-				showMessage(t('compassRemaining', { count: this.player.compassEffect }));
-			} else {
-				showMessage(t('compassExpired'));
-			}
-		}
-
-		this.renderDirectionHints();
+		this.prepareDirectionEvents();
 	},
 
 	/**
-	 * Render existing direction hints in the active language without mutating game state
+	 * No-op: 3-direction preview text has been removed across all languages
 	 */
 	renderDirectionHints() {
-		const snap = this._lastDirectionSnapshot;
-		if (!snap || !snap.directions) return;
-
-		const { directions, chosenHintKeys, hasCompass } = snap;
-		const directionTexts = this.inPyramid ? {
-			'前': t('pyramidDirFront'),
-			'左': t('pyramidDirLeft'),
-			'右': t('pyramidDirRight')
-		} : {
-			'前': t('dirFront'),
-			'左': t('dirLeft'),
-			'右': t('dirRight')
-		};
-
-		let message = this.inPyramid
-			? `${t('pyramidPassage')}\n`
-			: `${t('desertJourney')}\n`;
-
-		Object.keys(directions).forEach(dir => {
-			const eventPath = directions[dir];
-			const event = eventPath.main;
-			let hint = t(chosenHintKeys[dir] || 'hintEmpty1');
-			// Strip trailing punctuation so we never produce double periods (。。 or ..)
-			hint = String(hint || '').trim().replace(/[。.!！]+$/, '');
-
-			let compassInfo = '';
-			if (hasCompass) {
-				const eventNameKey = `eventName_${event}`;
-				const eventName = t(eventNameKey) !== eventNameKey ? t(eventNameKey) : event;
-				compassInfo = ` 🧭[${eventName}]`;
-			}
-
-			let branchHint = '';
-			if (eventPath.branches && eventPath.branches.length > 0) {
-				branchHint = eventPath.branches.length > 1 ? ' ⭐' : ' ✨';
-			}
-
-			const endMark = currentLanguage === 'zh-TW' ? '。' : '.';
-			message += `${directionTexts[dir]} ${hint}${compassInfo}${branchHint}${endMark}\n`;
-		});
-
-		message += `\n${t('chooseDirection')}`;
-		showMessage(message);
+		return;
 	},
 
 	/**

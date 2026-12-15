@@ -552,7 +552,10 @@ const UIMixin = {
 		}).join('');
 
 		const scenerySrc = this._resolveEventScenery(locTitle, badge, icon, options.scenery);
-		panel.innerHTML = `
+		const _fmtStory = (s) => (typeof App !== 'undefined' && typeof App.replaceVisibleEmojis === 'function')
+			? App.replaceVisibleEmojis(s)
+			: s;
+		panel.innerHTML = _fmtStory(`
 			<div class="story-card-ornament">𓂀 ──── ☥ ──── 𓂀</div>
 			${badge ? `<div class="story-card-badge">${badge}</div>` : ''}
 			<div class="event-scenery-banner"><img class="event-scenery-img" src="${scenerySrc}" alt=""></div>
@@ -563,7 +566,7 @@ const UIMixin = {
 			<div class="story-choice-list">
 				${choicesHtml}
 			</div>
-		`;
+		`);
 
 		backdrop.appendChild(panel);
 		document.body.appendChild(backdrop);
@@ -639,7 +642,10 @@ const UIMixin = {
 		const btnLabel = config.buttonLabel || defaultBtn;
 
 		const outcomeScenery = this._resolveEventScenery(config.title, config.badge, config.icon, config.scenery);
-		panel.innerHTML = `
+		const _fmtOutcome = (s) => (typeof App !== 'undefined' && typeof App.replaceVisibleEmojis === 'function')
+			? App.replaceVisibleEmojis(s)
+			: s;
+		panel.innerHTML = _fmtOutcome(`
 			<div class="story-card-ornament">𓂀 ──── ☥ ──── 𓂀</div>
 			${config.badge ? `<div class="story-card-badge">${config.badge}</div>` : ''}
 			<div class="event-scenery-banner"><img class="event-scenery-img" src="${outcomeScenery}" alt=""></div>
@@ -649,7 +655,7 @@ const UIMixin = {
 			<div class="story-outcome-actions">
 				<button type="button" class="story-continue-btn">${btnLabel}</button>
 			</div>
-		`;
+		`);
 
 		backdrop.appendChild(panel);
 		document.body.appendChild(backdrop);
@@ -992,8 +998,11 @@ const UIMixin = {
 
 		const backdrop = document.createElement('div');
 		backdrop.id = 'run-summary-backdrop';
+		const _fmtSummary = (s) => (typeof App !== 'undefined' && typeof App.replaceVisibleEmojis === 'function')
+			? App.replaceVisibleEmojis(s)
+			: s;
 		backdrop.className = 'run-summary-backdrop';
-		backdrop.innerHTML = `
+		backdrop.innerHTML = _fmtSummary(`
 			<div class="run-summary-card">
 				<div class="run-summary-head">
 					<h2>${L(titleKey)}</h2>
@@ -1021,7 +1030,7 @@ const UIMixin = {
 					<button type="button" class="run-summary-btn" id="runSummaryCloseBtn">${L('close')}</button>
 				</div>
 			</div>
-		`;
+		`);
 		document.body.appendChild(backdrop);
 
 		const close = () => { if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop); };
@@ -1215,7 +1224,7 @@ const UIMixin = {
 						<div class="bloodline-name">${oName}</div>
 						<span class="bloodline-tier tier-${tier}" style="margin-left:auto;">${tierText}</span>
 					</div>
-					<div class="bloodline-awaken-desc">${oDesc}</div>
+					<div class="bloodline-awaken-desc">${_fmtBl(oDesc)}</div>
 					<button type="button" class="bloodline-pick-btn">${pickBtnLabel}</button>
 				`;
 				card.querySelector('.bloodline-pick-btn').addEventListener('click', () => {

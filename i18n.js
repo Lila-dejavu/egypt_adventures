@@ -230,6 +230,11 @@ function updateUILanguage() {
 		MusicSystem.updateUI();
 	}
 
+	// Sync log toggle & summary header across zh-TW/en/fr
+	if (typeof App !== 'undefined' && typeof App.updateLogToggleLabel === 'function') {
+		App.updateLogToggleLabel();
+	}
+
 	updateMapInfoText();
 }
 

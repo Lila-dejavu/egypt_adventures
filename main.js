@@ -226,23 +226,22 @@ document.addEventListener('DOMContentLoaded', async function() {
 	// Slot machine functions are provided by js/slotMachine.js module
 	// (startSpin, stopSequentially, stopAutoSpinLoop, startAutoSpinLoop, toggleAutoSpin)
 
-	// Slot button event listeners (guard if elements exist)
+	// Slot button event listeners (single-click auto-stop round; independent auto-spin toggle)
 	if (spinBtn) {
 		spinBtn.addEventListener('click', ()=>{
 			if (!game.inBattle) {
 				showMessage(t('err_not_in_battle_cant_spin'));
 				return;
 			}
-			if (spinBtn) spinBtn.disabled = true;
-			if (stopBtn) stopBtn.disabled = false;
-			showMessage(t('start_spinning'));
-			startSpin();
-		});
-	}
-
-	if (stopBtn) {
-		stopBtn.addEventListener('click', ()=>{
-			stopSequentially();
+			if (typeof isAutoSpinning === 'function' && isAutoSpinning()) return;
+			if (typeof spinOnce === 'function') {
+				spinOnce();
+			} else {
+				if (spinBtn) spinBtn.disabled = true;
+				showMessage(t('start_spinning'));
+				startSpin();
+				setTimeout(() => stopSequentially(), 420);
+			}
 		});
 	}
 

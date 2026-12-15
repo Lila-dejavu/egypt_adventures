@@ -537,37 +537,11 @@ button[disabled] {
     cursor: pointer;
 }
 .button.primary { background: linear-gradient(180deg,#2d6cdf,#265fcf); color:#fff; border-color:#254fb5 }
-#slot-center::before {
-    content: '𓆣\A𓇋\A𓂀\A𓁹\A𓂧\A𓏏';
-    position: absolute;
-    left: -40px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #b8860b;
-    font-size: 22px;
-    font-weight: bold;
-    line-height: 2;
-    white-space: pre;
-    text-shadow: 0 2px 4px rgba(101, 67, 33, 0.5), 0 0 8px rgba(218, 165, 32, 0.3);
-    pointer-events: none;
-    z-index: 1;
-}
-
-/* 右側象形文字 */
+/* 隱藏溢出於角色與裝備面板邊緣之外的象形文字裝飾 */
+#slot-center::before,
 #slot-center::after {
-    content: '𓏏\A𓂧\A𓁹\A𓂀\A𓇋\A𓆣';
-    position: absolute;
-    right: -40px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #b8860b;
-    font-size: 22px;
-    font-weight: bold;
-    line-height: 2;
-    white-space: pre;
-    text-shadow: 0 2px 4px rgba(101, 67, 33, 0.5), 0 0 8px rgba(218, 165, 32, 0.3);
-    pointer-events: none;
-    z-index: 1;
+    display: none !important;
+    content: none !important;
 }
 
 /* ===== Character select: 固定大小等比縮放，三欄佈局 ===== */
@@ -817,7 +791,7 @@ button[disabled] {
     border-right: 5px solid #654321;
     position: relative;
     z-index: 10;
-    overflow: visible;
+    overflow: hidden;
 }
 
 .status-box-side .stat-label {
@@ -4014,7 +3988,7 @@ body {
     position: relative;
     width: 100%;
     aspect-ratio: 3 / 2;
-    background: url('images/backgrounds/grid_map.png') center / cover no-repeat;
+    background: url('images/backgrounds/desert_map.jpg') center / cover no-repeat;
     border-radius: 6px;
     overflow: hidden;
 }
@@ -4027,7 +4001,7 @@ body {
 }
 
 .board-map-wrap.is-pyramid-mode .board-map-frame {
-    background-image: url('images/backgrounds/dungeon_map.png');
+    background-image: url('images/backgrounds/pyramid_map.jpg');
 }
 
 .board-map-wrap.is-pyramid-mode .board-cell.is-opened {
@@ -4918,7 +4892,7 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
 .board-map-frame {
     background-color: #d9bd88;
     background-image:
-        url('images/backgrounds/grid_map.png'),
+        url('images/backgrounds/desert_map.jpg'),
         linear-gradient(135deg, #e7d1a5 0%, #d4b47c 50%, #c6a165 100%);
     background-position: center;
     background-size: cover;
@@ -4928,7 +4902,7 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
 .board-map-wrap.is-pyramid-mode .board-map-frame {
     background-color: #46301b;
     background-image:
-        url('images/backgrounds/dungeon_map.png'),
+        url('images/backgrounds/pyramid_map.jpg'),
         linear-gradient(135deg, #5c3f24 0%, #3d2815 50%, #2a1b0d 100%);
 }
 
@@ -5270,6 +5244,24 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
     transform: translate(-50%, 0);
 }
 
+/* Phase 6: Single-click auto-stop spin (hide redundant Stop button) + active auto-spin toggle */
+#stop-btn {
+    display: none !important;
+}
+
+#auto-spin-btn.active {
+    background: linear-gradient(180deg, #e67e22, #c0392b) !important;
+    color: #fff !important;
+    border-color: #922b21 !important;
+    box-shadow: 0 0 8px rgba(230, 126, 34, 0.6);
+}
+
+/* Keep side panel decorations strictly clipped inside panel bounds */
+#player-status,
+#enemy-status {
+    overflow: hidden !important;
+}
+
 #equipment-panel .equip-slot-actions {
     display: inline-flex;
     align-items: center;
@@ -5476,4 +5468,37 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
         padding: 1px 6px;
         font-size: 10px;
     }
+}
+
+/* ===================================================================
+   UNIFIED MODAL SIZE (DESKTOP & MOBILE IDENTICAL, INTERNAL SCROLL)
+   =================================================================== */
+.story-card-panel,
+.run-summary-card,
+.bloodline-awaken-modal,
+#equipment-panel.egypt-modal-panel,
+#blackmarket-panel.egypt-modal-panel,
+#trading-post-panel {
+    width: min(92vw, 460px) !important;
+    max-width: 460px !important;
+    max-height: 82vh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    box-sizing: border-box !important;
+}
+
+#equipment-panel.egypt-modal-panel,
+#blackmarket-panel.egypt-modal-panel,
+#trading-post-panel {
+    position: fixed !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    z-index: 2000 !important;
+}
+
+.bloodline-awaken-modal .bloodline-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
 }

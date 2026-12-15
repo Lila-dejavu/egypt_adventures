@@ -118,7 +118,7 @@
         _loadedBgMap: {},
 
         _ensureMapLoaded(inPyramid) {
-            const bgUrl = inPyramid ? 'images/backgrounds/dungeon_map.png' : 'images/backgrounds/grid_map.png';
+            const bgUrl = inPyramid ? 'images/backgrounds/pyramid_map.jpg' : 'images/backgrounds/desert_map.jpg';
             const hintEl = document.getElementById('board-loading-hint');
             if (!hintEl) return;
 

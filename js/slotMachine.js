@@ -348,18 +348,57 @@ function stopSequentially() {
 			try { stopAutoSpinLoop(); } catch (e) {}
 		}
 
+		isSpinningRound = false;
 		if (_game && _game.inBattle && _spinBtn) {
-			_spinBtn.disabled = false;
+			_spinBtn.disabled = !!autoSpin;
 		}
 		if (_stopBtn) _stopBtn.disabled = true;
+
+		if (autoSpin && _game && _game.inBattle) {
+			if (autoSpinTimer2) clearTimeout(autoSpinTimer2);
+			autoSpinTimer2 = setTimeout(() => {
+				autoSpinTimer2 = null;
+				if (autoSpin && _game && _game.inBattle) {
+					runAutoCycle();
+				}
+			}, 450);
+		}
 	});
 }
 
-// ===== Auto-spin control =====
+// ===== Single-click spin & independent Auto-spin control =====
+let isSpinningRound = false;
+let manualAutoStopTimer = null;
 let autoSpin = false;
 let autoSpinTimer = null;
 let autoSpinTimer2 = null;
 let autoSpinActive = false;
+
+/**
+ * Run one full spin round: spin briefly, then automatically decelerate, stop, and settle.
+ */
+function spinOnce() {
+	if (!_game || !_game.inBattle) {
+		if (typeof showMessage === 'function' && typeof t === 'function') {
+			showMessage(t('err_not_in_battle_cant_spin'));
+		}
+		return false;
+	}
+	if (isSpinningRound) return false;
+	isSpinningRound = true;
+	if (_spinBtn) _spinBtn.disabled = true;
+	if (_stopBtn) _stopBtn.disabled = true;
+	if (typeof showMessage === 'function' && typeof t === 'function') {
+		showMessage(t('start_spinning'));
+	}
+	startSpin();
+	if (manualAutoStopTimer) clearTimeout(manualAutoStopTimer);
+	manualAutoStopTimer = setTimeout(() => {
+		manualAutoStopTimer = null;
+		stopSequentially();
+	}, 420);
+	return true;
+}
 
 /**
  * Stop auto-spin loop
@@ -376,6 +415,9 @@ function stopAutoSpinLoop() {
 		btn.style.background = '';
 		btn.classList.remove('active');
 	}
+	if (_spinBtn && _game && _game.inBattle && !isSpinningRound) {
+		_spinBtn.disabled = false;
+	}
 }
 
 /**
@@ -387,38 +429,11 @@ function runAutoCycle() {
 		stopAutoSpinLoop();
 		return;
 	}
-
-	if (_stopBtn && !_stopBtn.disabled) {
-		autoSpinTimer = setTimeout(runAutoCycle, 300);
+	if (isSpinningRound) {
+		autoSpinTimer = setTimeout(runAutoCycle, 250);
 		return;
 	}
-
-	if (_spinBtn && !_spinBtn.disabled && _game.inBattle) {
-		_spinBtn.click();
-		const delay = 700 + Math.floor(Math.random() * 400);
-
-		autoSpinTimer = setTimeout(() => {
-			if (!autoSpin || !_game.inBattle) {
-				stopAutoSpinLoop();
-				return;
-			}
-			if (_stopBtn && !_stopBtn.disabled && _game.inBattle) _stopBtn.click();
-
-			autoSpinTimer2 = setTimeout(() => {
-				if (!autoSpin || !_game.inBattle) {
-					stopAutoSpinLoop();
-					return;
-				}
-				runAutoCycle();
-			}, 450);
-		}, delay);
-	} else {
-		if (!_game.inBattle) {
-			stopAutoSpinLoop();
-		} else {
-			autoSpinTimer = setTimeout(runAutoCycle, 450);
-		}
-	}
+	spinOnce();
 }
 
 /**
@@ -427,11 +442,16 @@ function runAutoCycle() {
 function startAutoSpinLoop() {
 	if (autoSpinActive) return;
 	autoSpinActive = true;
+	if (_spinBtn) _spinBtn.disabled = true;
+	const btn = document.getElementById('auto-spin-btn');
+	if (btn) {
+		btn.classList.add('active');
+	}
 	runAutoCycle();
 }
 
 /**
- * Toggle auto-spin state
+ * Toggle auto-spin state (independent switch; disables manual spin button while ON)
  * @returns {boolean} New auto-spin state
  */
 function toggleAutoSpin() {
@@ -456,6 +476,7 @@ function isAutoSpinning() {
 window.initSlotMachine = initSlotMachine;
 window.populateReels = populateReels;
 window.startSpin = startSpin;
+window.spinOnce = spinOnce;
 window.stopSequentially = stopSequentially;
 window.stopAutoSpinLoop = stopAutoSpinLoop;
 window.startAutoSpinLoop = startAutoSpinLoop;

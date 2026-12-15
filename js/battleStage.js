@@ -1894,13 +1894,22 @@
                 ctx.fillText(label, pbx + 12, pby + 8);
             }
 
-            // Center VS / Pyramid tag
-            ctx.font = 'bold 8px monospace';
+            // Center VS tag (crisp 14px+ bold with dark backing & outline)
+            ctx.save();
+            ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillStyle = 'rgba(20, 13, 6, 0.65)';
-            ctx.fillRect(W / 2 - 14, 4, 28, 12);
-            ctx.fillStyle = '#ffd84d';
-            ctx.fillText('VS', W / 2, 13);
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = 'rgba(18, 10, 4, 0.86)';
+            ctx.fillRect(W / 2 - 20, 3, 40, 20);
+            ctx.strokeStyle = '#d4a017';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(W / 2 - 19.5, 3.5, 39, 19);
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#120802';
+            ctx.strokeText('VS', W / 2, 13.5);
+            ctx.fillStyle = '#ffe45e';
+            ctx.fillText('VS', W / 2, 13.5);
+            ctx.restore();
 
             // Right: Enemy Mini HP Bar
             const ePct = Math.max(0, Math.min(1, this.state.enemyHp / this.state.enemyMaxHp));
@@ -1913,20 +1922,31 @@
             const ew = Math.round(barW * ePct);
             ctx.fillRect(ex + 2 + (barW - ew), 7, ew, barH);
 
-            // Enemy Attack Countdown Pill (bottom-right of enemy HP bar)
+            // Enemy Attack Countdown Pill (crisp 14px+ bold with dark backing & outline)
             if (this.state.enemyHp > 0) {
                 const urgent = this.state.enemyTurns <= 1;
-                const badgeW = 36;
+                const cdText = `${stageText('atkIn')}${this.state.enemyTurns}`;
+                ctx.save();
+                ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const badgeW = Math.max(58, Math.ceil(ctx.measureText(cdText).width) + 14);
+                const badgeH = 20;
                 const bx = W - badgeW - 6;
                 const by = 18;
                 ctx.fillStyle = urgent
-                    ? (Math.sin(this.time * 12) > 0 ? '#c0392b' : '#7f1d1d')
-                    : 'rgba(20, 13, 6, 0.72)';
-                ctx.fillRect(bx, by, badgeW, 11);
-                ctx.fillStyle = urgent ? '#ffe44d' : '#f5d78e';
-                ctx.font = 'bold 8px monospace';
-                ctx.textAlign = 'center';
-                ctx.fillText(`${stageText('atkIn')}${this.state.enemyTurns}`, bx + badgeW / 2, by + 8);
+                    ? (Math.sin(this.time * 12) > 0 ? 'rgba(192, 57, 43, 0.94)' : 'rgba(127, 29, 29, 0.94)')
+                    : 'rgba(18, 10, 4, 0.86)';
+                ctx.fillRect(bx, by, badgeW, badgeH);
+                ctx.strokeStyle = urgent ? '#ffe44d' : '#c99a2e';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(bx + 0.5, by + 0.5, badgeW - 1, badgeH - 1);
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#120802';
+                ctx.strokeText(cdText, bx + badgeW / 2, by + badgeH / 2 + 0.5);
+                ctx.fillStyle = urgent ? '#fff066' : '#ffe89e';
+                ctx.fillText(cdText, bx + badgeW / 2, by + badgeH / 2 + 0.5);
+                ctx.restore();
             }
         }
     };

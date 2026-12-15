@@ -60,7 +60,15 @@ const VISIBLE_ICON_MAP = {
     '🌴': 'ico2_12.png',
     '🪨': 'ico2_09.png',
     '🌬️': 'ico2_13.png',
-    '🏺': 'ico2_03.png'
+    '🏺': 'ico2_03.png',
+    '🏛️': 'scenery_04.png',
+    '🏛':  'scenery_04.png',
+    '🛕': 'scenery_04.png',
+    '🌟': 'ico1_02.png',
+    '🗡️': 'slot_00.png',
+    '🗡':  'slot_00.png',
+    '👁️': 'ico1_03.png',
+    '⏳': 'ico2_13.png'
 };
 
 const VISIBLE_EMOJI_KEYS = Object.keys(VISIBLE_ICON_MAP).sort((a, b) => b.length - a.length);
@@ -92,7 +100,7 @@ const App = {
 
     // Initialize App
     init() {
-        this.version = DOMRefs.versionDisplay ? DOMRefs.versionDisplay.textContent.trim() : 'Version 1.1.48';
+        this.version = DOMRefs.versionDisplay ? DOMRefs.versionDisplay.textContent.trim() : 'Version 1.1.49';
         console.log('App Version:', this.version);
         this.initLogToggle();
     },
@@ -131,6 +139,26 @@ const App = {
         };
         btn.textContent = labels[lang] || labels['zh-TW'];
         btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        this._syncLogSummaryBar();
+    },
+
+    _syncLogSummaryBar() {
+        const wrap = document.getElementById('log-panel-wrap');
+        const latestEl = document.getElementById('log-latest-text');
+        if (!wrap || !latestEl) return;
+        const collapsed = wrap.classList.contains('is-collapsed');
+        const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+        if (!collapsed) {
+            const titleMap = { 'zh-TW': '冒險紀錄', 'en': 'Adventure Log', 'fr': 'Journal d\'aventure' };
+            latestEl.textContent = titleMap[lang] || titleMap['zh-TW'];
+            latestEl.title = '';
+        } else if (this._lastLogHtml) {
+            latestEl.innerHTML = this._lastLogHtml;
+            latestEl.title = this._lastLogText || '';
+        } else {
+            const fallbackMap = { 'zh-TW': '冒險紀錄', 'en': 'Adventure Log', 'fr': 'Journal d\'aventure' };
+            latestEl.textContent = fallbackMap[lang] || fallbackMap['zh-TW'];
+        }
     },
 
     // Update story headline banner (#welcome-panel) dynamically per event (Phase 6)
@@ -149,29 +177,14 @@ const App = {
         return '藥水：死亡時自動復活並回復全部體力，平常不需要使用。';
     },
 
-    // Show potion info toast + log message without healing or consuming a potion
+    // Show potion info ONCE in log (no duplicate banner/summary/bottom toast)
     showPotionInfo() {
         const desc = this.getPotionDescription();
-        this.showMessage(desc);
-
-        let toast = document.getElementById('potion-info-toast');
-        if (!toast) {
-            toast = document.createElement('div');
-            toast.id = 'potion-info-toast';
-            toast.className = 'potion-info-toast';
-            toast.setAttribute('role', 'status');
-            document.body.appendChild(toast);
-        }
-        toast.textContent = desc;
-        toast.classList.add('is-visible');
-        clearTimeout(this._potionToastTimer);
-        this._potionToastTimer = setTimeout(() => {
-            toast.classList.remove('is-visible');
-        }, 3200);
+        this.showMessage(desc, { skipBanner: true });
     },
 
-    // Central message display function
-    showMessage(msg) {
+    // Central message display function (no 3-way duplication across banner, summary bar, log, toast)
+    showMessage(msg, opts = {}) {
         const output = DOMRefs.output;
         if (!output) return;
 
@@ -196,16 +209,17 @@ const App = {
             });
         }
 
-        // Update single-line summary bar & top banner (#welcome-panel) with latest non-debug event message
+        // Cache latest message for collapsed mobile summary bar only (expanded desktop shows section title)
         const plain = (node.innerHTML || '').replace(/<br\s*\/?>/gi, ' ').replace(/\s+/g, ' ').trim();
         const plainText = (node.textContent || '').replace(/\s+/g, ' ').trim();
-        const latestEl = document.getElementById('log-latest-text');
-        if (latestEl && plain) {
-            latestEl.innerHTML = plain;
-            latestEl.title = plainText;
+        if (plain) {
+            this._lastLogHtml = plain;
+            this._lastLogText = plainText;
         }
+        this._syncLogSummaryBar();
+
         const isDebugMsg = /Debug模式|Debug:/i.test(plainText);
-        if (!isDebugMsg && plainText) {
+        if (!opts.skipBanner && !isDebugMsg && plainText) {
             const panel = document.getElementById('welcome-panel');
             if (panel) {
                 panel.removeAttribute('data-i18n');
