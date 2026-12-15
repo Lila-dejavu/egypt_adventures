@@ -328,7 +328,7 @@ function t(key, params) {
 		text = TRANSLATIONS['en'][key];
 	} else {
 		console.warn('[i18n] Unknown translation key:', key);
-		text = '';
+		text = key; // never render a blank message
 	}
 
 	if (params && typeof params === 'object') {

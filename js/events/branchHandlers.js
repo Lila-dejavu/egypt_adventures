@@ -14,13 +14,14 @@ const BranchHandlers = {
     },
 
     ally_join() {
-        showMessage(t('branchAllyJoin'));
-        this.tempAllyBonus = 0.2;
+        this.player.shield = (this.player.shield || 0) + 30;
+        showMessage(`${t('branchAllyJoin')} 護盾 +30（目前 ${this.player.shield}）`);
     },
 
     escape_route() {
-        showMessage(t('branchEscapeRoute'));
-        this.canEscape = true;
+        const staminaGain = 15;
+        this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina + staminaGain);
+        showMessage(`${t('branchEscapeRoute')} 體力 +${staminaGain}`);
     },
 
     epic_loot() {
@@ -39,17 +40,18 @@ const BranchHandlers = {
     },
 
     power_surge() {
-        showMessage(t('branchPowerSurge'));
-        this.powerSurge = 3;
+        this.player.luck_combat += 2;
+        showMessage(`${t('branchPowerSurge')} 戰鬥幸運 +2（目前 ${this.player.luck_combat}）`);
     },
 
     boss_insight() {
-        showMessage(t('branchBossInsight'));
-        this.bossInsight = true;
+        const xp = 60 * this.difficulty;
+        this.addXP(xp);
+        showMessage(`${t('branchBossInsight')} 經驗值 +${xp}`);
     },
 
     legendary_loot() {
-        const legendItem = generateItem('epic', this.difficulty + 2);
+        const legendItem = generateItem('legendary', this.difficulty);
         this.player.inventory.push(legendItem);
         const goldGain = 200 * this.difficulty;
         this.player.gold += goldGain;
@@ -58,21 +60,21 @@ const BranchHandlers = {
     },
 
     god_blessing() {
-        this.godBlessing = true;
-        this.calculateStats();
-        showMessage(`${t('branchGodBlessing')}（攻擊 ${this.player.atk}、防禦 ${this.player.def}）`);
+        this.player.shield = (this.player.shield || 0) + 40;
+        this.player.luck_combat += 1;
+        showMessage(`${t('branchGodBlessing')} 護盾 +40、戰鬥幸運 +1`);
     },
 
     ancient_power() {
-        this.player.base_atk += 5;
-        this.calculateStats();
-        showMessage(`${t('branchAncientPower')} 基礎攻擊 +5（目前 ${this.player.base_atk}）`);
+        const xp = 80 * this.difficulty;
+        this.addXP(xp);
+        showMessage(`${t('branchAncientPower')} 經驗值 +${xp}`);
     },
 
     hidden_passage() {
-        showMessage(t('branchHiddenPassage'));
-        if (this.inPyramid) this.pyramidSteps += 3;
-        else this.map_steps += 3;
+        const gold = 80 * this.difficulty;
+        this.player.gold += gold;
+        showMessage(`${t('branchHiddenPassage')} 金幣 +${gold}（目前 ${this.player.gold}）`);
     },
 
     discount() {
@@ -81,8 +83,10 @@ const BranchHandlers = {
     },
 
     rare_item() {
-        showMessage(t('branchRareItem'));
-        // 商人事件會顯示額外稀有物品
+        const item = generateItem('rare', this.difficulty);
+        this.player.inventory.push(item);
+        const itemDesc = (typeof this.formatItem === 'function') ? this.formatItem(item) : item.name;
+        showMessage(`${t('branchRareItem')} 獲得：${itemDesc}（已放入背包）`);
     },
 
     healing_spring() {
@@ -102,13 +106,13 @@ const BranchHandlers = {
     },
 
     desert_guide() {
-        showMessage(t('branchDesertGuide'));
-        this.hasGuide = 5;
+        this.player.banditInfo = (this.player.banditInfo || 0) + 3;
+        showMessage(`${t('branchDesertGuide')} 好事件情報 +3 次`);
     },
 
     oasis_blessing() {
-        showMessage(t('branchOasisBlessing'));
-        this.oasisBlessing = true;
+        this.player.oasisBlessing = (this.player.oasisBlessing || 0) + 3;
+        showMessage(`${t('branchOasisBlessing')} 綠洲祝福 3 次`);
     },
 
     secret_chamber() {
@@ -118,8 +122,10 @@ const BranchHandlers = {
     },
 
     divine_trial() {
-        showMessage(t('branchDivineTrial'));
-        this.divineTrial = true;
+        const item = generateItem('excellent', this.difficulty);
+        this.player.inventory.push(item);
+        const itemDesc = (typeof this.formatItem === 'function') ? this.formatItem(item) : item.name;
+        showMessage(`${t('branchDivineTrial')} 獲得：${itemDesc}（已放入背包）`);
     },
 
     double_loot() {
@@ -138,8 +144,9 @@ const BranchHandlers = {
     },
 
     revenge_quest() {
-        showMessage(t('branchRevengeQuest'));
-        this.revengeQuest = true;
+        const gold = 100 * this.difficulty;
+        this.player.gold += gold;
+        showMessage(`${t('branchRevengeQuest')} 金幣 +${gold}（目前 ${this.player.gold}）`);
     },
 
     quicksand() {

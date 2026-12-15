@@ -136,6 +136,16 @@
 			game.inStoryEvent = false;
 			game.updateStatus();
 
+			// Run branch events deferred while the story modal was open
+			if (!startBattleType && Array.isArray(game._pendingStoryBranches) && game._pendingStoryBranches.length > 0
+				&& typeof game.handleBranchEvents === 'function') {
+				const pendingBranches = game._pendingStoryBranches;
+				game._pendingStoryBranches = null;
+				game.handleBranchEvents(pendingBranches);
+				game.updateStatus();
+				if (game.inBattle || game.inStoryEvent) return;
+			}
+
 			if (startBattleType) {
 				game.battle(startBattleType);
 				return;
@@ -375,7 +385,7 @@
 								id: 'omen',
 								icon: '🧭',
 								label: L({ 'zh-TW': '聆聽沙漠未來的神諭', 'en': 'Listen to the Sphinx\'s Desert Omen', 'fr': 'Écouter le présage du désert' }),
-								hint: L({ 'zh-TW': '獲得羅盤洞察 +4、大量經驗值，並揭開數步後的隱藏寶庫伏筆', 'en': '+4 Compass sight, big XP, and reveals a hidden vault steps ahead', 'fr': '+4 Boussole, gros bonus d\'XP et un coffre caché plus loin' }),
+								hint: L({ 'zh-TW': '獲得好事件情報 +4 次、大量經驗值，並揭開數步後的隱藏寶庫伏筆', 'en': '+4 Good-event intel, big XP, and reveals a hidden vault steps ahead', 'fr': '+4 Indices de trésor, gros bonus d\'XP et un coffre caché plus loin' }),
 								tag: L({ 'zh-TW': '🔮 觸發後續伏筆', 'en': '🔮 Plants Foreshadowing', 'fr': '🔮 Déclenche une suite' }),
 								tagType: 'class'
 							}
@@ -410,12 +420,12 @@
 									'fr': 'Une lumière bleu et or enveloppe votre front. Toute fatigue s\'efface et la fortune s\'incline en votre faveur.'
 								});
 							} else {
-								game.player.compassEffect = (game.player.compassEffect || 0) + 4;
+								game.player.banditInfo = (game.player.banditInfo || 0) + 4;
 								const xp = 90 + Math.floor((game.difficulty || 1) * 35);
 								game.addXP(xp);
 								AdventureSystem.addKarma(game, 1);
 								AdventureSystem.scheduleFollowup(game, 'followup_sphinx_omen', 4);
-								effects.push({ text: L({ 'zh-TW': '🧭 羅盤洞察 +4 步', 'en': '🧭 Compass Sight +4', 'fr': '🧭 Boussole +4 pas' }), tone: 'mystic' });
+								effects.push({ text: L({ 'zh-TW': '🗺️ 好事件情報 +4', 'en': '🗺️ Treasure Intel +4', 'fr': '🗺️ Indices +4' }), tone: 'mystic' });
 								effects.push({ text: `⭐ +${xp} XP`, tone: 'gold' });
 								effects.push({ text: L(UI_TEXT.foreshadowPlanted), tone: 'mystic' });
 								narrative = L({
@@ -747,7 +757,7 @@
 				const game = this;
 				const st = AdventureSystem.ensureState(game);
 				const karma = st.karma;
-				const canPotion = (game.player.potions || 0) >= 1;
+				const canOfferGold = game.player.gold >= 100;
 				const luckPct = AdventureSystem.calcLuckChance(game, 50 + karma * 10, 6);
 
 				game.showStoryScene({
@@ -773,13 +783,13 @@
 							tagType: karma >= 2 ? 'karma' : 'luck'
 						},
 						{
-							id: 'offer_potion',
+							id: 'offer_gold',
 							icon: '🧪',
-							label: L({ 'zh-TW': '獻上一瓶生命藥水作為虔誠祭品', 'en': 'Offer a Healing Potion upon the altar', 'fr': 'Offrir une potion de soin sur l\'autel' }),
+							label: L({ 'zh-TW': '獻上 100 金幣作為虔誠祭品', 'en': 'Offer 100 Gold upon the altar', 'fr': 'Offrir 100 Or sur l\'autel' }),
 							hint: L({ 'zh-TW': '穩妥獲得 +45 護盾、+90 金幣、善惡聲望 +1', 'en': 'Safely gain +45 Shield, +90 Gold, and Karma +1', 'fr': '+45 Bouclier, +90 Or et Karma +1 garantis' }),
-							costText: L({ 'zh-TW': '🧪 -1 藥水', 'en': '🧪 -1 Potion', 'fr': '🧪 -1 Potion' }),
-							disabled: !canPotion,
-							disabledReason: L(UI_TEXT.notEnoughPotions)
+							costText: '💰 -100',
+							disabled: !canOfferGold,
+							disabledReason: L(UI_TEXT.notEnoughGold)
 						},
 						{
 							id: 'dark_pact',
@@ -794,18 +804,18 @@
 						const effects = [];
 						let narrative = '';
 
-						if (choiceId === 'offer_potion') {
-							game.player.potions -= 1;
+						if (choiceId === 'offer_gold') {
+							game.player.gold -= 100;
 							game.player.shield = (game.player.shield || 0) + 45;
 							game.player.gold += 90;
 							AdventureSystem.addKarma(game, 1);
-							effects.push({ text: L({ 'zh-TW': '🧪 藥水 -1', 'en': '🧪 -1 Potion', 'fr': '🧪 -1 Potion' }), tone: 'bad' });
+							effects.push({ text: '💰 -100', tone: 'bad' });
 							effects.push({ text: L({ 'zh-TW': '🛡️ 護盾 +45', 'en': '🛡️ +45 Shield', 'fr': '🛡️ +45 Bouclier' }), tone: 'good' });
 							effects.push({ text: '💰 +90', tone: 'gold' });
 							effects.push({ text: '⚖️ Karma +1', tone: 'mystic' });
 							narrative = L({
-								'zh-TW': '聖火吞沒藥水瓶，化作一層沉穩的冥界金光護佑著你。神殿基座悄然滑出一袋古金幣。',
-								'en': 'Sacred fire drinks your offering and wraps you in a golden ward. A pouch of ancient coins slides out from the obsidian base.',
+								'zh-TW': '聖火吞沒祭品金幣，化作一層沉穩的冥界金光護佑著你。神殿基座悄然滑出一袋古金幣。',
+								'en': 'Sacred fire consumes your gold offering and wraps you in a golden ward. A pouch of ancient coins slides out from the obsidian base.',
 								'fr': 'Le feu sacré absorbe votre offrande et vous enveloppe d\'une égide dorée. Une bourse ancienne glisse du piédestal.'
 							});
 						} else if (choiceId === 'dark_pact') {
@@ -879,7 +889,7 @@
 			weight: 8,
 			handler() {
 				const game = this;
-				const canPotion = (game.player.potions || 0) >= 1;
+				const canAidGuide = game.player.gold >= 80;
 				const canBarter = game.player.gold >= 120;
 				const luckPct = AdventureSystem.calcLuckChance(game, 52, 7);
 
@@ -910,7 +920,7 @@
 								id: 'stolen_map',
 								icon: '🗺️',
 								label: L({ 'zh-TW': '走私客的秘寶星圖', 'en': 'Smuggler\'s Star Chart', 'fr': 'Carte stellaire des contrebandiers' }),
-								hint: L({ 'zh-TW': '羅盤洞察 +5 步、強盜好運情報 +3 次', 'en': '+5 Compass Sight & +3 Good-Event Intel charges', 'fr': '+5 Boussole & +3 Indices de trésor' })
+								hint: L({ 'zh-TW': '好事件情報 +5 次', 'en': '+5 Good-Event Intel charges', 'fr': '+5 Indices de trésor' })
 							}
 						],
 						onChoose(wareId) {
@@ -938,10 +948,8 @@
 									'fr': 'Vous buvez le breuvage épicé ; une vigueur nouvelle vous anime tandis que les clochettes s\'éloignent dans la nuit.'
 								});
 							} else {
-								game.player.compassEffect = (game.player.compassEffect || 0) + 5;
-								game.player.banditInfo = (game.player.banditInfo || 0) + 3;
-								effects.push({ text: L({ 'zh-TW': '🧭 羅盤洞察 +5', 'en': '🧭 Compass +5', 'fr': '🧭 Boussole +5' }), tone: 'mystic' });
-								effects.push({ text: L({ 'zh-TW': '🗺️ 寶物情報 +3', 'en': '🗺️ Treasure Intel +3', 'fr': '🗺️ Indices +3' }), tone: 'gold' });
+								game.player.banditInfo = (game.player.banditInfo || 0) + 5;
+								effects.push({ text: L({ 'zh-TW': '🗺️ 好事件情報 +5', 'en': '🗺️ Treasure Intel +5', 'fr': '🗺️ Indices +5' }), tone: 'gold' });
 								narrative = L({
 									'zh-TW': '羊皮星圖上標滿了隱藏綠洲與商路捷徑！接下來數步，沙漠對你而言將毫無秘密。',
 									'en': 'The parchment chart reveals every hidden oasis and shortcut ahead — the desert holds no secrets from you now!',
@@ -975,13 +983,13 @@
 						{
 							id: 'aid_guide',
 							icon: '💚',
-							label: L({ 'zh-TW': '將一瓶藥水送給虛弱的商隊嚮導', 'en': 'Give a Healing Potion to the ailing caravan guide', 'fr': 'Offrir une potion au guide affaibli' }),
-							hint: L({ 'zh-TW': '立即獲得羅盤洞察 +3、善惡聲望 +2，且數步後商隊將重謝報恩！', 'en': 'Gain +3 Compass, Karma +2, and the grateful caravan returns with rich gifts later!', 'fr': '+3 Boussole, Karma +2, et la caravane reviendra vous récompenser !' }),
-							costText: L({ 'zh-TW': '🧪 -1 藥水', 'en': '🧪 -1 Potion', 'fr': '🧪 -1 Potion' }),
+							label: L({ 'zh-TW': '花 80 金幣買藥材救治虛弱的商隊嚮導', 'en': 'Spend 80 Gold on medicine for the ailing guide', 'fr': 'Dépenser 80 Or en remèdes pour le guide affaibli' }),
+							hint: L({ 'zh-TW': '立即獲得好事件情報 +3、善惡聲望 +2，且數步後商隊將重謝報恩！', 'en': 'Gain +3 Treasure Intel, Karma +2, and the grateful caravan returns with rich gifts later!', 'fr': '+3 Indices, Karma +2, et la caravane reviendra vous récompenser !' }),
+							costText: '💰 -80',
 							tag: L({ 'zh-TW': '🔮 觸發報恩伏筆', 'en': '🔮 Plants Reunion', 'fr': '🔮 Retrouvailles futures' }),
 							tagType: 'karma',
-							disabled: !canPotion,
-							disabledReason: L(UI_TEXT.notEnoughPotions)
+							disabled: !canAidGuide,
+							disabledReason: L(UI_TEXT.notEnoughGold)
 						},
 						{
 							id: 'enter_bazaar',
@@ -1010,8 +1018,8 @@
 						}
 
 						if (choiceId === 'aid_guide') {
-							game.player.potions -= 1;
-							game.player.compassEffect = (game.player.compassEffect || 0) + 3;
+							game.player.gold -= 80;
+							game.player.banditInfo = (game.player.banditInfo || 0) + 3;
 							AdventureSystem.addKarma(game, 2);
 							AdventureSystem.scheduleFollowup(game, 'followup_grateful_caravan', 4);
 							showMessage(`🐪 ${L({ 'zh-TW': '你救助了商隊嚮導，他發誓日後必定重謝！', 'en': 'You healed the caravan guide — he vows to repay you!', 'fr': 'Vous avez soigné le guide, qui jure de vous remercier !' })}`);
@@ -1019,13 +1027,13 @@
 								icon: '💚',
 								title: L({ 'zh-TW': '沙漠中的善意', 'en': 'Kindness on the Sands', 'fr': 'Bonté dans le désert' }),
 								narrative: L({
-									'zh-TW': '年輕嚮導喝下藥水後氣色迅速好轉，激動地將一枚青銅羅盤塞進你手裡：「恩人，我們趕往綠洲清點貨物後，幾步之內一定追上來報答您！」',
+									'zh-TW': '年輕嚮導服下藥材後氣色迅速好轉，激動地將一張商路情報圖塞進你手裡：「恩人，我們趕往綠洲清點貨物後，幾步之內一定追上來報答您！」',
 									'en': 'Color rushes back to the young guide\'s cheeks. He presses a brass compass into your hand: "Thank you, friend! Once we reach camp, we will catch up with a proper reward!"',
 									'fr': 'Le jeune guide reprend vite des forces et glisse une boussole dans votre main : « Merci infiniment ! Nous vous rattraperons bientôt avec une digne récompense ! »'
 								}),
 								effects: [
-									{ text: L({ 'zh-TW': '🧪 藥水 -1', 'en': '🧪 -1 Potion', 'fr': '🧪 -1 Potion' }), tone: 'bad' },
-									{ text: L({ 'zh-TW': '🧭 羅盤洞察 +3', 'en': '🧭 Compass +3', 'fr': '🧭 Boussole +3' }), tone: 'mystic' },
+									{ text: '💰 -80', tone: 'bad' },
+									{ text: L({ 'zh-TW': '🗺️ 好事件情報 +3', 'en': '🗺️ Treasure Intel +3', 'fr': '🗺️ Indices +3' }), tone: 'mystic' },
 									{ text: '⚖️ Karma +2', tone: 'good' },
 									{ text: L(UI_TEXT.foreshadowPlanted), tone: 'mystic' }
 								],
@@ -1431,7 +1439,7 @@
 
 		followup_anubis_debt() {
 			const game = this;
-			const canPotion = (game.player.potions || 0) >= 1;
+			const canPayDebt = game.player.gold >= 120;
 
 			game.showStoryScene({
 				icon: '🐺',
@@ -1444,13 +1452,13 @@
 				}),
 				choices: [
 					{
-						id: 'purify_potion',
+						id: 'pay_debt_gold',
 						icon: '🧪',
-						label: L({ 'zh-TW': '獻上一瓶藥水淨化契約烙印', 'en': 'Offer a Potion to cleanse the pact mark', 'fr': 'Offrir une potion pour purifier la marque' }),
+						label: L({ 'zh-TW': '奉上 120 金幣淨化契約烙印', 'en': 'Pay 120 Gold to cleanse the pact mark', 'fr': 'Payer 120 Or pour purifier la marque' }),
 						hint: L({ 'zh-TW': '安全解除血契，善惡聲望 +1', 'en': 'Cleanse the debt safely & Karma +1', 'fr': 'Efface la dette sans danger & Karma +1' }),
-						costText: L({ 'zh-TW': '🧪 -1 藥水', 'en': '🧪 -1 Potion', 'fr': '🧪 -1 Potion' }),
-						disabled: !canPotion,
-						disabledReason: L(UI_TEXT.notEnoughPotions)
+						costText: '💰 -120',
+						disabled: !canPayDebt,
+						disabledReason: L(UI_TEXT.notEnoughGold)
 					},
 					{
 						id: 'pay_blood',
@@ -1464,13 +1472,13 @@
 				onChoose(cId) {
 					const effects = [];
 					let narrative = '';
-					if (cId === 'purify_potion') {
-						game.player.potions -= 1;
+					if (cId === 'pay_debt_gold') {
+						game.player.gold -= 120;
 						AdventureSystem.addKarma(game, 1);
-						effects.push({ text: L({ 'zh-TW': '🧪 藥水 -1', 'en': '🧪 -1 Potion', 'fr': '🧪 -1 Potion' }), tone: 'bad' });
+						effects.push({ text: '💰 -120', tone: 'bad' });
 						effects.push({ text: '⚖️ Karma +1', tone: 'good' });
 						narrative = L({
-							'zh-TW': '清澈藥水澆熄了手背上的紫黑咒紋，暗影胡狼點頭致意後消散於風中。',
+							'zh-TW': '金幣化作金粉覆蓋手背上的紫黑咒紋，暗影胡狼點頭致意後消散於風中。',
 							'en': 'The elixir quenches the burning sigil on your hand. The shadow jackal bows once and dissolves into the wind.',
 							'fr': 'La potion apaise la marque brûlante. Le chacal d\'ombre s\'incline puis disparaît dans le vent.'
 						});

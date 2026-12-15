@@ -21,7 +21,26 @@ const Config = {
         MINI_BOSS: { hp: 250, hpPerDiff: 40, atk: 25, atkPerDiff: 8, strength: 2.4 },
 
         // Boss stats for map-final encounters
-        BOSS: { hp: 800, hpPerDiff: 120, atk: 60, atkPerDiff: 15, strength: 4.0 },
+        // 2026-12-15 balance: was hp 800/atk 60 -> final HP 1840 & atk 165 at map Lv.1,
+        // a cliff vs step-39 monsters (HP 220). Now HP (405+120)*2=1050, atk (36+9)*2.2=99
+        // at step 40: hardest fight on the map, ~18 expected turns, 0-1 potions.
+        BOSS: { hp: 405, hpPerDiff: 120, atk: 36, atkPerDiff: 9, strength: 4.0 },
+
+        // 2026-12-15 balance: enemy HP used to be flat across all 40 steps while player
+        // damage grew, so steps 21-39 were trivial. Non-boss enemy HP now ramps
+        // +1.8%/step (step 39 monster HP 220 -> ~374); attack already ramped +3%/step.
+        STEP_HP_RAMP_PER_STEP: 0.018,
+        STEP_ATK_RAMP_PER_STEP: 0.03,
+
+        // Shield stacking cap as a ratio of max HP. Shield used to stack unbounded
+        // (observed 287) making late steps risk-free; 60% of max HP still rewards
+        // shield play without granting a second full health bar.
+        SHIELD_CAP_RATIO: 0.6,
+
+        // Boss corpse-poison damage per turn: was 60+20*diff (=80 at map Lv.1, i.e.
+        // 240 per proc). Now 25+10*diff (=35), pressure without forcing potion use.
+        BOSS_POISON_BASE: 25,
+        BOSS_POISON_PER_DIFF: 10,
 
         // Mini-boss pyramid reduction
         MINI_BOSS_PYRAMID_REDUCTION: 0.8,

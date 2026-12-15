@@ -89,7 +89,7 @@
 
         if (type === 'staff') {
             if (name.includes('星辰')) return 5; // 法杖（非荷魯斯之眼）
-            if (name.includes('伊西斯')) return 13;
+            if (name.includes('伊西斯')) return 5; // 伊西斯的魔杖是法杖，用法杖圖示而非安卡
             if (name.includes('賢者') || name.includes('托特')) return 2;
             return 5;
         }

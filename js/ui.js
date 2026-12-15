@@ -40,6 +40,11 @@ const UIMixin = {
 	 * Update player and enemy status panels
 	 */
 	updateStatus() {
+		// Shield cap: at most SHIELD_CAP_RATIO of max HP (see Config.BATTLE)
+		if (this.player && typeof this.player.shield === 'number' && this.player.max_hp > 0) {
+			const shieldCap = Math.floor(this.player.max_hp * Config.BATTLE.SHIELD_CAP_RATIO);
+			if (this.player.shield > shieldCap) this.player.shield = shieldCap;
+		}
 		const playerStatusEl = DOMRefs.playerStatus;
 		const enemyStatusEl = DOMRefs.enemyStatus;
 
@@ -633,6 +638,7 @@ const UIMixin = {
 	 * @param {Object} config - { icon, badge, title, narrative, effects: [{text, tone}], buttonLabel, onContinue }
 	 */
 	showStoryOutcome(config) {
+		if (typeof this.updateStatus === 'function') this.updateStatus();
 		DOMRefs.disableMovement();
 		this._closeStoryModal();
 
@@ -687,6 +693,14 @@ const UIMixin = {
 				if (!this.inBattle && !this.inShop && !this.currentDirections) {
 					this.generateDirectionHints();
 				}
+			}
+			// Run branch events deferred while the story modal was open
+			if (!this.inStoryEvent && !this.inBattle && Array.isArray(this._pendingStoryBranches)
+				&& this._pendingStoryBranches.length > 0 && typeof this.handleBranchEvents === 'function') {
+				const pendingBranches = this._pendingStoryBranches;
+				this._pendingStoryBranches = null;
+				this.handleBranchEvents(pendingBranches);
+				this.updateStatus();
 			}
 		});
 	},

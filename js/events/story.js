@@ -31,28 +31,13 @@ const StoryEvents = {
         handler() {
             showMessage('👤 一個神秘的陌生人從沙丘後出現...');
             const outcomes = [
-                { type: 'gamble', weight: 30 },
-                { type: 'gift', weight: 30 },
-                { type: 'prophecy', weight: 25 },
-                { type: 'curse', weight: 15 }
+                { type: 'gift', weight: 40 },
+                { type: 'prophecy', weight: 35 },
+                { type: 'curse', weight: 25 }
             ];
             const result = Utils.pickWeightedOutcome(outcomes);
 
-            if (result.type === 'gamble') {
-                if (this.player.gold >= 100) {
-                    showMessage(t('strangerGamble'));
-                    if (Math.random() < 0.5) {
-                        this.player.gold -= 100;
-                        showMessage(t('strangerGambleLost'));
-                    } else {
-                        this.player.gold += 100;
-                        showMessage(t('strangerGambleWon'));
-                    }
-                } else {
-                    showMessage(t('strangerNoGold'));
-                    showMessage(t('strangerLeaves'));
-                }
-            } else if (result.type === 'gift') {
+            if (result.type === 'gift') {
                 const giftType = Math.random();
                 if (giftType < 0.4) {
                     const gold = 80 + Math.floor(Math.random() * 120);
@@ -125,26 +110,12 @@ const StoryEvents = {
 
                 const goldReward = Math.floor(150 * this.difficulty * (1 + Math.random() * 0.5));
                 this.player.gold += goldReward;
-                this.player.compassEffect = 3;
 
                 showMessage(`✨ 商隊感激不盡！獲得 ${goldReward} 金幣`);
-                showMessage('🧭 獲得「沙漠指南針」效果：接下來3次移動將顯示更詳細的方向資訊！');
             } else {
                 showMessage('🛒 商隊願意與你進行特殊交易！');
-                showMessage('💰 他們以優惠價格出售稀有物品...');
-
-                const rareItem = generateItem('rare', this.difficulty);
-                const price = Math.floor(120 * this.difficulty);
-
-                showMessage(`商隊提供：${rareItem.name}（稀有品質）- 只需 ${price} 金幣！`);
-
-                if (this.player.gold >= price) {
-                    this.player.gold -= price;
-                    this.player.inventory.push(rareItem);
-                    showMessage(`✅ 購買成功！獲得 ${rareItem.name}`);
-                } else {
-                    showMessage('❌ 金幣不足，錯過了這次交易機會...');
-                }
+                this.merchantDiscount = 0.8;
+                showMessage('💰 商隊給你一張八折憑證：下次在商店或黑市購物時自動八折。');
             }
         }
     },
@@ -172,7 +143,7 @@ const StoryEvents = {
                     const quality = Math.random() < 0.3 ? 'epic' : 'rare';
                     const item = generateItem(quality, this.difficulty);
                     this.player.inventory.push(item);
-                    showMessage(`✨ 獲得 ${goldReward} 金幣 和 ${item.name}（${item.rarity}）！`);
+                    showMessage(`✨ 獲得 ${goldReward} 金幣 和 ${item.name}（${(typeof this._getRarityText === 'function') ? this._getRarityText(item.rarity) : item.rarity}）！`);
                 } else {
                     showMessage(`✨ 獲得 ${goldReward} 金幣！`);
                 }
@@ -215,9 +186,9 @@ const StoryEvents = {
                 const blessing = blessings[Math.floor(Math.random() * blessings.length)];
 
                 if (blessing.type === 'stats') {
-                    this.player.base_atk += 3;
-                    this.player.base_def += 2;
-                    showMessage(`⚡ ${blessing.desc}！攻擊力 +3，防禦力 +2`);
+                    const blessXp = 60;
+                    this.addXP(blessXp);
+                    showMessage(`⚡ ${blessing.desc}！經驗值 +${blessXp}`);
                 } else if (blessing.type === 'luck') {
                     this.player.luck_combat += 2;
                     this.player.luck_gold += 2;
@@ -267,7 +238,7 @@ const StoryEvents = {
             } else if (result.type === 'fight') {
                 showMessage('⚔️ 你決定與強盜戰鬥！');
                 showMessage('💡 戰鬥提示：擊敗強盜可獲得他們搶奪的財寶！');
-                this.banditsLoot = Math.floor(300 * this.difficulty * (1 + Math.random()));
+                this.player.banditsLoot = Math.floor(300 * this.difficulty * (1 + Math.random()));
                 this.battle('elite');
             } else if (result.type === 'escape') {
                 showMessage('💨 你趁強盜不注意，成功逃脫了！');
@@ -341,7 +312,7 @@ const StoryEvents = {
                 this.player.luck_combat += 1;
                 this.player.luck_gold += 1;
 
-                showMessage(`🎁 獲得：${goldReward} 金幣、${item.name}（${item.rarity}）`);
+                showMessage(`🎁 獲得：${goldReward} 金幣、${item.name}（${(typeof this._getRarityText === 'function') ? this._getRarityText(item.rarity) : item.rarity}）`);
                 showMessage('📚 智慧提升：戰鬥幸運 +1，金幣幸運 +1');
                 showMessage('💡 解謎心得：保持探索精神，向不同方向前進會有不同發現！');
             } else {
@@ -357,88 +328,13 @@ const StoryEvents = {
         }
     },
 
-    desert_oasis: {
-        weight: 5,
-        handler() {
-            showMessage('🌴 你發現了一片隱藏的沙漠綠洲！');
-            showMessage('清澈的泉水、茂密的棕櫚樹...這是沙漠中的奇蹟！');
-
-            const outcomes = [
-                { type: 'full_rest', weight: 40 },
-                { type: 'explore', weight: 35 },
-                { type: 'meditate', weight: 25 }
-            ];
-            const result = Utils.pickWeightedOutcome(outcomes);
-
-            if (result.type === 'full_rest') {
-                showMessage('😌 你決定在綠洲充分休息...');
-
-                this.player.hp = this.player.max_hp;
-                this.player.stamina = this.player.max_stamina;
-
-                const hpBonus = Math.floor(25 * Utils.getMapMultiplier(this.difficulty));
-                const staminaBonus = Math.floor(15 * Utils.getMapMultiplier(this.difficulty));
-                this.player.max_hp += hpBonus;
-                this.player.max_stamina += staminaBonus;
-                this.player.hp = this.player.max_hp;
-                this.player.stamina = this.player.max_stamina;
-
-                this.player.oasisBlessing = 5;
-
-                showMessage('💚 完全恢復！HP和體力全滿！');
-                showMessage(`⬆️ 最大HP +${hpBonus}，最大體力 +${staminaBonus}`);
-                showMessage('✨ 獲得「綠洲祝福」：接下來5次移動，每次自動恢復少量HP和體力！');
-                showMessage('💡 探索提示：休息好後，可以大膽探索更危險的區域！');
-            } else if (result.type === 'explore') {
-                showMessage('🔍 你決定探索綠洲周圍...');
-                showMessage('🌟 在棕櫚樹下，你發現了一個隱藏的寶藏！');
-
-                const hpRecover = Math.floor(this.player.max_hp * 0.6);
-                const staminaRecover = Math.floor(this.player.max_stamina * 0.6);
-                this.player.hp = Math.min(this.player.max_hp, this.player.hp + hpRecover);
-                this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina + staminaRecover);
-
-                const goldReward = Math.floor(200 * this.difficulty * (1 + Math.random()));
-                this.player.gold += goldReward;
-
-                const quality = Math.random() < 0.3 ? 'epic' : 'excellent';
-                const item = generateItem(quality, this.difficulty);
-                this.player.inventory.push(item);
-
-                showMessage(`💚 恢復 ${hpRecover} HP 和 ${staminaRecover} 體力`);
-                showMessage(`🎁 獲得：${goldReward} 金幣、${item.name}（${item.rarity}）`);
-                showMessage('💡 綠洲守護者的話：「勇敢的冒險者，繼續向前吧！」');
-            } else {
-                showMessage('🧘 你在綠洲邊緣盤坐冥想...');
-                showMessage('💫 沙漠的寧靜讓你的心靈得到昇華...');
-
-                const hpRecover = Math.floor(this.player.max_hp * 0.5);
-                const staminaRecover = Math.floor(this.player.max_stamina * 0.5);
-                this.player.hp = Math.min(this.player.max_hp, this.player.hp + hpRecover);
-                this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina + staminaRecover);
-
-                this.player.base_atk += 4;
-                this.player.base_def += 3;
-                this.player.luck_combat += 2;
-
-                showMessage(`💚 恢復 ${hpRecover} HP 和 ${staminaRecover} 體力`);
-                showMessage('⚡ 冥想收穫：攻擊力 +4，防禦力 +3，戰鬥幸運 +2');
-                showMessage('🌟 你感受到內在力量的成長！');
-                showMessage('💡 智者的教誨：「力量來自內心，而非外物。」');
-            }
-
-            showMessage('🗺️ 探索建議：綠洲周圍可能還有其他秘密，多探索不同方向！');
-        }
-    },
-
     cursed_tomb: {
         weight: 5,
         handler() {
             showMessage('⚰️ 你發現了一座被詛咒的古墓...');
             showMessage('💀 墓碑上寫著：「財富與死亡共存於此」');
             const choices = [
-                { id: 'enter_tomb', label: '勇敢進入古墓', weight: 40 },
-                { id: 'perform_ritual', label: '進行驅邪儀式（消耗藥水）', weight: 30 },
+                { id: 'enter_tomb', label: '勇敢進入古墓（可能得寶、受傷或遇守衛）', weight: 40 },
                 { id: 'leave_offering', label: '留下供品後離開（50金幣）', weight: 30 }
             ];
             this.showChoicePanel(
@@ -484,47 +380,12 @@ const StoryEvents = {
                         }
                         this.updateStatus();
                         this.generateDirectionHints();
-                    } else if (choiceId === 'perform_ritual') {
-                        if (this.player.potions > 0) {
-                            this.player.potions--;
-                            showMessage('🕯️ 你使用藥水進行驅邪儀式...');
-                            showMessage('✨ 儀式成功！詛咒被淨化了！');
-                            
-                            this.player.hp = Math.min(this.player.max_hp, this.player.hp + 50);
-                            showMessage('💚 聖光治癒了你：HP +50！');
-                            
-                            showMessage('🚪 你安全地進入了古墓...');
-                            const gold = 200 + Math.floor(Math.random() * 250);
-                            this.player.gold += gold;
-                            showMessage(`💰 獲得 ${gold} 金幣！`);
-                            
-                            const item = generateItem(Math.random() < 0.5 ? 'epic' : 'excellent', this.difficulty);
-                            this.player.inventory.push(item);
-                            showMessage(`⚔️ 獲得淨化後的聖物：${this.formatItem(item)}！`);
-                            
-                            this.player.holyBlessing = 5;
-                            showMessage('✨ 聖光祝福：接下來 5 場戰鬥對不死生物傷害加倍！');
-                        } else {
-                            showMessage('💸 你沒有藥水進行儀式...');
-                            showMessage('😰 只能硬著頭皮進入古墓！');
-                            const damage = 30 + Math.floor(Math.random() * 25);
-                            this.player.hp = Math.max(1, this.player.hp - damage);
-                            showMessage(`受到詛咒傷害 ${damage} 點！`);
-                            
-                            const gold = 100 + Math.floor(Math.random() * 150);
-                            this.player.gold += gold;
-                            showMessage(`💰 勉強找到 ${gold} 金幣。`);
-                        }
-                        this.updateStatus();
-                        this.generateDirectionHints();
                     } else if (choiceId === 'leave_offering') {
                         if (this.player.gold >= 50) {
                             this.player.gold -= 50;
-                            showMessage('🙏 你留下供品以示敬意...');
+                            showMessage('🙏 你留下供品以示敬意（金幣 -50）...');
                             showMessage('✨ 亡靈接受了你的供奉！');
                             
-                            this.player.spiritProtection = 8;
-                            showMessage('👻 亡靈的庇護：接下來 8 場戰鬥防禦力提升 20%！');
                             
                             const xp = 80 + Math.floor(Math.random() * 80);
                             this.addXP(xp);
@@ -579,16 +440,12 @@ const StoryEvents = {
                             this.player.max_stamina += 15;
                             showMessage('🌟 永久能力提升：最大HP +25，最大MP/體力 +15！');
                             
-                            this.player.wellBlessing = 10;
-                            showMessage('💧 生命之泉祝福：接下來 10 場戰鬥每回合恢復 3% HP！');
                         } else if (waterEffect < 0.65) {
                             showMessage('🔮 這是魔力之泉！');
                             this.player.mana = this.player.max_mana;
                             this.player.max_mana += 30;
                             showMessage('✨ 魔力完全恢復並永久提升 30 點！');
                             
-                            this.player.magicAmplify = 8;
-                            showMessage('🌟 魔法增幅：接下來 8 場戰鬥魔法效果提升 30%！');
                             
                             this.player.shield += 40;
                             showMessage('🛡️ 魔力護盾：獲得 40 點護盾！');
@@ -600,15 +457,16 @@ const StoryEvents = {
                             showMessage(`💔 受到 ${damage} 點傷害，最大HP -15！`);
                             
                             showMessage('但你從痛苦中獲得了力量...');
-                            this.player.base_atk += 8;
-                            showMessage('⚔️ 攻擊力永久 +8！');
+                            const painXp = 80;
+                            this.addXP(painXp);
+                            showMessage(`⚔️ 從痛苦中學到教訓：經驗值 +${painXp}！`);
                         }
                         this.updateStatus();
                         this.generateDirectionHints();
                     } else if (choiceId === 'throw_coin') {
                         if (this.player.gold >= 100) {
                             this.player.gold -= 100;
-                            showMessage('🪙 你投入金幣並許下心願...');
+                            showMessage('🪙 你投入 100 金幣並許下心願...');
                             showMessage('✨ 古井回應了你的願望！');
                             
                             const wishResult = Math.random();
@@ -672,8 +530,6 @@ const StoryEvents = {
                             this.addXP(xp);
                             showMessage(`📖 從卷軸中學習：經驗值 +${xp}！`);
                             
-                            this.player.ancientKnowledge = 7;
-                            showMessage('🧙 古代知識：接下來 7 場戰鬥所有技能效果提升 15%！');
                             
                             const gold = 150 + Math.floor(Math.random() * 150);
                             this.player.gold += gold;
@@ -683,147 +539,6 @@ const StoryEvents = {
                             showMessage('🐉 水元素守衛現身！');
                             this.battle('elite');
                             return;
-                        }
-                        this.updateStatus();
-                        this.generateDirectionHints();
-                    }
-                }
-            );
-        }
-    },
-
-    traveling_merchant: {
-        weight: 5,
-        handler() {
-            showMessage('🐪 一支商隊經過，商人向你招手...');
-            showMessage('「旅人，想做筆交易嗎？」');
-            const choices = [
-                { id: 'buy_equipment', label: '購買裝備（價格隨機）', weight: 35 },
-                { id: 'sell_items', label: '出售背包物品（高價收購）', weight: 30 },
-                { id: 'trade_info', label: '用金幣換情報（150金幣）', weight: 35 }
-            ];
-            this.showChoicePanel(
-                '旅行商人',
-                choices,
-                (choiceId) => {
-                    if (choiceId === 'buy_equipment') {
-                        showMessage('🛒 商人展示了他的商品...');
-                        const itemQuality = Math.random();
-                        let rarity, price;
-                        if (itemQuality < 0.15) {
-                            rarity = 'legendary';
-                            price = 800 + Math.floor(Math.random() * 400);
-                        } else if (itemQuality < 0.35) {
-                            rarity = 'epic';
-                            price = 400 + Math.floor(Math.random() * 300);
-                        } else if (itemQuality < 0.65) {
-                            rarity = 'excellent';
-                            price = 200 + Math.floor(Math.random() * 200);
-                        } else {
-                            rarity = 'rare';
-                            price = 100 + Math.floor(Math.random() * 150);
-                        }
-                        
-                        const item = generateItem(rarity, this.difficulty);
-                        showMessage(`⚔️ 商品：${this.formatItem(item)}`);
-                        showMessage(`💰 價格：${price} 金幣`);
-                        
-                        if (this.player.gold >= price) {
-                            showMessage('💸 你支付了金幣購買裝備。');
-                            this.player.gold -= price;
-                            this.player.inventory.push(item);
-                            showMessage('✨ 交易完成！');
-                            
-                            if (Math.random() < 0.3) {
-                                showMessage('🎁 商人還額外贈送了一瓶藥水！');
-                                this.player.potions += 1;
-                            }
-                        } else {
-                            showMessage('💸 你的金幣不足...');
-                            showMessage('😔 商人失望地離開了。');
-                            showMessage('不過他給了你一些旅行建議...');
-                            this.player.luck_gold += 1;
-                            showMessage('🍀 金幣幸運 +1');
-                        }
-                        this.updateStatus();
-                        this.generateDirectionHints();
-                    } else if (choiceId === 'sell_items') {
-                        if (this.player.inventory.length > 0) {
-                            showMessage('💼 商人檢查你的背包...');
-                            const sellCount = Math.min(3, this.player.inventory.length);
-                            let totalGold = 0;
-                            
-                            for (let i = 0; i < sellCount; i++) {
-                                const item = this.player.inventory.shift();
-                                const basePrice = 50;
-                                const rarityMultiplier = item.rarity === 'legendary' ? 8 : 
-                                                       item.rarity === 'epic' ? 5 :
-                                                       item.rarity === 'excellent' ? 3 :
-                                                       item.rarity === 'rare' ? 2 : 1;
-                                const price = basePrice * rarityMultiplier * (1 + Math.random());
-                                totalGold += Math.floor(price);
-                                showMessage(`出售：${this.formatItem(item)} → ${Math.floor(price)} 金幣`);
-                            }
-                            
-                            this.player.gold += totalGold;
-                            showMessage(`💰 總計獲得：${totalGold} 金幣！`);
-                            showMessage('「這是個公平的交易！」');
-                            
-                            if (Math.random() < 0.4) {
-                                const bonus = Math.floor(totalGold * 0.2);
-                                this.player.gold += bonus;
-                                showMessage(`🎁 商人欣賞你的物品，額外支付 ${bonus} 金幣！`);
-                            }
-                        } else {
-                            showMessage('💼 你的背包是空的...');
-                            showMessage('商人笑了笑：「沒關係，這個給你。」');
-                            this.player.potions += 1;
-                            showMessage('🧪 獲得 1 瓶藥水！');
-                        }
-                        this.updateStatus();
-                        this.generateDirectionHints();
-                    } else if (choiceId === 'trade_info') {
-                        if (this.player.gold >= 150) {
-                            this.player.gold -= 150;
-                            showMessage('💰 你支付了 150 金幣。');
-                            showMessage('🗺️ 商人分享了寶貴的情報...');
-                            
-                            const infoType = Math.random();
-                            if (infoType < 0.4) {
-                                showMessage('「前方有一處隱藏的寶藏！」');
-                                this.player.treasureHint = 5;
-                                showMessage('🗺️ 尋寶提示：接下來 5 步內遇到寶箱機率大增！');
-                                
-                                this.player.luck_gold += 2;
-                                showMessage('🍀 金幣幸運 +2！');
-                            } else if (infoType < 0.7) {
-                                showMessage('「我聽說附近有強大的敵人出沒...」');
-                                showMessage('「不過我可以教你一些戰鬥技巧。」');
-                                
-                                const xp = 120 + Math.floor(Math.random() * 100);
-                                this.addXP(xp);
-                                showMessage(`📖 從商人的經驗中學習：經驗值 +${xp}！`);
-                                
-                                this.player.luck_combat += 2;
-                                showMessage('🍀 戰鬥幸運 +2！');
-                                
-                                this.player.combatTips = 6;
-                                showMessage('⚔️ 戰鬥技巧：接下來 6 場戰鬥暴擊率提升！');
-                            } else {
-                                showMessage('「這張地圖標記了安全路線和危險區域。」');
-                                this.player.safetyMap = 8;
-                                showMessage('🗺️ 安全地圖：接下來 8 步內降低遇敵機率！');
-                                
-                                this.player.hp = Math.min(this.player.max_hp, this.player.hp + 40);
-                                this.player.potions += 2;
-                                showMessage('💚 商人還給了你補給：恢復 40 HP，獲得 2 瓶藥水！');
-                            }
-                        } else {
-                            showMessage('💸 你沒有足夠的金幣...');
-                            showMessage('商人嘆了口氣：「那我免費告訴你一點。」');
-                            showMessage('「在沙漠中，水和運氣同樣重要。」');
-                            this.player.luck_gold += 1;
-                            showMessage('🍀 金幣幸運 +1');
                         }
                         this.updateStatus();
                         this.generateDirectionHints();
@@ -863,8 +578,6 @@ const StoryEvents = {
                             showMessage(`獲得：${this.formatItem(weapon)}！`);
                             
                             showMessage('✨ 這把武器似乎蘊含著戰士的靈魂...');
-                            this.player.warriorSpirit = 8;
-                            showMessage('👻 戰士之魂：接下來 8 場戰鬥物理攻擊力提升 25%！');
                         } else if (findRoll < 0.75) {
                             showMessage('🛡️ 你找到了一些還能使用的裝備...');
                             const itemCount = 1 + Math.floor(Math.random() * 2);
@@ -893,8 +606,6 @@ const StoryEvents = {
                         this.player.shield += 40;
                         showMessage('💚 英靈的祝福：恢復 50 HP，獲得 40 點護盾！');
                         
-                        this.player.heroicBlessing = 10;
-                        showMessage('⚔️ 英雄祝福：接下來 10 場戰鬥全屬性提升 15%！');
                         
                         const xp = 100 + Math.floor(Math.random() * 100);
                         this.addXP(xp);
@@ -917,15 +628,12 @@ const StoryEvents = {
                         this.addXP(xp);
                         showMessage(`📖 戰術知識大增：經驗值 +${xp}！`);
                         
-                        this.player.tacticalMind = 10;
-                        showMessage('🧠 戰術大師：接下來 10 場戰鬥連擊機率提升！');
                         
                         this.player.luck_combat += 3;
                         showMessage('🍀 戰鬥幸運 +3！');
                         
-                        this.player.base_atk += 5;
-                        this.player.base_def += 5;
-                        showMessage('⚔️🛡️ 永久提升：攻擊力 +5，防禦力 +5！');
+                        this.player.shield += 30;
+                        showMessage('🛡️ 依戰術布置好防線：護盾 +30！');
                         
                         if (Math.random() < 0.6) {
                             const gold = 150 + Math.floor(Math.random() * 200);
@@ -964,8 +672,6 @@ const StoryEvents = {
                         this.player.mana = this.player.max_mana;
                         showMessage('🌟 永久提升：最大HP +30，最大魔力 +40！');
                         
-                        this.player.cosmicInsight = 12;
-                        showMessage('🌌 宇宙洞察：接下來 12 場戰鬥技能冷卻減少 20%！');
                         
                         const xp = 120 + Math.floor(Math.random() * 120);
                         this.addXP(xp);
@@ -985,8 +691,6 @@ const StoryEvents = {
                             this.player.luck_gold += 4;
                             showMessage('🍀 大幅幸運提升：戰鬥/金幣幸運各 +4！');
                             
-                            this.player.starBlessing = 15;
-                            showMessage('⭐ 星辰祝福：接下來 15 場戰鬥暴擊率和掉寶率大增！');
                             
                             const gold = 200 + Math.floor(Math.random() * 300);
                             this.player.gold += gold;
@@ -1012,8 +716,6 @@ const StoryEvents = {
                             showMessage(`💔 精神受創：受到 ${damage} 點傷害！`);
                             
                             showMessage('但知道危險反而能讓你更加警惕！');
-                            this.player.dangerSense = 10;
-                            showMessage('👁️ 危險感知：接下來 10 場戰鬥閃避率大幅提升！');
                         }
                         this.updateStatus();
                         this.generateDirectionHints();
@@ -1033,8 +735,6 @@ const StoryEvents = {
                             this.addXP(xp);
                             showMessage(`📖 夢境中的智慧：經驗值 +${xp}！`);
                             
-                            this.player.dreamPower = 8;
-                            showMessage('💭 夢境之力：接下來 8 場戰鬥所有技能效果提升 20%！');
                         } else if (dreamReward < 0.7) {
                             const gold = 150 + Math.floor(Math.random() * 200);
                             this.player.gold += gold;

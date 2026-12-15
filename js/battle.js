@@ -192,8 +192,11 @@ const BattleMixin = {
 	// Use a modest per-step multiplier to avoid exploding values (e.g., +3% per step)
 	const progressSteps = this.inPyramid ? (this.pyramidSteps || 0) : (this.map_steps || 0);
 	if (progressSteps > 0) {
-		const progressAtkBoost = 1 + (progressSteps * 0.03); // 3% per step
-		atkMultiplier *= progressAtkBoost;
+		atkMultiplier *= 1 + progressSteps * B.STEP_ATK_RAMP_PER_STEP;
+		// Smooth HP ramp for normal-map non-boss enemies (boss base stats are tuned separately)
+		if (!this.inPyramid && type !== 'boss') {
+			hpMultiplier *= 1 + progressSteps * B.STEP_HP_RAMP_PER_STEP;
+		}
 	}
 		// Get enemy type base stats from Config (support boss)
 		const stats = type === 'boss' ? B.BOSS
@@ -281,12 +284,6 @@ const BattleMixin = {
 		if (Math.random() < fleeChance) {
 			this._pendingBattleBranches = null;
 			showMessage(t('fleeSuccess'));
-			if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') {
-				const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
-				App.setStoryHeadline(lang === 'en' ? '🧭 Fled safely — choose your next direction.'
-					: lang === 'fr' ? '🧭 Fuite réussie — choisissez votre direction.'
-					: '🧭 成功逃離戰鬥！請選擇下一個前進方向。');
-			}
 			this.inBattle = false;
 			if (typeof BattleStage !== 'undefined') {
 				BattleStage.playFlee();
@@ -375,7 +372,7 @@ const BattleMixin = {
 							}
 						} else {
 							// 每回合失血隨難度提高：基礎 60，難度每級額外 +20
-							const perTick = Math.floor(60 + this.difficulty * 20);
+							const perTick = Math.floor(Config.BATTLE.BOSS_POISON_BASE + this.difficulty * Config.BATTLE.BOSS_POISON_PER_DIFF);
 							// Use addDebuffStack helper to allow stacking (boss stacks are unlimited)
 							try {
 								this.addDebuffStack(this.player, 'corpse_poison', perTick, 3, 'boss', null);
@@ -1197,6 +1194,12 @@ const BattleMixin = {
 	 */
 	_handleLootDrop(pyramidMultiplier, enemyTypeMultiplier) {
 		let dropped = null;
+		// Record every dropped item for the map-end summary (boss drops included)
+		const recordDrop = (item) => {
+			if (!item || !item.name) return;
+			this._mapSummary = this._mapSummary || { battlesWon: 0, goldEarned: 0, expEarned: 0, droppedItems: [] };
+			this._mapSummary.droppedItems.push(item.name);
+		};
 
 		if (this.inPyramid) {
 			// Pyramid rewards: guaranteed drop on elite/mini_boss/boss, 75% on normal pyramid enemies
@@ -1215,7 +1218,7 @@ const BattleMixin = {
 				if (candidateItems.length > 0) {
 					const baseItem = candidateItems[Math.floor(Math.random() * candidateItems.length)];
 					dropped = cloneItem(baseItem, targetRarity, true);
-					this.addItemToInventory(dropped);
+					this.addItemToInventory(dropped); recordDrop(dropped);
 				}
 			}
 		} else {
@@ -1230,7 +1233,7 @@ const BattleMixin = {
 					const rarity = Utils.pickWeightedRarity(weights);
 					const baseItem = ITEMS[Math.floor(Math.random() * ITEMS.length)];
 					dropped = cloneItem(baseItem, rarity);
-					this.addItemToInventory(dropped);
+					this.addItemToInventory(dropped); recordDrop(dropped);
 				}
 				return;
 			}
@@ -1242,7 +1245,7 @@ const BattleMixin = {
 					const rarity = Utils.pickWeightedRarity(weights);
 					const baseItem = ITEMS[Math.floor(Math.random() * ITEMS.length)];
 					dropped = cloneItem(baseItem, rarity);
-					this.addItemToInventory(dropped);
+					this.addItemToInventory(dropped); recordDrop(dropped);
 				}
 			} else if (enemyTypeMultiplier === 2) { // elite
 				const weights = [15,40,15,20,10];
@@ -1256,7 +1259,7 @@ const BattleMixin = {
 						const rarity = Utils.pickWeightedRarity(weights);
 						const baseItem = ITEMS[Math.floor(Math.random() * ITEMS.length)];
 						dropped = cloneItem(baseItem, rarity);
-						this.addItemToInventory(dropped);
+						this.addItemToInventory(dropped); recordDrop(dropped);
 						console.log(`Elite dropped item ${i+1}:`, dropped.name, rarity);
 					}
 				} else {
@@ -1269,13 +1272,9 @@ const BattleMixin = {
 				if (rollRarity !== 'common') {
 					const baseItem = ITEMS[Math.floor(Math.random()*ITEMS.length)];
 					dropped = cloneItem(baseItem, rollRarity);
-					this.addItemToInventory(dropped);
+					this.addItemToInventory(dropped); recordDrop(dropped);
 				}
 			}
-		}
-		if (dropped && dropped.name) {
-			this._mapSummary = this._mapSummary || { battlesWon: 0, goldEarned: 0, expEarned: 0, droppedItems: [] };
-			this._mapSummary.droppedItems.push(dropped.name);
 		}
 	},
 

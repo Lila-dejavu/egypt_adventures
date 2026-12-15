@@ -19,6 +19,7 @@ const ShopsMixin = {
 		const panel = DOMRefs.blackmarketPanel;
 		const itemsDiv = DOMRefs.blackmarketItems;
 		if (!panel || !itemsDiv) {
+			this.inShop = false;
 			showMessage(t('blackMarketError'));
 			return;
 		}
@@ -106,6 +107,7 @@ const ShopsMixin = {
 	 * Trading post - buy supplies and sell equipment
 	 */
 	tradingPost() {
+		this.inShop = true;
 		showMessage(t('tradingPostFound'));
 		showMessage(t('tradingPostDesc'));
 
@@ -233,6 +235,8 @@ const ShopsMixin = {
 				// Data attribute: use slot for equipped, idx for inventory
 				const dataAttr = isEquipped ? `data-slot="${entry.slot}"` : `data-idx="${entry.idx}"`;
 				const nextEnhanceCost = Math.floor(100 * Math.pow(1.6, item.enhanceLevel || 0));
+				const nextEnhanceTarget = (item.enhanceLevel || 0) + 1;
+				const nextEnhanceRate = nextEnhanceTarget <= 3 ? 100 : Math.round(Math.max(0.05, 1 - (nextEnhanceTarget - 3) * 0.12) * 100);
 				const rarityText = (typeof game._getRarityText === 'function') ? game._getRarityText(item.rarity) : item.rarity;
 
 				html += `
@@ -242,7 +246,7 @@ const ShopsMixin = {
 							<div style="font-size: 0.75em; color: #666;">${rarityText}${item.isPyramid ? ' 🔺' : ''}</div>
 						</div>
 						<div style="display:flex; gap:6px; align-items:center;">
-							<button class="tp-enhance-btn" ${dataAttr} style="padding: 5px 10px; background: #f39c12; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; white-space: nowrap; touch-action: manipulation;">${t('enhanceBtn')} (${nextEnhanceCost})</button>
+							<button class="tp-enhance-btn" ${dataAttr} style="padding: 5px 10px; background: #f39c12; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; white-space: nowrap; touch-action: manipulation;" title="${nextEnhanceRate}%">${t('enhanceBtn')} (${nextEnhanceCost}，${nextEnhanceRate}%)</button>
 							${isEquipped ? '' : `<button class="tp-sell-btn" data-idx="${entry.idx}" data-price="${basePrice}" style="padding: 5px 10px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; white-space: nowrap; touch-action: manipulation;">${t('sellBtn')} ${basePrice}</button>`}
 						</div>
 					</div>
@@ -291,7 +295,7 @@ const ShopsMixin = {
 					// Calculate cost (grows with level)
 					const cost = Math.floor(100 * Math.pow(1.6, currentLevel));
 					if (game.player.gold < cost) {
-						showMessage(`❌ ${t('enhanceCost')}`);
+						showMessage(`❌ ${t('notEnoughGold')}（${t('enhanceBtn')} ${cost} ${t('gold')}）`);
 						return;
 					}
 
@@ -367,6 +371,7 @@ const ShopsMixin = {
 		const closeBtn = document.getElementById('tp-close');
 		if (closeBtn) {
 			closeBtn.addEventListener('click', () => {
+				game.inShop = false;
 				document.body.removeChild(panel);
 				showMessage(t('leftStation'));
 				DOMRefs.enableMovement();

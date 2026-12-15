@@ -7,7 +7,7 @@ const ChoiceEvents = {
         handler() {
             showMessage('🌪️ 巨大的沙塵暴即將來襲！你發現了一個避難所...');
             const choices = [
-                { id: 'enter_cave', label: '進入洞穴避難（安全但可能遇到居民）', weight: 35 },
+                { id: 'enter_cave', label: '進入洞穴避難（可能休息、得禮物或遇野獸）', weight: 35 },
                 { id: 'ruins_shelter', label: '躲進廢墟（可搜尋物資但不穩固）', weight: 35 },
                 { id: 'brave_storm', label: '硬撐沙塵暴繼續前進（消耗體力但節省時間）', weight: 30 }
             ];
@@ -74,85 +74,11 @@ const ChoiceEvents = {
                             this.player.luck_combat += 1;
                             showMessage('💎 在暴風中前行鍛鍊了你的意志，戰鬥幸運 +1！');
                         }
-                        this.map_steps += 1;
-                        showMessage(`🏃 你成功穿越了沙塵暴區域，地圖進度額外 +1（${this.map_steps}/${this.map_goal}）！`);
+                        showMessage('🏃 你成功穿越了沙塵暴區域！');
                         needsDirectionHints = true;
                     }
 
                     if (needsDirectionHints) {
-                        this.updateStatus();
-                        this.generateDirectionHints();
-                    }
-                }
-            );
-        }
-    },
-
-    wandering_alchemist: {
-        weight: 5,
-        handler() {
-            showMessage('🧙 你遇到了一位流浪的煉金術師...');
-            const choices = [
-                { id: 'buy_potion', label: '購買藥水（80 金幣/瓶）', weight: 30 },
-                { id: 'trade_gold', label: '用金幣換取特殊藥劑', weight: 35 },
-                { id: 'learn_alchemy', label: '學習煉金知識（消耗時間但獲得永久效果）', weight: 35 }
-            ];
-            this.showChoicePanel(
-                '煉金術師的提議',
-                choices,
-                (choiceId) => {
-                    if (choiceId === 'buy_potion') {
-                        const potionPrice = 80;
-                        const maxPotions = Math.floor(this.player.gold / potionPrice);
-                        if (maxPotions === 0) {
-                            showMessage('💸 你的金幣不夠購買藥水。');
-                            showMessage('🧙 煉金術師：「等你有錢了再來吧。」');
-                        } else {
-                            const buyCount = Math.min(3, maxPotions);
-                            const totalCost = buyCount * potionPrice;
-                            this.player.gold -= totalCost;
-                            this.player.potions += buyCount;
-                            showMessage(`🧪 你花費 ${totalCost} 金幣購買了 ${buyCount} 瓶高品質藥水！`);
-                        }
-                        this.updateStatus();
-                        this.generateDirectionHints();
-                    } else if (choiceId === 'trade_gold') {
-                        const elixirCost = 150;
-                        if (this.player.gold < elixirCost) {
-                            showMessage('💸 你沒有足夠的金幣（需要 150 金幣）。');
-                        } else {
-                            this.player.gold -= elixirCost;
-                            const elixirType = Math.random();
-                            if (elixirType < 0.33) {
-                                this.player.max_hp += 40;
-                                this.player.hp = Math.min(this.player.max_hp, this.player.hp + 40);
-                                showMessage('💪 你獲得了力量藥劑！最大HP永久 +40！');
-                            } else if (elixirType < 0.66) {
-                                this.player.max_stamina += 30;
-                                this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina + 30);
-                                showMessage('🏃 你獲得了敏捷藥劑！最大體力永久 +30！');
-                            } else {
-                                this.player.luck_combat += 3;
-                                this.player.luck_gold += 2;
-                                showMessage('🍀 你獲得了幸運藥劑！戰鬥幸運 +3，金幣幸運 +2！');
-                            }
-                        }
-                        this.updateStatus();
-                        this.generateDirectionHints();
-                    } else if (choiceId === 'learn_alchemy') {
-                        showMessage('📚 煉金術師開始教導你煉金的奧秘...');
-                        const xp = 70 + Math.floor(Math.random() * 50);
-                        this.addXP(xp);
-                        this.player.stamina = Math.max(0, this.player.stamina - 20);
-                        showMessage('😓 學習很累人，消耗 20 體力。');
-                        if (!this.player.alchemyKnowledge) {
-                            this.player.alchemyKnowledge = true;
-                            showMessage('✨ 你學會了基礎煉金術！');
-                            showMessage('🧪 從現在開始，使用藥水時額外恢復 20% HP！');
-                        } else {
-                            this.player.potions += 2;
-                            showMessage('📖 你的煉金知識更加精進，獲得 2 瓶藥水！');
-                        }
                         this.updateStatus();
                         this.generateDirectionHints();
                     }
@@ -212,8 +138,6 @@ const ChoiceEvents = {
                             this.addXP(xp);
                         } else if (touchRoll < 0.65) {
                             showMessage('🌀 石碑的魔法將你傳送到了另一個地方！');
-                            this.map_steps += 2;
-                            showMessage(`📍 地圖進度 +2（${this.map_steps}/${this.map_goal}）`);
                             const gold = 50 + Math.floor(Math.random() * 50);
                             this.player.gold += gold;
                             showMessage(`💰 你在新地點發現了 ${gold} 金幣！`);
@@ -252,8 +176,6 @@ const ChoiceEvents = {
                 (choiceId) => {
                     if (choiceId === 'fight') {
                         showMessage(t('evt_js_events_choices_js_253'));
-                        this.enemy.isBeastPack = true;
-                        this.enemy.beastPackRemaining = 2;
                         this.battle('monster');
                     } else if (choiceId === 'scare') {
                         const staminaCost = 30;
@@ -282,12 +204,12 @@ const ChoiceEvents = {
 
                         }
                     } else if (choiceId === 'negotiate') {
-                        if (this.player.potions < 1) {
+                        if (this.player.stamina < 20) {
                             showMessage(t('evt_js_events_choices_js_279'));
                             showMessage(t('evt_js_events_choices_js_284'));
                             this.battle('monster');
                         } else {
-                            this.player.potions -= 1;
+                            this.player.stamina -= 20;
                             showMessage(t('evt_js_events_choices_js_288'));
                             showMessage(t('evt_js_events_choices_js_289'));
                             const giftRoll = Math.random();
@@ -329,8 +251,8 @@ const ChoiceEvents = {
                         const prayRoll = Math.random();
                         if (prayRoll < 0.5) {
                             showMessage('✨ 月神回應了你的祈禱！');
-                            this.player.moonBlessing = 5;
-                            showMessage('🌙 你獲得月神祝福，接下來 5 場戰鬥暴擊率大幅提升！');
+                            this.player.shield += 30;
+                            showMessage('🌙 你獲得月神祝福：護盾 +30！');
                             const xp = 60 + Math.floor(Math.random() * 40);
                             this.addXP(xp);
                         } else if (prayRoll < 0.8) {
@@ -519,88 +441,6 @@ const ChoiceEvents = {
         }
     },
 
-    sphinx_riddle: {
-        weight: 5,
-        handler() {
-            showMessage('🦁 你遇到了傳說中的斯芬克斯！');
-            showMessage('「旅人啊，回答我的謎題，或者接受挑戰...」');
-            const choices = [
-                { id: 'answer_riddle', label: '嘗試回答謎題（考驗智慧）', weight: 40 },
-                { id: 'bargain', label: '請求用財富換取通行（需200金幣）', weight: 30 },
-                { id: 'challenge', label: '拒絕並挑戰斯芬克斯', weight: 30 }
-            ];
-            this.showChoicePanel(
-                '斯芬克斯的謎題',
-                choices,
-                (choiceId) => {
-                    if (choiceId === 'answer_riddle') {
-                        showMessage('🤔 斯芬克斯提出了謎題：「什麼東西早上四條腿，中午兩條腿，晚上三條腿？」');
-                        const intelligence = Math.random();
-                        if (intelligence < 0.4) {
-                            showMessage('💡 「答案是...人！」');
-                            showMessage('✨ 「正確！你的智慧令我欽佩。」');
-                            showMessage('🎁 斯芬克斯賜予你珍貴的獎勵！');
-                            
-                            const gold = 200 + Math.floor(Math.random() * 200);
-                            this.player.gold += gold;
-                            showMessage(`💰 獲得 ${gold} 金幣！`);
-                            
-                            const item = generateItem(Math.random() < 0.5 ? 'epic' : 'excellent', this.difficulty);
-                            this.player.inventory.push(item);
-                            showMessage(`⚔️ 獲得史詩裝備：${this.formatItem(item)}！`);
-                            
-                            this.player.max_hp += 30;
-                            this.player.max_mana += 20;
-                            this.player.max_stamina += 20;
-                            showMessage('🌟 智慧的力量永久提升你的能力：最大HP +30，最大魔力/體力 +20！');
-                            
-                            const xp = 150 + Math.floor(Math.random() * 100);
-                            this.addXP(xp);
-                        } else if (intelligence < 0.7) {
-                            showMessage('😅 「答案是...四腳獸？」');
-                            showMessage('「錯誤。不過我欣賞你的勇氣。」');
-                            const gold = 50 + Math.floor(Math.random() * 100);
-                            this.player.gold += gold;
-                            showMessage(`💰 斯芬克斯給了你一些金幣作為安慰：${gold} 金幣。`);
-                            const xp = 40;
-                            this.addXP(xp);
-                        } else {
-                            showMessage('😰 你答錯了，斯芬克斯憤怒了！');
-                            showMessage('「無知者不配通過此地！」');
-                            const damage = 40 + Math.floor(Math.random() * 30);
-                            this.player.hp = Math.max(1, this.player.hp - damage);
-                            showMessage(`⚡ 魔法懲罰造成 ${damage} 點傷害！`);
-                        }
-                        this.updateStatus();
-                        this.generateDirectionHints();
-                    } else if (choiceId === 'bargain') {
-                        if (this.player.gold >= 200) {
-                            this.player.gold -= 200;
-                            showMessage('💰 你獻上了 200 金幣。');
-                            showMessage('「財富也是一種智慧...你可以通過。」');
-                            const item = generateItem('rare', this.difficulty);
-                            this.player.inventory.push(item);
-                            showMessage(`🎁 斯芬克斯作為回禮給了你：${this.formatItem(item)}`);
-                            this.player.luck_gold += 2;
-                            showMessage('✨ 斯芬克斯的祝福：金幣幸運 +2！');
-                        } else {
-                            showMessage('💸 你沒有足夠的金幣...');
-                            showMessage('「既無智慧也無財富，那就用力量證明自己吧！」');
-                            this.battle('elite');
-                            return;
-                        }
-                        this.updateStatus();
-                        this.generateDirectionHints();
-                    } else if (choiceId === 'challenge') {
-                        showMessage('⚔️ 「愚蠢的凡人，敢挑戰我！」');
-                        showMessage('💪 你將面對斯芬克斯的考驗！');
-                        this.battle('mini_boss');
-                    }
-                }
-            );
-        }
-    },
-
     desert_temple: {
         weight: 5,
         handler() {
@@ -621,8 +461,8 @@ const ChoiceEvents = {
                         if (sunTrial < 0.4) {
                             showMessage('🔥 神殿認可了你的力量！');
                             showMessage('✨ 太陽神賜予你火焰的祝福！');
-                            this.player.fireBless = 8;
-                            showMessage('🔥 接下來 8 場戰鬥，攻擊附帶火焰傷害！');
+                            this.player.luck_combat += 2;
+                            showMessage('🔥 太陽神的祝福：戰鬥幸運 +2！');
                             this.player.max_stamina += 30;
                             this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina + 30);
                             showMessage('💪 力量湧入身體：最大體力 +30！');
@@ -802,8 +642,8 @@ const ChoiceEvents = {
                         this.player.shield += 50;
                         showMessage('🛡️ 時空護盾：獲得 50 點護盾！');
                         
-                        this.player.timeBlessing = 5;
-                        showMessage('⏰ 時間祝福：接下來 5 場戰鬥，所有屬性提升 20%！');
+                        this.player.luck_combat += 2;
+                        showMessage('⏰ 時間祝福：戰鬥幸運 +2！');
                         
                         const item = generateItem(Math.random() < 0.5 ? 'excellent' : 'rare', this.difficulty);
                         this.player.inventory.push(item);
@@ -825,8 +665,6 @@ const ChoiceEvents = {
                             this.player.luck_gold += 3;
                             showMessage('🍀 大幅幸運提升：戰鬥幸運 +4，金幣幸運 +3！');
                             
-                            this.player.futureVision = 10;
-                            showMessage('🔮 預知能力：接下來 10 場戰鬥閃避率大幅提升！');
                             
                             const gold = 180 + Math.floor(Math.random() * 220);
                             this.player.gold += gold;
@@ -855,8 +693,8 @@ const ChoiceEvents = {
                             showMessage('💔 恐懼削弱了你：最大HP -15！');
                             
                             showMessage('但你下定決心要改變命運！');
-                            this.player.determination = 5;
-                            showMessage('💪 決心：接下來 5 場戰鬥傷害提升 25%！');
+                            this.player.shield += 30;
+                            showMessage('💪 決心化作防線：護盾 +30！');
                         }
                         this.updateStatus();
                         this.generateDirectionHints();
@@ -872,8 +710,8 @@ const ChoiceEvents = {
             showMessage('🧞 沙漠中突然冒出一縷青煙...一個精靈出現了！');
             showMessage('「我可以實現你的一個願望...但這是有代價的。」');
             const choices = [
-                { id: 'wish_power', label: '許願獲得力量', weight: 35 },
-                { id: 'wish_wealth', label: '許願獲得財富', weight: 35 },
+                { id: 'wish_power', label: '許願獲得力量（可能付出 30% 金幣）', weight: 35 },
+                { id: 'wish_wealth', label: '許願獲得財富（可能損失最大HP）', weight: 35 },
                 { id: 'wish_wisdom', label: '許願獲得智慧', weight: 30 }
             ];
             this.showChoicePanel(
@@ -891,8 +729,8 @@ const ChoiceEvents = {
                             this.player.stamina = this.player.max_stamina;
                             showMessage('💓 永久提升：最大HP +50，最大體力 +35！');
                             
-                            this.player.djinnPower = 8;
-                            showMessage('⚡ 精靈之力：接下來 8 場戰鬥攻擊力提升 30%！');
+                            this.player.luck_combat += 2;
+                            showMessage('⚡ 精靈之力：戰鬥幸運 +2！');
                             
                             const item = generateItem(Math.random() < 0.4 ? 'epic' : 'excellent', this.difficulty);
                             this.player.inventory.push(item);
@@ -907,8 +745,8 @@ const ChoiceEvents = {
                             this.player.max_stamina += 25;
                             showMessage('💪 但獲得了力量：最大HP +35，最大體力 +25！');
                             
-                            this.player.djinnPower = 6;
-                            showMessage('⚡ 精靈之力：接下來 6 場戰鬥攻擊力提升 25%！');
+                            this.player.luck_combat += 2;
+                            showMessage('⚡ 精靈之力：戰鬥幸運 +2！');
                         }
                         this.updateStatus();
                         this.generateDirectionHints();
@@ -917,14 +755,14 @@ const ChoiceEvents = {
                         const wealthRoll = Math.random();
                         if (wealthRoll < 0.5) {
                             showMessage('✨ 金幣從天而降！');
-                            const gold = 400 + Math.floor(Math.random() * 400);
+                            const gold = 250 + Math.floor(Math.random() * 200);
                             this.player.gold += gold;
                             showMessage(`💰💰💰 獲得巨額金幣：${gold}！`);
                             
                             this.player.luck_gold += 4;
                             showMessage('🍀 精靈的祝福：金幣幸運 +4！');
                             
-                            const itemCount = 2;
+                            const itemCount = 1;
                             for (let i = 0; i < itemCount; i++) {
                                 const item = generateItem(Math.random() < 0.4 ? 'excellent' : 'rare', this.difficulty);
                                 this.player.inventory.push(item);
@@ -962,8 +800,8 @@ const ChoiceEvents = {
                         this.player.luck_gold += 2;
                         showMessage('🍀 全面幸運提升：戰鬥幸運 +3，金幣幸運 +2！');
                         
-                        this.player.potions += 3;
-                        showMessage('🧪 獲得 3 瓶智慧藥水！');
+                        this.player.potions += 1;
+                        showMessage('🧪 獲得 1 瓶藥水！');
                         
                         const wisdomRoll = Math.random();
                         if (wisdomRoll < 0.6) {
@@ -1009,8 +847,8 @@ const ChoiceEvents = {
                         this.player.max_hp += 40;
                         showMessage('💪 掌握了強化身體的秘訣：最大HP +40，最大體力 +30！');
                         
-                        this.player.martialMastery = 10;
-                        showMessage('🥋 武術精通：接下來 10 場戰鬥，物理傷害提升 20%！');
+                        this.player.luck_combat += 2;
+                        showMessage('🥋 武術精通：戰鬥幸運 +2！');
                         
                         if (Math.random() < 0.5) {
                             const weapon = generateItem(Math.random() < 0.4 ? 'epic' : 'excellent', this.difficulty);
@@ -1034,8 +872,8 @@ const ChoiceEvents = {
                         this.player.max_hp += 30;
                         showMessage('🔮 魔力大幅提升：最大HP +30，最大魔力 +50！');
                         
-                        this.player.arcaneKnowledge = 10;
-                        showMessage('✨ 奧術知識：接下來 10 場戰鬥，魔法傷害提升 25%！');
+                        this.player.luck_combat += 2;
+                        showMessage('✨ 奧術知識：戰鬥幸運 +2！');
                         
                         this.player.shield += 40;
                         showMessage('🛡️ 學會了魔法護盾：獲得 40 點護盾！');
@@ -1078,8 +916,9 @@ const ChoiceEvents = {
                         
                         if (Math.random() < 0.4) {
                             showMessage('🗺️ 你還找到了一張藏寶圖！');
-                            this.player.treasureMap = true;
-                            showMessage('💎 下次遇到寶藏事件時會有額外獎勵！');
+                            const mapGold = 80;
+                            this.player.gold += mapGold;
+                            showMessage(`💎 依藏寶圖找到 ${mapGold} 金幣！`);
                         }
                         
                         this.updateStatus();

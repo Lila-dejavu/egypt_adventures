@@ -29,7 +29,6 @@ const GameState = {
             // Temporary effects
             oasisBlessing: 0,
             banditInfo: 0,
-            compassEffect: 0,
             // Temporary buffs container (e.g., on-hit temporary attack/penetration)
             temp_buffs: {}
             ,

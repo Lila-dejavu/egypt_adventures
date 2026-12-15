@@ -46,27 +46,27 @@ const NavigationMixin = {
 			}
 		});
 
-		// Caravan rest guarantee: ensure at least one caravan rest per map
+		// Trading post guarantee: ensure at least one shop per map
 		if (!this.inPyramid && !this.hasEncounteredCaravanRest) {
 			const progressRatio = this.map_steps / (this.map_goal || 40);
 			const dirKeys = Object.keys(directions);
 
-			// If map progress > 60% and no caravan rest yet, force one direction to have it
+			// If map progress > 60% and no trading post yet, force one direction to have it
 			if (progressRatio >= 0.6) {
 				const targetDir = dirKeys[Math.floor(Math.random() * dirKeys.length)];
-				directions[targetDir].main = 'caravan_rest';
+				directions[targetDir].main = 'trading_post';
 				directions[targetDir].branches = [];
-				showMessage('🏪 你感覺前方不遠處有驛站的氣息...');
+				showMessage('🏪 你感覺前方不遠處有交易站的氣息...');
 			} else if (progressRatio >= 0.3 && Math.random() < 0.4) {
-				// After 30% progress, 40% chance to spawn caravan in one direction
+				// After 30% progress, 40% chance to spawn a trading post in one direction
 				const targetDir = dirKeys[Math.floor(Math.random() * dirKeys.length)];
-				directions[targetDir].main = 'caravan_rest';
+				directions[targetDir].main = 'trading_post';
 			}
 		}
 
 		// Bandit info effect: increase good event probability
 		if (this.player.banditInfo && this.player.banditInfo > 0) {
-			const goodEvents = ['merchant', 'oasis', 'buried_treasure', 'ancient_shrine', 'caravan_rest', 'trading_post', 'desert_oasis'];
+			const goodEvents = ['oasis', 'buried_treasure', 'ancient_shrine', 'trading_post'];
 			const dirKeys = Object.keys(directions);
 			const targetDir = dirKeys[Math.floor(Math.random() * dirKeys.length)];
 			const goodEvent = goodEvents[Math.floor(Math.random() * goodEvents.length)];
@@ -141,15 +141,13 @@ const NavigationMixin = {
 			'monster': ['ambush', 'treasure_drop', 'ally_join', 'escape_route'],
 			'elite': ['epic_loot', 'curse', 'power_surge', 'boss_insight'],
 			'mini_boss': ['legendary_loot', 'god_blessing', 'ancient_power', 'hidden_passage'],
-			'merchant': ['discount', 'rare_item', 'trade_quest', 'caravan_info'],
 			'black_market': ['stolen_goods', 'black_contract', 'smuggler_route', 'forbidden_item'],
 			'oasis': ['healing_spring', 'hidden_treasure', 'desert_guide', 'oasis_blessing'],
 			'sandstorm': ['lost_items', 'shelter_find', 'storm_vision', 'sand_curse'],
 			'pyramid': ['secret_chamber', 'pharaoh_curse', 'divine_trial', 'treasure_vault'],
 			'ancient_shrine': ['god_trial', 'divine_gift', 'ancient_wisdom', 'curse_removal'],
 			'buried_treasure': ['trap_avoid', 'double_loot', 'treasure_map', 'curse_item'],
-			'dead_traveler': ['dying_wish', 'revenge_quest', 'inherited_skill', 'cursed_item'],
-			'caravan_rest': ['trade_opportunity', 'rest_bonus', 'caravan_quest', 'guide_hire'],
+			'dead_traveler': ['dying_wish', 'revenge_quest', 'inherited_skill', 'curse_item'],
 			'empty': ['mirage', 'buried_cache', 'desert_spirit', 'quicksand']
 		};
 
@@ -416,8 +414,8 @@ const NavigationMixin = {
 			AdventureSystem.markCompleted(this, event);
 		}
 
-		// Special case: caravan_rest sets a flag
-		if (event === 'caravan_rest') {
+		// Special case: trading_post sets the guaranteed-shop flag
+		if (event === 'trading_post') {
 			this.hasEncounteredCaravanRest = true;
 		}
 
