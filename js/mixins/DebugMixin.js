@@ -148,6 +148,8 @@ const DebugSystem = {
 					<button class="debug-btn" id="debug-equip-flame">火焰劍</button>
 					<button class="debug-btn" id="debug-unequip-weapon">卸武器</button>
 					<button class="debug-btn" id="debug-open-bag">開背包</button>
+<button class="debug-btn" id="debug-add-steel-crit">加鋼鐵劍(+15%暴)</button>
+<button class="debug-btn" id="debug-test-revive">測試藥水復活</button>
 					<button class="debug-btn" id="debug-open-event">綠洲事件</button>
 					<button class="debug-btn" id="debug-board-reset">棋盤開局</button>
 					<button class="debug-btn" id="debug-board-10">棋盤走10格</button>
@@ -468,8 +470,8 @@ const DebugSystem = {
 			const enhanceLevel = Math.floor(Math.random() * 10) + 1;
 
 			const newItem = Object.assign({}, item, { rarity, enhanceLevel }, extraAttributes);
-			game.player.inventory.push(newItem);
-			showMessage(`🛠️ Debug: 獲得 ${game.formatItem(newItem)}`);
+			game.addItemToInventory(newItem);
+			game.updateStatus();
 		});
 
 		document.getElementById('debug-start-battle').addEventListener('click', () => {
@@ -539,6 +541,40 @@ const DebugSystem = {
 			if (typeof game.unequipItem === 'function') game.unequipItem('weapon');
 			self.debugMode = false;
 			self.debugPanel.style.display = 'none';
+		});
+
+		const addSteelBtn = document.getElementById('debug-add-steel-crit');
+		if (addSteelBtn) addSteelBtn.addEventListener('click', () => {
+			if (!game.player) return;
+			// Ensure baseline crit is 20% (base 8% + equipped amulet +12%) if no amulet equipped yet
+			if (!game.player.equipment.amulet) {
+				game.player.equipment.amulet = { name: '鷹眼護符', slot: 'amulet', crit_rate: 12, rarity: 'rare' };
+			}
+			game.addItemToInventory({
+				name: '鋼鐵劍',
+				slot: 'weapon',
+				type: 'melee',
+				atk: 13,
+				stamina_bonus: 25,
+				crit_rate: 15,
+				rarity: 'epic'
+			});
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
+			game.updateStatus();
+		});
+
+		const testReviveBtn = document.getElementById('debug-test-revive');
+		if (testReviveBtn) testReviveBtn.addEventListener('click', () => {
+			if (!game.player) return;
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
+			game.player.hp = 0;
+			game.player.stamina = 0;
+			if (typeof game._checkPlayerDeath === 'function') {
+				game._checkPlayerDeath();
+			}
+			game.updateStatus();
 		});
 
 		const openBagBtn = document.getElementById('debug-open-bag');

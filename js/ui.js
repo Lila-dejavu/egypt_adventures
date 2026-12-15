@@ -183,11 +183,15 @@ const UIMixin = {
 			const playerBuffDisplayHtml = _fmtDisplay(playerBuffHtml || '');
 			const styleBadgeHtml = _fmtDisplay(styleBadge);
 
+			const potionDescText = (typeof App !== 'undefined' && typeof App.getPotionDescription === 'function')
+				? App.getPotionDescription()
+				: '藥水：死亡時自動復活並回復全部體力，平常不需要使用。';
+
 			playerStatusEl.innerHTML = `
 				<div class="stat-label stat-header-row">
 					<span>${t('player')} Lv.${this.player.level}</span>
 					<span class="header-pills">
-						<span class="potion-pill${lowPotCls}" title="${t('potions')}">${potIcon}×${this.player.potions || 0}</span>
+						<span class="potion-pill${lowPotCls}" data-potion-info="1" role="button" tabindex="0" title="${potionDescText}">${potIcon}×${this.player.potions || 0}</span>
 						<span class="style-pill">${styleBadgeHtml}</span>
 					</span>
 				</div>
@@ -199,7 +203,7 @@ const UIMixin = {
 					<div>${t('stamina')}: ${this.player.stamina}/${this.player.max_stamina}</div>
 					<div>${t('mana') || '魔力'}: ${this.player.mana || 0}/${this.player.max_mana || 0}</div>
 					<div>${t('shield')}: ${this.player.shield}</div>
-					<div>${potIcon}${t('potions')}: ${this.player.potions}</div>
+					<div class="potion-stat-item" data-potion-info="1" role="button" tabindex="0" title="${potionDescText}">${potIcon}${t('potions')}: ${this.player.potions}</div>
 					<div>${goldIcon}${t('gold')}: ${this.player.gold}</div>
 					<div>${t('luckCombat')}: ${this.player.luck_combat}</div>
 					<div>${t('luckGoldShort')}: ${this.player.luck_gold}</div>
@@ -308,7 +312,7 @@ const UIMixin = {
 						<span class="stage-enemy-hp">${t('hp')} ${Math.max(0, this.enemy.hp)}/${this.enemy.max_hp}</span>
 					</div>
 					<div class="stage-enemy-meta">
-						<span class="stage-potion-pill${stageLowPotCls}">${this._spriteIcon('item_07.png')} ${t('potions')} ×${this.player.potions || 0}</span>
+						<span class="stage-potion-pill${stageLowPotCls}" data-potion-info="1" role="button" tabindex="0">${this._spriteIcon('item_07.png')} ${t('potions')} ×${this.player.potions || 0}</span>
 						<span>${strengthLabel}</span>
 						<span class="stage-enemy-atk${urgentCls}">${t('attackIn')}: ${this.enemy.turnsToAttack}</span>
 						${enemyTags.join('')}
@@ -392,7 +396,11 @@ const UIMixin = {
 			html += `<hr/><div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 10px; border-radius: 6px; color: white; margin: 8px 0;"><strong>⚡ ${t('setBonus')} (${setBonus.pieces}/3): ${bonusTitle}</strong><br/>${statsSummary}</div>`;
 		}
 
-		html += `<hr/><div class="equip-section-head">${this._spriteIcon('item_09.png')}<strong>${t('inventory')}</strong> <span class="equip-bag-resources">${this._spriteIcon('item_07.png')}×${this.player.potions || 0} &nbsp;${this._spriteIcon('item_15.png')}${this.player.gold || 0}</span></div>`;
+		const bagPotionDesc = (typeof App !== 'undefined' && typeof App.getPotionDescription === 'function')
+			? App.getPotionDescription()
+			: '藥水：死亡時自動復活並回復全部體力，平常不需要使用。';
+		html += `<hr/><div class="equip-section-head">${this._spriteIcon('item_09.png')}<strong>${t('inventory')}</strong> <span class="equip-bag-resources"><span data-potion-info="1" role="button" tabindex="0" title="${bagPotionDesc}">${this._spriteIcon('item_07.png')}×${this.player.potions || 0}</span> &nbsp;${this._spriteIcon('item_15.png')}${this.player.gold || 0}</span></div>`;
+		html += `<div class="equip-potion-note">${this._spriteIcon('item_07.png')}${bagPotionDesc}</div>`;
 		const inv = this.player.inventory;
 		let shown = 0;
 
@@ -443,32 +451,30 @@ const UIMixin = {
 
 		const game = this;
 
-		// Bind equip buttons
-		setTimeout(() => {
-			Array.from(content.querySelectorAll('.equip-now')).forEach(b => {
-				b.addEventListener('click', () => {
-					const idx = parseInt(b.getAttribute('data-idx'));
-					game.equipItem(idx);
-					game.showEquipmentPanel(filterSlot);
-				});
+		// Bind equip buttons immediately (no 50ms delay that can cause double-click races)
+		Array.from(content.querySelectorAll('.equip-now')).forEach(b => {
+			b.addEventListener('click', () => {
+				const idx = parseInt(b.getAttribute('data-idx'));
+				game.equipItem(idx);
+				game.showEquipmentPanel(filterSlot);
 			});
+		});
 
-			// Inline unequip/equip buttons
-			Array.from(content.querySelectorAll('.unequip-inline')).forEach(b => {
-				b.addEventListener('click', () => {
-					const slot = b.getAttribute('data-slot');
-					game.unequipItem(slot);
-					game.showEquipmentPanel(filterSlot);
-				});
+		// Inline unequip/equip buttons
+		Array.from(content.querySelectorAll('.unequip-inline')).forEach(b => {
+			b.addEventListener('click', () => {
+				const slot = b.getAttribute('data-slot');
+				game.unequipItem(slot);
+				game.showEquipmentPanel(filterSlot);
 			});
+		});
 
-			Array.from(content.querySelectorAll('.open-equip-inline')).forEach(b => {
-				b.addEventListener('click', () => {
-					const slot = b.getAttribute('data-slot');
-					game.showEquipmentPanel(slot);
-				});
+		Array.from(content.querySelectorAll('.open-equip-inline')).forEach(b => {
+			b.addEventListener('click', () => {
+				const slot = b.getAttribute('data-slot');
+				game.showEquipmentPanel(slot);
 			});
-		}, 50);
+		});
 	},
 
 	/**

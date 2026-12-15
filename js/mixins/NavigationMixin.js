@@ -8,9 +8,10 @@
  */
 const NavigationMixin = {
 	/**
-	 * Generate direction hints with branch paths
+	 * Prepare direction event paths for 前/左/右 without printing preview hints.
+	 * Used by the metro-line route map so each direction maps to an existing event.
 	 */
-	generateDirectionHints() {
+	prepareDirectionEvents() {
 		// Handle oasis blessing effect (auto-recovery)
 		if (this.player.oasisBlessing && this.player.oasisBlessing > 0) {
 			const healAmount = Math.floor(this.player.max_hp * 0.05);
@@ -47,7 +48,7 @@ const NavigationMixin = {
 
 		// Caravan rest guarantee: ensure at least one caravan rest per map
 		if (!this.inPyramid && !this.hasEncounteredCaravanRest) {
-			const progressRatio = this.map_steps / this.map_goal;
+			const progressRatio = this.map_steps / (this.map_goal || 40);
 			const dirKeys = Object.keys(directions);
 
 			// If map progress > 60% and no caravan rest yet, force one direction to have it
@@ -87,8 +88,15 @@ const NavigationMixin = {
 			});
 		}
 
-		// Store current direction event mapping
 		this.currentDirections = directions;
+		return directions;
+	},
+
+	/**
+	 * Generate direction hints with branch paths
+	 */
+	generateDirectionHints() {
+		const directions = this.prepareDirectionEvents();
 
 		// Hint key pools by event type (storing keys lets renderDirectionHints re-translate cleanly on language switch)
 		const hintKeyPools = {

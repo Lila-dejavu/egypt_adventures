@@ -264,6 +264,112 @@ const EquipmentMixin = {
 	},
 
 	/**
+	 * Add an item to inventory ONLY (no stat changes, no stat messages).
+	 * Displays: 「獲得{物品名}，已放入背包。」
+	 * @param {Object} item - Item object to add
+	 * @param {Object} [opts] - { silent?: boolean }
+	 * @returns {Object|null}
+	 */
+	addItemToInventory(item, opts = {}) {
+		if (!item || !this.player) return null;
+		if (!Array.isArray(this.player.inventory)) this.player.inventory = [];
+		// Ensure unequipped item never carries stale applied stat markers
+		if (item._appliedStats) delete item._appliedStats;
+		this.player.inventory.push(item);
+
+		if (!opts.silent) {
+			const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+			const locName = (typeof localizeTerm === 'function') ? localizeTerm(item.name) : (item.name || '');
+			const fullName = (item.isPyramid && item.affixName)
+				? `${typeof localizeTerm === 'function' ? localizeTerm(item.affixName) : item.affixName}${locName}`
+				: locName;
+			const msg = lang === 'en' ? `Obtained ${fullName}, added to bag.`
+				: lang === 'fr' ? `Obtenu : ${fullName}, ajouté au sac.`
+				: `獲得${fullName}，已放入背包。`;
+			showMessage(msg);
+		}
+		return item;
+	},
+
+	/**
+	 * Remove applied stateful bonuses from an equipped item exactly once
+	 * @private
+	 */
+	_removeEquippedItemBonuses(it, announce = true) {
+		if (!it || !this.player) return;
+		const applied = it._appliedStats || {
+			luck_gold: Number(it.luck_gold) || 0,
+			luck_combat: Number(it.luck_combat) || 0,
+			max_hp_bonus: Number(it.max_hp_bonus) || 0,
+			stamina_bonus: Number(it.stamina_bonus) || 0,
+			mana_bonus: Number(it.mana_bonus) || 0
+		};
+		delete it._appliedStats;
+
+		if (applied.luck_gold) {
+			this.player.luck_gold = Math.max(0, (this.player.luck_gold || 0) - applied.luck_gold);
+			if (announce) showMessage(`${t('goldLuckRemaining')} -${applied.luck_gold}（${t('remaining')} ${this.player.luck_gold}）。`);
+		}
+		if (applied.luck_combat) {
+			this.player.luck_combat = Math.max(0, (this.player.luck_combat || 0) - applied.luck_combat);
+		}
+		if (applied.max_hp_bonus) {
+			this.player.max_hp = Math.max(1, (this.player.max_hp || 100) - applied.max_hp_bonus);
+			this.player.hp = Math.min(this.player.max_hp, this.player.hp);
+			if (announce) showMessage(`${t('maxHpBonus')} -${applied.max_hp_bonus}`);
+		}
+		if (applied.stamina_bonus) {
+			this.player.max_stamina = Math.max(1, (this.player.max_stamina || 50) - applied.stamina_bonus);
+			this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina);
+			if (announce) showMessage(`${t('maxStaminaBonus')} -${applied.stamina_bonus}`);
+		}
+		if (applied.mana_bonus) {
+			this.player.max_mana = Math.max(0, (this.player.max_mana || 0) - applied.mana_bonus);
+			this.player.mana = Math.min(this.player.max_mana, this.player.mana || 0);
+			if (announce) showMessage(`${t('maxManaBonus')} -${applied.mana_bonus}`);
+		}
+	},
+
+	/**
+	 * Apply stateful bonuses of an equipped item exactly once
+	 * @private
+	 */
+	_applyEquippedItemBonuses(it) {
+		if (!it || !this.player || it._appliedStats) return;
+		const applied = {
+			luck_gold: Number(it.luck_gold) || 0,
+			luck_combat: Number(it.luck_combat) || 0,
+			max_hp_bonus: Number(it.max_hp_bonus) || 0,
+			stamina_bonus: Number(it.stamina_bonus) || 0,
+			mana_bonus: Number(it.mana_bonus) || 0
+		};
+		it._appliedStats = applied;
+
+		if (applied.luck_gold) {
+			this.player.luck_gold = (this.player.luck_gold || 0) + applied.luck_gold;
+			showMessage(`${t('gainedGoldLuck')} +${applied.luck_gold}`);
+		}
+		if (applied.luck_combat) {
+			this.player.luck_combat = (this.player.luck_combat || 0) + applied.luck_combat;
+		}
+		if (applied.max_hp_bonus) {
+			this.player.max_hp = (this.player.max_hp || 100) + applied.max_hp_bonus;
+			this.player.hp = Math.min(this.player.max_hp, (this.player.hp || 0) + applied.max_hp_bonus);
+			showMessage(`${t('maxHpBonus')} +${applied.max_hp_bonus}`);
+		}
+		if (applied.stamina_bonus) {
+			this.player.max_stamina = (this.player.max_stamina || 50) + applied.stamina_bonus;
+			this.player.stamina = Math.min(this.player.max_stamina, (this.player.stamina || 0) + applied.stamina_bonus);
+			showMessage(`${t('maxStaminaBonus')} +${applied.stamina_bonus}`);
+		}
+		if (applied.mana_bonus) {
+			this.player.max_mana = (this.player.max_mana || 0) + applied.mana_bonus;
+			this.player.mana = Math.min(this.player.max_mana, (this.player.mana || 0) + applied.mana_bonus);
+			showMessage(`${t('maxManaBonus')} +${applied.mana_bonus}`);
+		}
+	},
+
+	/**
 	 * Equip item from inventory
 	 * @param {number} index - Inventory index
 	 */
@@ -273,64 +379,22 @@ const EquipmentMixin = {
 
 		if (it.slot && this.player.equipment.hasOwnProperty(it.slot)) {
 			const prevSet = this.getActiveSetBonus();
+			// Remove new item from inventory first so rapid double-clicks cannot re-equip the same item
+			this.player.inventory.splice(index, 1);
+
 			// Check if slot already has equipment, unequip first
 			const oldEquipment = this.player.equipment[it.slot];
 			if (oldEquipment) {
-				// Remove old equipment bonuses
-				if (oldEquipment.luck_gold) {
-					this.player.luck_gold = Math.max(0, this.player.luck_gold - (oldEquipment.luck_gold || 0));
-				}
-				if (oldEquipment.luck_combat) {
-					this.player.luck_combat = Math.max(0, this.player.luck_combat - (oldEquipment.luck_combat || 0));
-				}
-				if (oldEquipment.max_hp_bonus) {
-					this.player.max_hp = Math.max(1, this.player.max_hp - oldEquipment.max_hp_bonus);
-					this.player.hp = Math.min(this.player.max_hp, this.player.hp);
-				}
-				if (oldEquipment.stamina_bonus) {
-					this.player.max_stamina = Math.max(1, this.player.max_stamina - oldEquipment.stamina_bonus);
-					this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina);
-				}
-				if (oldEquipment.mana_bonus) {
-					this.player.max_mana = Math.max(0, (this.player.max_mana || 0) - oldEquipment.mana_bonus);
-					this.player.mana = Math.min(this.player.max_mana, this.player.mana || 0);
-				}
-				// Return old equipment to inventory
+				this._removeEquippedItemBonuses(oldEquipment, false);
 				this.player.inventory.push(oldEquipment);
 				showMessage(`${t('unequipped')} ${oldEquipment.name}, ${t('addedToInventory')}.`);
 			}
 
-			// Equip new item
+			// Equip new item and apply bonuses once
 			this.player.equipment[it.slot] = it;
 			const slotLabel = t(it.slot) !== it.slot ? t(it.slot) : it.slot;
 			showMessage(`${t('equipTo')} ${it.name} ${t('to')} ${slotLabel}`);
-
-			// Apply new equipment bonuses
-			if (it.luck_gold) {
-				this.player.luck_gold += it.luck_gold;
-				showMessage(`${t('gainedGoldLuck')} +${it.luck_gold}`);
-			}
-			if (it.luck_combat) {
-				this.player.luck_combat += it.luck_combat;
-			}
-			if (it.max_hp_bonus) {
-				this.player.max_hp += it.max_hp_bonus;
-				this.player.hp = Math.min(this.player.max_hp, this.player.hp + it.max_hp_bonus);
-				showMessage(`${t('maxHpBonus')} +${it.max_hp_bonus}`);
-			}
-			if (it.stamina_bonus) {
-				this.player.max_stamina += it.stamina_bonus;
-				this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina + it.stamina_bonus);
-				showMessage(`${t('maxStaminaBonus')} +${it.stamina_bonus}`);
-			}
-			if (it.mana_bonus) {
-				this.player.max_mana = (this.player.max_mana || 0) + it.mana_bonus;
-				this.player.mana = Math.min(this.player.max_mana, (this.player.mana || 0) + it.mana_bonus);
-				showMessage(`${t('maxManaBonus')} +${it.mana_bonus}`);
-			}
-
-			// Remove new item from inventory
-			this.player.inventory.splice(index, 1);
+			this._applyEquippedItemBonuses(it);
 
 			// Sync any set bonus transitions (2pc / 3pc)
 			const nextSet = this.getActiveSetBonus();
@@ -353,33 +417,10 @@ const EquipmentMixin = {
 
 		const prevSet = this.getActiveSetBonus();
 		const it = this.player.equipment[slot];
-		this.player.inventory.push(it);
 		this.player.equipment[slot] = null;
+		this._removeEquippedItemBonuses(it, true);
+		this.player.inventory.push(it);
 		showMessage(`${t('unequipped')} ${it.name}, ${t('addedToInventory')}.`);
-
-		// Remove equipment bonuses
-		if (it.luck_gold) {
-			this.player.luck_gold = Math.max(0, this.player.luck_gold - (it.luck_gold || 0));
-			showMessage(`${t('goldLuckRemaining')} -${it.luck_gold}（${t('remaining')} ${this.player.luck_gold}）。`);
-		}
-		if (it.luck_combat) {
-			this.player.luck_combat = Math.max(0, this.player.luck_combat - (it.luck_combat || 0));
-		}
-		if (it.max_hp_bonus) {
-			this.player.max_hp = Math.max(1, this.player.max_hp - it.max_hp_bonus);
-			this.player.hp = Math.min(this.player.max_hp, this.player.hp);
-			showMessage(`${t('maxHpBonus')} -${it.max_hp_bonus}`);
-		}
-		if (it.stamina_bonus) {
-			this.player.max_stamina = Math.max(1, this.player.max_stamina - it.stamina_bonus);
-			this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina);
-			showMessage(`${t('maxStaminaBonus')} -${it.stamina_bonus}`);
-		}
-		if (it.mana_bonus) {
-			this.player.max_mana = Math.max(0, (this.player.max_mana || 0) - it.mana_bonus);
-			this.player.mana = Math.min(this.player.max_mana, this.player.mana || 0);
-			showMessage(`${t('maxManaBonus')} -${it.mana_bonus}`);
-		}
 
 		const nextSet = this.getActiveSetBonus();
 		this._syncSetStatefulBonuses(prevSet, nextSet);

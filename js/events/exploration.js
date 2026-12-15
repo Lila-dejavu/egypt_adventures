@@ -68,16 +68,14 @@ const ExplorationEvents = {
                     if (rr < acc) { rarity = rarities[i]; break; }
                 }
                 const newItem = Object.assign({}, item, { rarity });
-                this.player.inventory.push(newItem);
-                showMessage(`⚔️ 你在遺體旁找到了 ${this.formatItem(newItem)}！`);
-                showMessage('（已加入背包）');
+                this.addItemToInventory(newItem);
             } else if (result.type === 'gold_and_item') {
                 const gold = 50 + Math.floor(Math.random() * 100);
                 this.player.gold += gold;
                 const item = ITEMS[Math.floor(Math.random() * ITEMS.length)];
                 const newItem = Object.assign({}, item, { rarity: 'common' });
-                this.player.inventory.push(newItem);
-                showMessage(`💰 你找到了 ${gold} 金幣和 ${newItem.name}！`);
+                showMessage(`💰 你找到了 ${gold} 金幣。`);
+                this.addItemToInventory(newItem);
             } else if (result.type === 'gold') {
                 const gold = 30 + Math.floor(Math.random() * 70);
                 this.player.gold += gold;
@@ -181,8 +179,7 @@ const ExplorationEvents = {
                 if (rarityRoll < 0.15) rarity = 'epic';
                 else if (rarityRoll < 0.45) rarity = 'rare';
                 const newItem = Object.assign({}, item, { rarity });
-                this.player.inventory.push(newItem);
-                showMessage(`⚱️ 你在遺跡中找到了古代神器 ${this.formatItem(newItem)}！`);
+                this.addItemToInventory(newItem);
             } else if (result.type === 'inscription') {
                 const mapMultiplier = Utils.getMapMultiplier(this.difficulty);
                 const xp = Math.floor((40 + Math.floor(Math.random() * 60)) * mapMultiplier);
@@ -224,8 +221,7 @@ const ExplorationEvents = {
             } else if (result.type === 'trade_items') {
                 const item = ITEMS[Math.floor(Math.random() * ITEMS.length)];
                 const newItem = Object.assign({}, item, { rarity: 'common' });
-                this.player.inventory.push(newItem);
-                showMessage(`🎁 遊牧民贈送你一件 ${newItem.name}（已加入背包）`);
+                this.addItemToInventory(newItem);
             } else if (result.type === 'quest') {
                 const mapMultiplier = Utils.getMapMultiplier(this.difficulty);
                 const xp = Math.floor((30 + Math.floor(Math.random() * 40)) * mapMultiplier);

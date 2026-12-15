@@ -234,7 +234,7 @@ function updateUILanguage() {
 }
 
 /**
- * Update map/pyramid step progress label
+ * Update map/pyramid step progress label & bar from the same single source of truth
  */
 function updateMapInfoText() {
 	const mapInfo = document.getElementById('map-info');
@@ -243,12 +243,20 @@ function updateMapInfoText() {
 	if (prefixSpan) {
 		prefixSpan.textContent = t('remainingSteps');
 	}
+	if (typeof BoardMap !== 'undefined' && typeof BoardMap.updateProgressUI === 'function') {
+		BoardMap.updateProgressUI();
+		return;
+	}
 	const stepsSpan = document.getElementById('map-steps');
-	if (stepsSpan && window.game) {
-		const steps = game.inPyramid ? game.pyramidSteps : game.map_steps;
-		const maxSteps = game.inPyramid ? game.pyramidMaxSteps : game.map_goal;
-		const prefix = game.inPyramid ? '🔺 ' : '';
-		stepsSpan.textContent = `${prefix}${steps}/${maxSteps}`;
+	const fillEl = document.getElementById('board-progress-fill');
+	if (window.game) {
+		const inPyr = !!game.inPyramid;
+		const maxSteps = inPyr ? (game.pyramidMaxSteps || 8) : (game.map_goal || 40);
+		const steps = Math.max(0, Math.min(maxSteps, inPyr ? (game.pyramidSteps || 0) : (game.map_steps || 0)));
+		const pct = maxSteps > 0 ? Math.max(0, Math.min(100, Math.round((steps / maxSteps) * 100))) : 0;
+		const prefix = inPyr ? '🔺 ' : '';
+		if (stepsSpan) stepsSpan.textContent = `${prefix}${steps}/${maxSteps}`;
+		if (fillEl) fillEl.style.width = `${pct}%`;
 	}
 }
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <title>Egypt Adventures</title>
-    <link rel="stylesheet" href="style.css?v=20261215-22">
+    <link rel="stylesheet" href="style.css?v=20261215-26">
 </head>
 <body>
     <div id="game-container">
@@ -48,7 +48,7 @@
                     <div id="board-map-wrap" class="board-map-wrap">
                         <div class="board-map-frame">
                             <div id="board-loading-hint" class="board-loading-hint" aria-live="polite">地圖載入中…</div>
-                            <div id="board-grid" class="board-grid"></div>
+                            <svg id="route-svg" class="route-svg" viewBox="0 0 150 100" preserveAspectRatio="none" aria-hidden="true"></svg>
                             <div class="board-cursor-layer" aria-hidden="true">
                                 <div id="board-cursor" class="board-cursor">
                                     <img class="board-cursor-hero" src="images/sprites/hero_noweapon.png" alt="">
@@ -57,11 +57,11 @@
                         </div>
                         <div id="map-info" class="board-progress-footer">
                             <div class="board-progress-meta">
-                                <span id="map-zone-label"><span data-i18n-prefix="remainingSteps">已開格</span>: <strong id="map-steps">1/40</strong></span>
+                                <span id="map-zone-label"><span data-i18n-prefix="remainingSteps">探索進度</span>: <strong id="map-steps">0/40</strong></span>
                                 <span id="map-diff-badge" class="map-diff-badge">Lv.1</span>
                             </div>
                             <div class="board-progress-track">
-                                <div id="board-progress-fill" class="board-progress-fill" style="width:2.5%"></div>
+                                <div id="board-progress-fill" class="board-progress-fill" style="width:0%"></div>
                             </div>
                         </div>
                     </div>
@@ -129,10 +129,10 @@
             <button id="submit-btn" data-i18n="submit" type="button">送出</button>
         </div>
     </div>
-    <script src="i18n.js?v=20261215-19"></script>
+    <script src="i18n.js?v=20261215-26"></script>
     <!-- Core modules -->
     <script src="js/ui/DOMRefs.js?v=20261215-22"></script>
-    <script src="js/core/App.js?v=20261215-22"></script>
+    <script src="js/core/App.js?v=20261215-26"></script>
     <script src="js/core/GameState.js?v=20261210-04"></script>
     <script src="js/core/Config.js"></script>
     <script src="js/data.js?v=20261210-07"></script>
@@ -145,14 +145,14 @@
     <script src="js/events/registry.js?v=20261210-06"></script>
     <script src="js/events/travel.js"></script>
     <script src="js/events/commerce.js"></script>
-    <script src="js/events/exploration.js"></script>
+    <script src="js/events/exploration.js?v=20261215-25"></script>
     <script src="js/events/story.js"></script>
     <script src="js/events/choices.js"></script>
     <script src="js/events/immersive.js?v=20261210-06"></script>
     <script src="js/events/branchHandlers.js"></script>
     <!-- Game modules -->
-    <script src="js/equipment.js?v=20261215-10"></script>
-    <script src="js/ui.js?v=20261215-22"></script>
+    <script src="js/equipment.js?v=20261215-25"></script>
+    <script src="js/ui.js?v=20261215-26"></script>
     <script src="js/combat/EnemyGenerator.js?v=20261215-13"></script>
     <script src="js/core/bloodline_data.js?v=20261210-09"></script>
     <script src="js/core/Bloodline.js?v=20261210-09"></script>
@@ -161,18 +161,18 @@
     <script src="js/core/archer_skills.js?v=20261210-07"></script>
     <script src="js/core/desert_mage_skills.js?v=20261210-07"></script>
     <script src="js/battleStage.js?v=20261215-22"></script>
-    <script src="js/battle.js?v=20261215-22"></script>
-    <script src="js/shops.js"></script>
+    <script src="js/battle.js?v=20261215-26"></script>
+    <script src="js/shops.js?v=20261215-25"></script>
     <script src="js/slotMachine.js?v=20261215-22"></script>
-    <script src="js/boardMap.js?v=20261215-22"></script>
+    <script src="js/boardMap.js?v=20261215-26"></script>
     <!-- Mixins -->
-    <script src="js/mixins/PersistenceMixin.js?v=20261215-12"></script>
+    <script src="js/mixins/PersistenceMixin.js?v=20261215-24"></script>
     <script src="js/mixins/DungeonMixin.js?v=20261215-13"></script>
-    <script src="js/mixins/NavigationMixin.js?v=20261215-13"></script>
+    <script src="js/mixins/NavigationMixin.js?v=20261215-23"></script>
     <script src="js/mixins/XPMixin.js"></script>
-    <script src="js/mixins/DebugMixin.js?v=20261215-13"></script>
+    <script src="js/mixins/DebugMixin.js?v=20261215-26"></script>
     <script src="js/mixins/BloodlineMixin.js?v=20261210-08"></script>
     <script src="js/mixins/NewGamePlusMixin.js"></script>
-    <script src="main.js?v=20261215-12"></script>
+    <script src="main.js?v=20261215-26"></script>
 </body>
 </html>

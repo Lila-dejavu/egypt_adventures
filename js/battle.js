@@ -1209,9 +1209,7 @@ const BattleMixin = {
 				if (candidateItems.length > 0) {
 					const baseItem = candidateItems[Math.floor(Math.random() * candidateItems.length)];
 					dropped = cloneItem(baseItem, targetRarity, true);
-					this.player.inventory.push(dropped);
-					const wepHint = dropped && dropped.slot === 'weapon' ? '（請點擊右側「裝備」開啟背包裝備）' : '';
-					showMessage(`  ✨ 獲得 ${this.formatItem(dropped)}${wepHint}`);
+					this.addItemToInventory(dropped);
 				}
 			}
 		} else {
@@ -1226,9 +1224,7 @@ const BattleMixin = {
 					const rarity = Utils.pickWeightedRarity(weights);
 					const baseItem = ITEMS[Math.floor(Math.random() * ITEMS.length)];
 					dropped = cloneItem(baseItem, rarity);
-					this.player.inventory.push(dropped);
-					const wepHint = dropped && dropped.slot === 'weapon' ? '（請點擊右側「裝備」開啟背包裝備）' : '';
-					showMessage(`  獲得 ${this.formatItem(dropped)}${wepHint}`);
+					this.addItemToInventory(dropped);
 				}
 				return;
 			}
@@ -1240,9 +1236,7 @@ const BattleMixin = {
 					const rarity = Utils.pickWeightedRarity(weights);
 					const baseItem = ITEMS[Math.floor(Math.random() * ITEMS.length)];
 					dropped = cloneItem(baseItem, rarity);
-					this.player.inventory.push(dropped);
-					const wepHint = dropped && dropped.slot === 'weapon' ? '（請點擊右側「裝備」開啟背包裝備）' : '';
-					showMessage(`  獲得 ${this.formatItem(dropped)}${wepHint}`);
+					this.addItemToInventory(dropped);
 				}
 			} else if (enemyTypeMultiplier === 2) { // elite
 				const weights = [15,40,15,20,10];
@@ -1256,10 +1250,8 @@ const BattleMixin = {
 						const rarity = Utils.pickWeightedRarity(weights);
 						const baseItem = ITEMS[Math.floor(Math.random() * ITEMS.length)];
 						dropped = cloneItem(baseItem, rarity);
-						this.player.inventory.push(dropped);
+						this.addItemToInventory(dropped);
 						console.log(`Elite dropped item ${i+1}:`, dropped.name, rarity);
-						const wepHint = dropped && dropped.slot === 'weapon' ? '（請點擊右側「裝備」開啟背包裝備）' : '';
-						showMessage(`  獲得 ${this.formatItem(dropped)}${wepHint}`);
 					}
 				} else {
 					console.log('Elite drop failed:', dropRoll, '>=', dropChance);
@@ -1271,9 +1263,7 @@ const BattleMixin = {
 				if (rollRarity !== 'common') {
 					const baseItem = ITEMS[Math.floor(Math.random()*ITEMS.length)];
 					dropped = cloneItem(baseItem, rollRarity);
-					this.player.inventory.push(dropped);
-					const wepHint = dropped && dropped.slot === 'weapon' ? '（請點擊右側「裝備」開啟背包裝備）' : '';
-					showMessage(`敵人掉落：${this.formatItem(dropped)}${wepHint}`);
+					this.addItemToInventory(dropped);
 				}
 			}
 		}
@@ -1375,9 +1365,19 @@ const BattleMixin = {
 				this.player.potions -= 1;
 				this.player.hp = this.player.max_hp;
 				this.player.stamina = this.player.max_stamina;
-				showMessage(`HP 歸零，消耗一瓶藥水自動復活並回滿 HP/體力。剩餘藥水：${this.player.potions}`);
+				const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+				const reviveMsg = lang === 'en' ? 'Your potion took effect! You revived with full stamina!'
+					: lang === 'fr' ? 'La potion a agi ! Vous êtes ressuscité avec toute votre endurance !'
+					: '藥水發揮作用，你復活了，體力全滿！';
+				showMessage(reviveMsg);
+				if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') {
+					App.setStoryHeadline(reviveMsg);
+				}
 				if (typeof BattleStage !== 'undefined') {
 					BattleStage.playRevive();
+				}
+				if (typeof this.updateStatus === 'function') {
+					this.updateStatus();
 				}
 			} else {
 				showMessage('你倒下了，遊戲結束。沒有藥水可用。請重新整理頁面以重玩。');

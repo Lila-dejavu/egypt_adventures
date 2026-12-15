@@ -311,11 +311,20 @@ document.addEventListener('DOMContentLoaded', async function() {
 		DOMRefs.fleeBtn.addEventListener('click', ()=>{ game.attemptFlee(); });
 	}
 
+	// Delegated click for potion icons: display explanation only (never heal/consume)
+	document.addEventListener('click', function(e) {
+		const potionEl = e.target.closest('[data-potion-info="1"]');
+		if (potionEl && typeof App !== 'undefined' && typeof App.showPotionInfo === 'function') {
+			App.showPotionInfo();
+		}
+	}, false);
+
 	// Music control buttons (using DOMRefs)
 	if (DOMRefs.musicToggle) {
 		DOMRefs.musicToggle.addEventListener('click', ()=> {
 			MusicSystem.toggle();
-			updateUILanguage();
+			if (typeof MusicSystem.updateUI === 'function') MusicSystem.updateUI();
+			if (typeof updateMapInfoText === 'function') updateMapInfoText();
 		});
 	}
 

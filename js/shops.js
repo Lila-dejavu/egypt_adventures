@@ -64,19 +64,9 @@ const ShopsMixin = {
 					return;
 				}
 
-				// Deduct gold and add to inventory
+				// Deduct gold and add to inventory (no stat changes until equipped)
 				game.player.gold -= offer.price;
-				game.player.inventory.push(Object.assign({}, offer));
-
-				showMessage(`${t('blackMarketBought')}: ${offer.name} (${offer.rarity}), ${t('spent')} ${offer.price} ${t('gold')}.`);
-
-				// Reveal attributes
-				let attrs = [];
-				if (offer.atk) attrs.push(`${t('atkShort')}+${offer.atk}`);
-				if (offer.def) attrs.push(`${t('defShort')}+${offer.def}`);
-				if (offer.luck_gold) attrs.push(`${t('goldLuck')}+${offer.luck_gold}`);
-				if (attrs.length === 0) attrs.push(t('noSpecialAttributes'));
-				showMessage(`${t('revealAttributes')}: ${attrs.join('  ')}`);
+				game.addItemToInventory(Object.assign({}, offer));
 
 				panel._purchased += 1;
 				b.textContent = t('purchased');

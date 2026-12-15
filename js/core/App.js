@@ -137,7 +137,37 @@ const App = {
     setStoryHeadline(text) {
         const panel = document.getElementById('welcome-panel');
         if (!panel || !text) return;
+        panel.removeAttribute('data-i18n');
         panel.innerHTML = this.replaceVisibleEmojis(String(text));
+    },
+
+    // Exact potion description text (Phase 4)
+    getPotionDescription() {
+        const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+        if (lang === 'en') return 'Potion: Automatically revives you with full stamina upon death. No need to use manually.';
+        if (lang === 'fr') return 'Potion : Vous ressuscite automatiquement avec toute votre endurance en cas de mort. Inutile de l\'utiliser manuellement.';
+        return '藥水：死亡時自動復活並回復全部體力，平常不需要使用。';
+    },
+
+    // Show potion info toast + log message without healing or consuming a potion
+    showPotionInfo() {
+        const desc = this.getPotionDescription();
+        this.showMessage(desc);
+
+        let toast = document.getElementById('potion-info-toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'potion-info-toast';
+            toast.className = 'potion-info-toast';
+            toast.setAttribute('role', 'status');
+            document.body.appendChild(toast);
+        }
+        toast.textContent = desc;
+        toast.classList.add('is-visible');
+        clearTimeout(this._potionToastTimer);
+        this._potionToastTimer = setTimeout(() => {
+            toast.classList.remove('is-visible');
+        }, 3200);
     },
 
     // Central message display function
@@ -146,7 +176,7 @@ const App = {
         if (!output) return;
 
         let localized = (typeof localizeText === 'function') ? localizeText(msg) : msg;
-        if (typeof localized === 'string' && localized.includes('weapon_') && /(獲得|掉落|找到|拿到|發現|發現了|贈予|賜予|送給你)/.test(localized) && !localized.includes('背包裝備')) {
+        if (typeof localized === 'string' && localized.includes('weapon_') && /(獲得|掉落|找到|拿到|發現|發現了|贈予|賜予|送給你)/.test(localized) && !localized.includes('背包裝備') && !localized.includes('已放入背包')) {
             localized += '（請點擊右側「裝備」開啟背包裝備）';
         }
         const node = document.createElement('div');
@@ -158,17 +188,28 @@ const App = {
             output.removeChild(output.firstChild);
         }
 
-        // Auto-scroll to bottom (never steals focus or Home key)
+        // Auto-scroll to newest line immediately and after next paint frame
         output.scrollTop = output.scrollHeight;
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => {
+                output.scrollTop = output.scrollHeight;
+            });
+        }
 
-        // Update single-line summary bar with latest message (1em inline pixel icons)
+        // Update single-line summary bar & top banner (#welcome-panel) with latest non-debug event message
+        const plain = (node.innerHTML || '').replace(/<br\s*\/?>/gi, ' ').replace(/\s+/g, ' ').trim();
+        const plainText = (node.textContent || '').replace(/\s+/g, ' ').trim();
         const latestEl = document.getElementById('log-latest-text');
-        if (latestEl) {
-            const plain = (node.innerHTML || '').replace(/<br\s*\/?>/gi, ' ').replace(/\s+/g, ' ').trim();
-            const plainText = (node.textContent || '').replace(/\s+/g, ' ').trim();
-            if (plain) {
-                latestEl.innerHTML = plain;
-                latestEl.title = plainText;
+        if (latestEl && plain) {
+            latestEl.innerHTML = plain;
+            latestEl.title = plainText;
+        }
+        const isDebugMsg = /Debug模式|Debug:/i.test(plainText);
+        if (!isDebugMsg && plainText) {
+            const panel = document.getElementById('welcome-panel');
+            if (panel) {
+                panel.removeAttribute('data-i18n');
+                panel.innerHTML = plain;
             }
         }
     },
