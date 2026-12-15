@@ -144,6 +144,9 @@ const PersistenceMixin = {
 			// Verify save was successful
 			const verify = localStorage.getItem(this.SAVE_KEY);
 			if (verify && verify === saveString) {
+				if (typeof BoardMap !== 'undefined') {
+					BoardMap.saveToStorage();
+				}
 				const saveDate = new Date(saveData.timestamp);
 				const loc = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
 				showMessage(t('saveSuccess', { level: this.player.level, gold: this.player.gold, time: saveDate.toLocaleTimeString(loc) }));
@@ -184,6 +187,11 @@ const PersistenceMixin = {
 			// Restore game state
 			this.deserializeState(data);
 
+			// Restore 8x5 board state (or generate fresh board cleanly for legacy saves)
+			if (typeof BoardMap !== 'undefined') {
+				BoardMap.loadFromStorage(this);
+			}
+
 			// Update UI
 			this.updateStatus();
 			const saveDate = new Date(data.timestamp);
@@ -211,6 +219,9 @@ const PersistenceMixin = {
 	 */
 	clearSaveGame() {
 		localStorage.removeItem(this.SAVE_KEY);
+		if (typeof BoardMap !== 'undefined') {
+			BoardMap.clearStorage();
+		}
 		showMessage(t('saveCleared'));
 	},
 

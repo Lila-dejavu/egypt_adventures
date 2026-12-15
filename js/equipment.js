@@ -148,6 +148,37 @@ const EquipmentMixin = {
 	},
 
 	/**
+	 * Resolve sliced sprite icon path for an equipment/item object (Phase 4)
+	 * @param {Object} it
+	 * @returns {string}
+	 */
+	getItemSpritePath(it) {
+		if (!it) return 'images/sprites/item_09.png';
+		if (it.slot === 'weapon') {
+			if (typeof BattleStage !== 'undefined' && typeof BattleStage.resolveWeaponSpriteIndex === 'function') {
+				const wIdx = BattleStage.resolveWeaponSpriteIndex(it);
+				if (typeof wIdx === 'number') {
+					const pad = wIdx < 10 ? ('0' + wIdx) : String(wIdx);
+					return `images/sprites/weapon_${pad}.png`;
+				}
+			}
+			return 'images/sprites/item_11.png';
+		}
+		if (it.slot === 'armor') {
+			const highTier = it.rarity === 'epic' || it.rarity === 'legendary' || it.isPyramid;
+			return highTier ? 'images/sprites/item_03.png' : 'images/sprites/item_12.png';
+		}
+		if (it.slot === 'amulet') {
+			const n = it.name || '';
+			if (n.includes('生命')) return 'images/sprites/item_02.png';
+			if (n.includes('幸運')) return 'images/sprites/item_05.png';
+			if (n.includes('荷魯斯')) return 'images/sprites/weapon_14.png';
+			return 'images/sprites/item_01.png';
+		}
+		return 'images/sprites/item_09.png';
+	},
+
+	/**
 	 * Format item for display with rarity colors and attributes
 	 * @param {Object} it - Item object
 	 * @returns {string} Formatted HTML string
@@ -186,7 +217,9 @@ const EquipmentMixin = {
 			displayName = `<span style="color: ${it.affixColor};">${locAffix}</span>${locName}`;
 		}
 
-		return `<span style="color: ${color}; font-weight: bold;">${displayName}</span>${attr}`;
+		const iconPath = this.getItemSpritePath(it);
+		const iconHtml = `<img class="item-sprite-icon" src="${iconPath}" alt="">`;
+		return `${iconHtml}<span style="color: ${color}; font-weight: bold;">${displayName}</span>${attr}`;
 	},
 
 	/**

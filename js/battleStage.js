@@ -7,10 +7,204 @@
     'use strict';
 
     const W = 320;
-    const H = 112;
-    const GROUND_Y = 92;
-    const PLAYER_HOME_X = 76;
-    const ENEMY_HOME_X = 240;
+    const H = 160;
+    const RENDER_SCALE = 3; // 960x480 backing buffer for crisp 2:1 desert stage & 128/256px sprites
+    const GROUND_Y = 144;
+    const PLAYER_HOME_X = 80;  // 1/4 canvas width
+    const ENEMY_HOME_X = 240;  // 3/4 canvas width
+
+    // ------------------------------------------------------------------
+    // Final-Pack Sprite Registry (Phase 1: Battle Background, Hero & Enemies)
+    // Auto-measures opaque bounds so feet sit directly on GROUND_Y & shadow.
+    // ------------------------------------------------------------------
+    const AI_SPRITE_MANIFEST = {
+        bg_desert:     'images/backgrounds/battle_bg.png',
+        bg_pyramid:    'images/backgrounds/dungeon_bg.png',
+        hero_noweapon: 'images/sprites/hero_noweapon.png',
+        enemy_00:      'images/sprites/enemy_00.png', // 荷魯斯裁決者 (mini_boss)
+        enemy_01:      'images/sprites/enemy_01.png', // 聖甲蟲王
+        enemy_02:      'images/sprites/enemy_02.png', // 木乃伊
+        enemy_03:      'images/sprites/enemy_03.png', // 巨蠍
+        enemy_04:      'images/sprites/enemy_04.png', // 眼鏡蛇
+        enemy_05:      'images/sprites/enemy_05.png', // 骷髏將軍
+        enemy_06:      'images/sprites/enemy_06.png', // 阿努比斯
+        enemy_07:      'images/sprites/enemy_07.png', // 法老幽靈
+        enemy_08:      'images/sprites/enemy_08.png', // 石像守衛
+        enemy_09:      'images/sprites/enemy_09.png', // 盜墓賊首領
+        enemy_10:      'images/sprites/enemy_10.png', // 火元素
+        enemy_11:      'images/sprites/enemy_11.png', // 暗影祭司
+        enemy_12:      'images/sprites/enemy_12.png', // 獅身獸
+        enemy_13:      'images/sprites/enemy_13.png', // 鱷魚神
+        enemy_14:      'images/sprites/enemy_14.png', // 蝙蝠王
+        enemy_15:      'images/sprites/enemy_15.png', // 最終法老 (boss)
+        weapon_00:     'images/sprites/weapon_00.png', // 短劍
+        weapon_01:     'images/sprites/weapon_01.png', // 彎刀
+        weapon_02:     'images/sprites/weapon_02.png', // 黃金權杖
+        weapon_03:     'images/sprites/weapon_03.png', // 長矛
+        weapon_04:     'images/sprites/weapon_04.png', // 弓箭
+        weapon_05:     'images/sprites/weapon_05.png', // 法杖
+        weapon_06:     'images/sprites/weapon_06.png', // 匕首
+        weapon_07:     'images/sprites/weapon_07.png', // 戰斧
+        weapon_08:     'images/sprites/weapon_08.png', // 雙刀
+        weapon_09:     'images/sprites/weapon_09.png', // 火焰劍
+        weapon_10:     'images/sprites/weapon_10.png', // 冰霜劍
+        weapon_11:     'images/sprites/weapon_11.png', // 雷電劍
+        weapon_12:     'images/sprites/weapon_12.png', // 聖甲蟲盾
+        weapon_13:     'images/sprites/weapon_13.png', // 安卡法器
+        weapon_14:     'images/sprites/weapon_14.png', // 荷魯斯之眼
+        weapon_15:     'images/sprites/weapon_15.png'  // 最終神劍
+    };
+
+    // Per-weapon right-hand overlay calibration table (128x128 weapon sprites)
+    // dx, dy: palm anchor relative to (player.x, player.y)
+    // scale: uniform render scale on 320x160 canvas
+    // rot: radians clockwise around palm anchor
+    // gripX, gripY: grip pixel in raw 128x128 weapon PNG placed at hero's palm
+    const WEAPON_OFFSET = {
+        0:  { dx: 30, dy: -46, scale: 0.34, rot: Math.PI, gripX: 94, gripY: 34 }, // 短劍
+        1:  { dx: 30, dy: -46, scale: 0.36, rot: 0,       gripX: 30, gripY: 96 }, // 彎刀
+        2:  { dx: 29, dy: -42, scale: 0.42, rot: -0.20,   gripX: 50, gripY: 74 }, // 黃金權杖
+        3:  { dx: 29, dy: -44, scale: 0.46, rot: 0.12,    gripX: 48, gripY: 80 }, // 長矛
+        4:  { dx: 26, dy: -48, scale: 0.62, rot: 2.02,    gripX: 46, gripY: 46 }, // 弓箭 (longbow two-hand draw)
+        5:  { dx: 29, dy: -42, scale: 0.44, rot: -0.22,   gripX: 50, gripY: 74 }, // 法杖
+        6:  { dx: 30, dy: -46, scale: 0.32, rot: Math.PI, gripX: 82, gripY: 46 }, // 匕首
+        7:  { dx: 30, dy: -45, scale: 0.40, rot: -0.10,   gripX: 36, gripY: 94 }, // 戰斧
+        8:  { dx: 29, dy: -46, scale: 0.38, rot: 0.25,    gripX: 48, gripY: 96 }, // 雙刀
+        9:  { dx: 30, dy: -46, scale: 0.44, rot: 0,       gripX: 28, gripY: 98 }, // 火焰劍
+        10: { dx: 30, dy: -46, scale: 0.44, rot: 0,       gripX: 28, gripY: 98 }, // 冰霜劍
+        11: { dx: 30, dy: -46, scale: 0.44, rot: 0,       gripX: 28, gripY: 98 }, // 雷電劍
+        12: { dx: 28, dy: -44, scale: 0.34, rot: 0,       gripX: 64, gripY: 64 }, // 聖甲蟲盾
+        13: { dx: 29, dy: -45, scale: 0.36, rot: 0.22,    gripX: 64, gripY: 96 }, // 安卡法器
+        14: { dx: 30, dy: -52, scale: 0.30, rot: 0,       gripX: 64, gripY: 64 }, // 荷魯斯之眼
+        15: { dx: 30, dy: -46, scale: 0.46, rot: 0,       gripX: 28, gripY: 98 }  // 最終神劍
+    };
+
+    function resolveWeaponSpriteIndex(weapon) {
+        if (!weapon) return null;
+        if (typeof weapon.spriteIndex === 'number' && weapon.spriteIndex >= 0 && weapon.spriteIndex <= 15) {
+            return weapon.spriteIndex;
+        }
+        const type = weapon.type;
+        const rarity = weapon.rarity || 'common';
+        const name = weapon.name || '';
+
+        if (type === 'bow') return 4;
+
+        if (type === 'staff') {
+            if (name.includes('星辰')) return 14;
+            if (name.includes('伊西斯')) return 13;
+            if (name.includes('賢者') || name.includes('托特')) return 2;
+            return 5;
+        }
+
+        // Melee / default weapon resolution
+        if (rarity === 'legendary' || rarity === 'epic' || weapon.isPyramid) {
+            if (rarity === 'legendary' && (weapon.isPyramid || name.includes('荷魯斯') || name.includes('太陽'))) return 15;
+            if (name.includes('火') || weapon.affix === 'ra') return 9;
+            if (name.includes('冰') || name.includes('阿努比斯') || weapon.affix === 'osiris' || weapon.affix === 'anubis') return 10;
+            if (name.includes('雷') || name.includes('荷魯斯') || weapon.affix === 'horus' || weapon.affix === 'thoth') return 11;
+            if (rarity === 'legendary') return 15;
+            return 9;
+        }
+
+        if (name.includes('彎刀')) return 1;
+        if (name.includes('斧')) return 7;
+        if (name.includes('荷魯斯之劍') || name.includes('雙')) return 8;
+        if (name.includes('鎌') || name.includes('匕首')) return 6;
+        if (name.includes('矛')) return 3;
+        return 0;
+    }
+
+    const PHASE1_ENEMY_POOL = {
+        mini_boss: [0],
+        boss:      [15],
+        elite:     [5, 8],
+        monster:   [1, 2, 3, 4]
+    };
+
+    const AI_SPRITES = {};
+    const AI_SPRITE_READY = {};
+    const AI_SPRITE_BOUNDS = {};
+
+    function measureSpriteBounds(key, img) {
+        const w = img.naturalWidth;
+        const h = img.naturalHeight;
+        if (!w || !h) return;
+        try {
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const cctx = c.getContext('2d');
+            cctx.drawImage(img, 0, 0);
+            const data = cctx.getImageData(0, 0, w, h).data;
+            let minY = h;
+            let maxY = -1;
+            for (let y = 0; y < h; y++) {
+                const rowOff = y * w * 4;
+                for (let x = 0; x < w; x++) {
+                    if (data[rowOff + x * 4 + 3] > 10) {
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+            if (maxY >= minY) {
+                const visH = maxY - minY + 1;
+                const footStartY = Math.max(minY, maxY - Math.max(6, Math.round(visH * 0.12)));
+                let footMinX = w;
+                let footMaxX = -1;
+                for (let y = footStartY; y <= maxY; y++) {
+                    const rowOff = y * w * 4;
+                    for (let x = 0; x < w; x++) {
+                        if (data[rowOff + x * 4 + 3] > 10) {
+                            if (x < footMinX) footMinX = x;
+                            if (x > footMaxX) footMaxX = x;
+                        }
+                    }
+                }
+                const footOffsetX = (footMaxX >= footMinX)
+                    ? (((footMinX + footMaxX) / 2) - (w / 2))
+                    : 0;
+                const footHalfW = (footMaxX >= footMinX)
+                    ? ((footMaxX - footMinX + 1) / 2)
+                    : (w * 0.35);
+                AI_SPRITE_BOUNDS[key] = {
+                    minY,
+                    maxY,
+                    visH,
+                    bottomPad: h - 1 - maxY,
+                    footOffsetX,
+                    footHalfW
+                };
+                return;
+            }
+        } catch (e) {
+            // Fallback if canvas pixel read is blocked
+        }
+        AI_SPRITE_BOUNDS[key] = { minY: 0, maxY: h - 1, visH: h, bottomPad: 0, footOffsetX: 0, footHalfW: w * 0.35 };
+    }
+
+    Object.keys(AI_SPRITE_MANIFEST).forEach((key) => {
+        const img = new Image();
+        img.onload = () => {
+            AI_SPRITE_READY[key] = img.naturalWidth > 0;
+            if (key !== 'bg_desert' && key !== 'bg_pyramid' && !key.startsWith('weapon_') && AI_SPRITE_READY[key]) {
+                measureSpriteBounds(key, img);
+            }
+        };
+        img.onerror = () => { AI_SPRITE_READY[key] = false; };
+        img.src = AI_SPRITE_MANIFEST[key];
+        AI_SPRITES[key] = img;
+    });
+
+    function getAiSprite(key) {
+        return AI_SPRITE_READY[key] ? AI_SPRITES[key] : null;
+    }
+
+    function pickPhase1EnemyIndex(type) {
+        const pool = PHASE1_ENEMY_POOL[type] || PHASE1_ENEMY_POOL.monster;
+        return pool[Math.floor(Math.random() * pool.length)];
+    }
 
     // ------------------------------------------------------------------
     // Pixel-art Sprite Definitions (ASCII grids -> crisp pixel sprites)
@@ -322,20 +516,28 @@
     }
 
     function getPlayerSprite(cls) {
+        const ai = getAiSprite('hero_noweapon');
+        if (ai) return { img: ai, key: 'hero_noweapon' };
         const keyClass = PLAYER_PALETTES[cls] ? cls : 'default';
         const grid = (keyClass === 'mage' || keyClass === 'desert_mage')
             ? SPRITE_HERO_CASTER
             : (keyClass === 'archer' ? SPRITE_HERO_ARCHER : SPRITE_HERO_MELEE);
-        return getSpriteCanvas('player_' + keyClass, grid, PLAYER_PALETTES[keyClass]);
+        return { img: getSpriteCanvas('player_' + keyClass, grid, PLAYER_PALETTES[keyClass]), key: null };
     }
 
-    function getEnemySprite(type) {
+    function getEnemySprite(type, spriteIndex) {
+        if (typeof spriteIndex === 'number') {
+            const idxStr = spriteIndex < 10 ? ('0' + spriteIndex) : String(spriteIndex);
+            const key = 'enemy_' + idxStr;
+            const ai = getAiSprite(key);
+            if (ai) return { img: ai, key };
+        }
         const t = ENEMY_PALETTES[type] ? type : 'monster';
         const grid = t === 'boss' ? SPRITE_ENEMY_BOSS
             : t === 'mini_boss' ? SPRITE_ENEMY_MINIBOSS
             : t === 'elite' ? SPRITE_ENEMY_ELITE
             : SPRITE_ENEMY_MONSTER;
-        return getSpriteCanvas('enemy_' + t, grid, ENEMY_PALETTES[t]);
+        return { img: getSpriteCanvas('enemy_' + t, grid, ENEMY_PALETTES[t]), key: null };
     }
 
     // ------------------------------------------------------------------
@@ -373,11 +575,13 @@
         state: {
             inPyramid: false,
             playerClass: 'default',
+            weaponSpriteIndex: null,
             playerHp: 100,
             playerMaxHp: 100,
             playerShield: 0,
             playerPotions: 0,
             enemyType: 'monster',
+            enemySpriteIndex: null,
             enemyName: '',
             enemyHp: 100,
             enemyMaxHp: 100,
@@ -426,8 +630,8 @@
             this.wrap = document.getElementById('battle-stage-wrap');
             this.canvas = document.getElementById('battle-stage-canvas');
             if (!this.wrap || !this.canvas) return false;
-            this.canvas.width = W;
-            this.canvas.height = H;
+            this.canvas.width = W * RENDER_SCALE;
+            this.canvas.height = H * RENDER_SCALE;
             this.ctx = this.canvas.getContext('2d');
             if (this.ctx) {
                 this.ctx.imageSmoothingEnabled = false;
@@ -477,11 +681,19 @@
             const e = game.enemy || {};
             this.state.inPyramid = !!game.inPyramid;
             this.state.playerClass = this._resolveHeroStyle(p);
+            this.state.weaponSpriteIndex = resolveWeaponSpriteIndex(p && p.equipment && p.equipment.weapon);
             this.state.playerHp = Math.max(0, Math.round(p.hp || 0));
             this.state.playerMaxHp = Math.max(1, Math.round(p.max_hp || 100));
             this.state.playerShield = Math.max(0, Math.round(p.shield || 0));
             this.state.playerPotions = Math.max(0, Math.round(p.potions || 0));
             this.state.enemyType = e.type || 'monster';
+            if (typeof e.spriteIndex === 'number') {
+                this.state.enemySpriteIndex = e.spriteIndex;
+            } else if (this.state.enemySpriteIndex === null || !game.inBattle) {
+                const picked = pickPhase1EnemyIndex(this.state.enemyType);
+                this.state.enemySpriteIndex = picked;
+                if (game.inBattle && game.enemy) game.enemy.spriteIndex = picked;
+            }
             this.state.enemyName = e.name || '';
             this.state.enemyHp = Math.max(0, Math.round(e.hp || 0));
             this.state.enemyMaxHp = Math.max(1, Math.round(e.max_hp || 100));
@@ -510,8 +722,14 @@
             this.active = true;
             this.queue = [];
             this.currentAction = null;
+            this.state.enemySpriteIndex = null;
             this._resetEntities();
-            if (game) this._applySnapshot(game);
+            if (game) {
+                if (game.enemy && typeof game.enemy.spriteIndex !== 'number') {
+                    game.enemy.spriteIndex = pickPhase1EnemyIndex(game.enemy.type || 'monster');
+                }
+                this._applySnapshot(game);
+            }
 
             // Brief drop-in entrance for enemy
             this.enemy.x = W + 24;
@@ -584,7 +802,7 @@
                 type: 'player_attack',
                 duration: 0.48,
                 update: (t) => {
-                    const targetX = ENEMY_HOME_X - 30;
+                    const targetX = ENEMY_HOME_X - 42;
                     if (t < 0.14) {
                         // Anticipation crouch
                         const p = t / 0.14;
@@ -596,7 +814,7 @@
                         // High parabolic leap forward
                         const p = (t - 0.14) / 0.36;
                         this.player.x = (PLAYER_HOME_X - 4) + (targetX - (PLAYER_HOME_X - 4)) * p;
-                        this.player.y = GROUND_Y - Math.sin(p * Math.PI) * 34;
+                        this.player.y = GROUND_Y - Math.sin(p * Math.PI) * 42;
                         this.player.scaleX = 1;
                         this.player.scaleY = 1;
                     } else {
@@ -604,8 +822,8 @@
                             impacted = true;
                             this._triggerEnemyHit(damage, isCrit, isCrit ? '#ffe44d' : '#ffffff');
                             this.slashes.push({
-                                x: ENEMY_HOME_X - 6,
-                                y: GROUND_Y - 18,
+                                x: ENEMY_HOME_X - 10,
+                                y: GROUND_Y - 38,
                                 color: isCrit ? '#ffe44d' : '#aef0ff',
                                 life: 0.20,
                                 maxLife: 0.20,
@@ -651,7 +869,7 @@
                         this.player.y = GROUND_Y - Math.sin(p * Math.PI) * 14;
                         this.player.x = PLAYER_HOME_X + Math.sin(p * Math.PI) * 10;
                         if (Math.random() < 0.45) {
-                            this._spawnSparks(this.player.x + 10, this.player.y - 16, 1, projColor);
+                            this._spawnSparks(this.player.x + 16, this.player.y - 38, 1, projColor);
                         }
                     } else {
                         this.player.x = PLAYER_HOME_X;
@@ -659,10 +877,10 @@
                         if (!fired) {
                             fired = true;
                             this.projectiles.push({
-                                x: PLAYER_HOME_X + 18,
-                                y: GROUND_Y - 18,
-                                tx: ENEMY_HOME_X - 8,
-                                ty: GROUND_Y - 18,
+                                x: PLAYER_HOME_X + 26,
+                                y: GROUND_Y - 40,
+                                tx: ENEMY_HOME_X - 16,
+                                ty: GROUND_Y - 40,
                                 color: projColor,
                                 kind: cls === 'archer' ? 'arrow' : 'orb',
                                 t: 0,
@@ -672,7 +890,7 @@
                         if (t >= 0.66 && !impacted) {
                             impacted = true;
                             this._triggerEnemyHit(damage, isCrit, projColor);
-                            this._spawnSparks(ENEMY_HOME_X, GROUND_Y - 18, 12, projColor);
+                            this._spawnSparks(ENEMY_HOME_X, GROUND_Y - 40, 12, projColor);
                         }
                     }
                 },
@@ -705,7 +923,7 @@
                             maxLife: 0.34
                         });
                         this._triggerEnemyHit(damage, isCrit, '#ffd84d');
-                        this._spawnSparks(ENEMY_HOME_X, GROUND_Y - 22, 16, '#ffd84d');
+                        this._spawnSparks(ENEMY_HOME_X, GROUND_Y - 44, 16, '#ffd84d');
                     }
                 },
                 onEnd: () => {
@@ -728,9 +946,9 @@
                     this.player.y = GROUND_Y - Math.sin(t * Math.PI) * 6;
                     if (!popped) {
                         popped = true;
-                        this._spawnSparks(PLAYER_HOME_X + 12, GROUND_Y - 16, 8, '#6bd4ff');
+                        this._spawnSparks(PLAYER_HOME_X + 18, GROUND_Y - 38, 8, '#6bd4ff');
                         if (shield > 0) {
-                            this._spawnPopup(PLAYER_HOME_X, GROUND_Y - 36, `+${shield}`, '#6bd4ff', false);
+                            this._spawnPopup(PLAYER_HOME_X, GROUND_Y - 82, `+${shield}`, '#6bd4ff', false);
                         }
                     }
                 },
@@ -753,9 +971,9 @@
                     this.player.y = GROUND_Y - Math.sin(t * Math.PI) * 8;
                     if (!popped) {
                         popped = true;
-                        this._spawnSparks(PLAYER_HOME_X, GROUND_Y - 16, 10, '#62f582');
+                        this._spawnSparks(PLAYER_HOME_X, GROUND_Y - 38, 10, '#62f582');
                         if (hp > 0) {
-                            this._spawnPopup(PLAYER_HOME_X, GROUND_Y - 36, `+${hp} HP`, '#62f582', false);
+                            this._spawnPopup(PLAYER_HOME_X, GROUND_Y - 82, `+${hp} HP`, '#62f582', false);
                         }
                     }
                 },
@@ -779,8 +997,8 @@
                     this.player.y = GROUND_Y - Math.sin(t * Math.PI) * 7;
                     if (!popped) {
                         popped = true;
-                        this._spawnSparks(PLAYER_HOME_X, GROUND_Y - 18, 7, color);
-                        this._spawnPopup(PLAYER_HOME_X, GROUND_Y - 36, label, color, false);
+                        this._spawnSparks(PLAYER_HOME_X, GROUND_Y - 38, 7, color);
+                        this._spawnPopup(PLAYER_HOME_X, GROUND_Y - 82, label, color, false);
                     }
                 },
                 onEnd: () => {
@@ -806,18 +1024,18 @@
                 type: 'enemy_attack',
                 duration: 0.54,
                 update: (t) => {
-                    const targetX = PLAYER_HOME_X + 28;
+                    const targetX = PLAYER_HOME_X + 40;
                     if (t < 0.14) {
                         const p = t / 0.14;
                         this.enemy.x = ENEMY_HOME_X + 5 * p;
                         this.enemy.scaleY = 1 - 0.14 * p;
                         if (isRage && p < 0.2) {
-                            this._spawnPopup(ENEMY_HOME_X, GROUND_Y - 40, stageText('rage'), '#ff5252', true);
+                            this._spawnPopup(ENEMY_HOME_X, GROUND_Y - 84, stageText('rage'), '#ff5252', true);
                         }
                     } else if (t < 0.48) {
                         const p = (t - 0.14) / 0.34;
                         this.enemy.x = (ENEMY_HOME_X + 5) + (targetX - (ENEMY_HOME_X + 5)) * p;
-                        this.enemy.y = GROUND_Y - Math.sin(p * Math.PI) * 30;
+                        this.enemy.y = GROUND_Y - Math.sin(p * Math.PI) * 38;
                         this.enemy.scaleY = 1;
 
                         // If dodging, start player's nimble backflip/back-hop right as enemy closes in!
@@ -838,27 +1056,27 @@
                         if (!resolved) {
                             resolved = true;
                             if (dodged) {
-                                this._spawnPopup(PLAYER_HOME_X - 18, GROUND_Y - 42, stageText('dodge'), '#4cf7ff', true);
+                                this._spawnPopup(PLAYER_HOME_X - 18, GROUND_Y - 82, stageText('dodge'), '#4cf7ff', true);
                                 this._spawnDust(PLAYER_HOME_X - 28, GROUND_Y, 6, '#a5f3fc');
                             } else if (actual <= 0 && absorbed > 0) {
                                 this.player.shieldTimer = 0.45;
-                                this._spawnSparks(PLAYER_HOME_X + 10, GROUND_Y - 16, 10, '#6bd4ff');
-                                this._spawnPopup(PLAYER_HOME_X, GROUND_Y - 38, stageText('block'), '#6bd4ff', true);
+                                this._spawnSparks(PLAYER_HOME_X + 14, GROUND_Y - 38, 10, '#6bd4ff');
+                                this._spawnPopup(PLAYER_HOME_X, GROUND_Y - 82, stageText('block'), '#6bd4ff', true);
                                 this._shake(0.14, 2);
                             } else {
                                 this.player.flash = 0.24;
                                 this.player.flashColor = '#ff3b3b';
                                 this.slashes.push({
-                                    x: PLAYER_HOME_X + 6,
-                                    y: GROUND_Y - 16,
+                                    x: PLAYER_HOME_X + 10,
+                                    y: GROUND_Y - 38,
                                     color: '#ff4d4d',
                                     life: 0.20,
                                     maxLife: 0.20,
                                     big: false
                                 });
-                                this._spawnSparks(PLAYER_HOME_X, GROUND_Y - 16, 10, '#ff5959');
+                                this._spawnSparks(PLAYER_HOME_X, GROUND_Y - 38, 10, '#ff5959');
                                 const label = actual > 0 ? `-${actual}` : `-${absorbed}`;
-                                this._spawnPopup(PLAYER_HOME_X, GROUND_Y - 38, label, '#ff5959', actual >= 30);
+                                this._spawnPopup(PLAYER_HOME_X, GROUND_Y - 82, label, '#ff5959', actual >= 30);
                                 this._shake(0.20, 4);
                             }
                         }
@@ -900,8 +1118,8 @@
                     if (!burst) {
                         burst = true;
                         this.state.enemyHp = 0;
-                        this._spawnSparks(ENEMY_HOME_X, GROUND_Y - 18, 18, '#ffd84d');
-                        this._spawnPopup(W / 2, 46, stageText('win'), '#ffe44d', true);
+                        this._spawnSparks(ENEMY_HOME_X, GROUND_Y - 40, 18, '#ffd84d');
+                        this._spawnPopup(W / 2, 64, stageText('win'), '#ffe44d', true);
                     }
                     // Enemy dissolves and fades
                     this.enemy.alpha = Math.max(0, 1 - t * 2.1);
@@ -929,7 +1147,7 @@
                 update: (t) => {
                     if (!popped) {
                         popped = true;
-                        this._spawnPopup(PLAYER_HOME_X, GROUND_Y - 38, stageText('flee'), '#ffe89e', false);
+                        this._spawnPopup(PLAYER_HOME_X, GROUND_Y - 82, stageText('flee'), '#ffe89e', false);
                         this._spawnDust(PLAYER_HOME_X, GROUND_Y, 8, '#f0d8a8');
                     }
                     this.player.x = PLAYER_HOME_X - t * 110;
@@ -960,7 +1178,7 @@
                             life: 0.40,
                             maxLife: 0.40
                         });
-                        this._spawnPopup(PLAYER_HOME_X, GROUND_Y - 40, stageText('revive'), '#62f582', true);
+                        this._spawnPopup(PLAYER_HOME_X, GROUND_Y - 84, stageText('revive'), '#62f582', true);
                     }
                     this.player.y = GROUND_Y - Math.sin(t * Math.PI) * 16;
                 },
@@ -994,10 +1212,10 @@
             this.enemy.flash = 0.22;
             this.enemy.flashColor = isCrit ? '#ffe44d' : '#ff4757';
             this.enemy.x = ENEMY_HOME_X + (isCrit ? 12 : 7);
-            this._spawnSparks(ENEMY_HOME_X, GROUND_Y - 18, isCrit ? 16 : 9, sparkColor);
+            this._spawnSparks(ENEMY_HOME_X, GROUND_Y - 40, isCrit ? 16 : 9, sparkColor);
             if (damage > 0) {
                 const txt = isCrit ? `${stageText('crit')} -${damage}` : `-${damage}`;
-                this._spawnPopup(ENEMY_HOME_X, GROUND_Y - 40, txt, isCrit ? '#ffe44d' : '#ffffff', isCrit);
+                this._spawnPopup(ENEMY_HOME_X, GROUND_Y - 84, txt, isCrit ? '#ffe44d' : '#ffffff', isCrit);
             }
             this._shake(isCrit ? 0.24 : 0.13, isCrit ? 5 : 2.5);
         },
@@ -1162,6 +1380,7 @@
             const ctx = this.ctx;
             if (!ctx) return;
             ctx.save();
+            ctx.scale(RENDER_SCALE, RENDER_SCALE);
             ctx.imageSmoothingEnabled = false;
 
             // Camera shake
@@ -1178,10 +1397,35 @@
                 this._drawDesertBg(ctx);
             }
 
-            // 2. Ground shadows (shrink with jump height)
-            this._drawShadow(ctx, this.player.x, Math.max(0, GROUND_Y - this.player.y), 14, this.player.alpha);
-            const enemyShadowW = this.state.enemyType === 'boss' ? 22 : (this.state.enemyType === 'mini_boss' ? 20 : 15);
-            this._drawShadow(ctx, this.enemy.x, Math.max(0, GROUND_Y - this.enemy.y), enemyShadowW, this.enemy.alpha);
+            // Resolve player & enemy sprites/bounds before drawing shadows so shadows align dead-center under feet
+            const pEntry = getPlayerSprite(this.state.playerClass);
+            const pSprite = pEntry.img;
+            const pIsAi = (pSprite instanceof HTMLImageElement);
+            const pBounds = pEntry.key ? AI_SPRITE_BOUNDS[pEntry.key] : null;
+            const pTargetH = Math.round(H * 0.55); // ~55% of canvas height (88px)
+            const pScale = pIsAi
+                ? (pTargetH / ((pBounds && pBounds.visH) || pSprite.naturalHeight || 256))
+                : 2;
+            const pBottomPad = (pIsAi && pBounds) ? (pBounds.bottomPad * pScale) : 0;
+
+            const eEntry = getEnemySprite(this.state.enemyType, this.state.enemySpriteIndex);
+            const eSprite = eEntry.img;
+            const eIsAi = (eSprite instanceof HTMLImageElement);
+            const eBounds = eEntry.key ? AI_SPRITE_BOUNDS[eEntry.key] : null;
+            const eTargetH = Math.round(H * 0.50); // ~50% of canvas height (80px)
+            const eScale = eIsAi
+                ? (eTargetH / ((eBounds && eBounds.visH) || eSprite.naturalHeight || 128))
+                : (this.state.enemyType === 'boss' ? 2.2 : 2);
+            const eBottomPad = (eIsAi && eBounds) ? (eBounds.bottomPad * eScale) : 0;
+
+            // 2. Ground shadows (semi-transparent black ovals dead-center under feet, shrink with jump height)
+            const pShadowX = this.player.x + (pIsAi && pBounds ? pBounds.footOffsetX * pScale : 0);
+            const pShadowRx = (pIsAi && pBounds) ? Math.max(18, Math.round(pBounds.footHalfW * pScale * 1.02)) : 24;
+            this._drawShadow(ctx, pShadowX, Math.max(0, GROUND_Y - this.player.y), pShadowRx, 4.5, this.player.alpha);
+
+            const eShadowX = this.enemy.x + (eIsAi && eBounds ? eBounds.footOffsetX * eScale : 0);
+            const eShadowRx = (eIsAi && eBounds) ? Math.max(18, Math.round(eBounds.footHalfW * eScale * 1.02)) : 24;
+            this._drawShadow(ctx, eShadowX, Math.max(0, GROUND_Y - this.enemy.y), eShadowRx, 4.5, this.enemy.alpha);
 
             // 3. Light pillars behind entities
             for (const pil of this.pillars) {
@@ -1197,11 +1441,10 @@
             }
 
             // 4. Player dodge afterimages
-            const pSprite = getPlayerSprite(this.state.playerClass);
             for (const ai of this.player.afterimages) {
                 ctx.save();
                 ctx.globalAlpha = (ai.life / ai.maxLife) * 0.45;
-                this._drawSprite(ctx, pSprite, ai.x, ai.y, 2, 1, 1, '#52e3ff');
+                this._drawSprite(ctx, pSprite, ai.x, ai.y + pBottomPad, pScale, 1, 1, '#52e3ff', false);
                 ctx.restore();
             }
 
@@ -1211,11 +1454,23 @@
             ctx.globalAlpha = this.player.alpha;
             this._drawSprite(
                 ctx, pSprite,
-                this.player.x, this.player.y + pIdleBob,
-                2, this.player.scaleX, this.player.scaleY,
-                this.player.flash > 0 ? this.player.flashColor : null
+                this.player.x, this.player.y + pBottomPad + pIdleBob,
+                pScale, this.player.scaleX, this.player.scaleY,
+                this.player.flash > 0 ? this.player.flashColor : null,
+                false
             );
             ctx.restore();
+
+            // 5b. Equipped weapon overlay on hero's right hand
+            this._drawWeapon(
+                ctx,
+                this.player.x,
+                this.player.y + pIdleBob,
+                this.player.scaleX,
+                this.player.scaleY,
+                this.player.alpha,
+                this.player.flash > 0 ? this.player.flashColor : null
+            );
 
             // Active shield barrier shimmer
             if (this.player.shieldTimer > 0 || this.state.playerShield > 0) {
@@ -1223,33 +1478,32 @@
                 ctx.save();
                 ctx.globalAlpha = pulse;
                 ctx.fillStyle = '#6bd4ff';
-                const sx = Math.round(this.player.x + 17);
-                const sy = Math.round(this.player.y - 30 + pIdleBob);
-                ctx.fillRect(sx, sy + 4, 2, 22);
-                ctx.fillRect(sx + 2, sy + 2, 2, 26);
+                const sx = Math.round(this.player.x + 28);
+                const sy = Math.round(this.player.y - 68 + pIdleBob);
+                ctx.fillRect(sx, sy + 4, 2, 48);
+                ctx.fillRect(sx + 2, sy + 2, 2, 52);
                 ctx.fillStyle = '#dff7ff';
-                ctx.fillRect(sx + 1, sy + 6, 1, 16);
+                ctx.fillRect(sx + 1, sy + 6, 1, 40);
                 ctx.restore();
             }
 
             // 6. Enemy sprite (with idle bob & rage aura)
-            const eSprite = getEnemySprite(this.state.enemyType);
-            const eScale = this.state.enemyType === 'boss' ? 2.2 : 2;
             const eIdleBob = (!this.currentAction) ? Math.round(Math.sin(this.time * 3.8 + 1.4) * 1.4) : 0;
             if (this.state.enemyRage && this.enemy.alpha > 0.1) {
                 ctx.save();
                 ctx.globalAlpha = 0.35 + Math.sin(this.time * 12) * 0.15;
                 ctx.fillStyle = '#ff4757';
-                ctx.fillRect(Math.round(this.enemy.x - 20), Math.round(this.enemy.y - 40), 40, 40);
+                ctx.fillRect(Math.round(this.enemy.x - 36), Math.round(this.enemy.y - 82), 72, 82);
                 ctx.restore();
             }
             ctx.save();
             ctx.globalAlpha = this.enemy.alpha;
             this._drawSprite(
                 ctx, eSprite,
-                this.enemy.x, this.enemy.y + eIdleBob,
+                this.enemy.x, this.enemy.y + eBottomPad + eIdleBob,
                 eScale, this.enemy.scaleX, this.enemy.scaleY,
-                this.enemy.flash > 0 ? this.enemy.flashColor : null
+                this.enemy.flash > 0 ? this.enemy.flashColor : null,
+                false
             );
             ctx.restore();
 
@@ -1324,6 +1578,15 @@
         },
 
         _drawDesertBg(ctx) {
+            const bg = getAiSprite('bg_desert');
+            if (bg) {
+                ctx.save();
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(bg, 0, 0, W, H);
+                ctx.restore();
+                return;
+            }
             // Layered retro sunset sky bands
             ctx.fillStyle = '#3c2c5e';
             ctx.fillRect(0, 0, W, 18);
@@ -1372,6 +1635,20 @@
         },
 
         _drawPyramidBg(ctx) {
+            const bg = getAiSprite('bg_pyramid');
+            if (bg) {
+                ctx.save();
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                // Cover-crop 1920x1280 (3:2) to 320x160 (2:1) keeping ceiling sunbeams, torches, sarcophagus & floor intact
+                const sw = bg.naturalWidth || 1920;
+                const sh = bg.naturalHeight || 1280;
+                const targetH = Math.round(sw * (H / W));
+                const sy = Math.max(0, Math.round((sh - targetH) * 0.42));
+                ctx.drawImage(bg, 0, sy, sw, Math.min(sh - sy, targetH), 0, 0, W, H);
+                ctx.restore();
+                return;
+            }
             // Deep torchlit tomb chamber
             ctx.fillStyle = '#241a12';
             ctx.fillRect(0, 0, W, 80);
@@ -1442,49 +1719,120 @@
             }
         },
 
-        _drawShadow(ctx, x, jumpHeight, width, alpha) {
-            const scale = Math.max(0.45, 1 - jumpHeight / 70);
-            const w = Math.round(width * 2 * scale);
+        _drawShadow(ctx, x, jumpHeight, rx, ry, alpha) {
+            const scale = Math.max(0.45, 1 - jumpHeight / 90);
             ctx.save();
-            ctx.globalAlpha = 0.32 * alpha * scale;
-            ctx.fillStyle = '#1f140a';
-            ctx.fillRect(Math.round(x - w / 2), GROUND_Y - 1, w, 4);
+            ctx.globalAlpha = 0.42 * alpha * scale;
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.ellipse(
+                Math.round(x),
+                GROUND_Y - 2,
+                Math.max(4, rx * scale),
+                Math.max(2, ry * scale),
+                0, 0, Math.PI * 2
+            );
+            ctx.fill();
             ctx.restore();
         },
 
-        _drawSprite(ctx, sprite, cx, bottomY, scale, sx, sy, tintColor) {
-            const dw = Math.round(sprite.width * scale * sx);
-            const dh = Math.round(sprite.height * scale * sy);
+        _drawWeapon(ctx, px, py, sx, sy, alpha, tintColor) {
+            const wIdx = this.state.weaponSpriteIndex;
+            if (typeof wIdx !== 'number') return;
+            const key = 'weapon_' + (wIdx < 10 ? ('0' + wIdx) : String(wIdx));
+            const img = getAiSprite(key);
+            if (!img) return;
+
+            const cfg = WEAPON_OFFSET[wIdx] || WEAPON_OFFSET[0];
+            const sw = img.naturalWidth || 128;
+            const sh = img.naturalHeight || 128;
+            let src = img;
+
+            if (tintColor) {
+                if (!this._tintBuf) {
+                    this._tintBuf = document.createElement('canvas');
+                    this._tintCtx = this._tintBuf.getContext('2d');
+                }
+                if (this._tintBuf.width !== sw || this._tintBuf.height !== sh) {
+                    this._tintBuf.width = sw;
+                    this._tintBuf.height = sh;
+                }
+                const tctx = this._tintCtx;
+                tctx.globalCompositeOperation = 'source-over';
+                tctx.globalAlpha = 1;
+                tctx.clearRect(0, 0, sw, sh);
+                tctx.drawImage(img, 0, 0, sw, sh);
+                tctx.globalCompositeOperation = 'source-atop';
+                tctx.globalAlpha = 0.72;
+                tctx.fillStyle = tintColor;
+                tctx.fillRect(0, 0, sw, sh);
+                tctx.globalCompositeOperation = 'source-over';
+                tctx.globalAlpha = 1;
+                src = this._tintBuf;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.translate(px + cfg.dx * sx, py + cfg.dy * sy);
+            ctx.scale(sx, sy);
+            if (cfg.rot) ctx.rotate(cfg.rot);
+            const dw = sw * cfg.scale;
+            const dh = sh * cfg.scale;
+            ctx.drawImage(src, -cfg.gripX * cfg.scale, -cfg.gripY * cfg.scale, dw, dh);
+            ctx.restore();
+        },
+
+        _drawSprite(ctx, sprite, cx, bottomY, scale, sx, sy, tintColor, flipX) {
+            const isImg = (sprite instanceof HTMLImageElement);
+            const sw = sprite.naturalWidth || sprite.width;
+            const sh = sprite.naturalHeight || sprite.height;
+            const dw = Math.round(sw * scale * sx);
+            const dh = Math.round(sh * scale * sy);
             const dx = Math.round(cx - dw / 2);
             const dy = Math.round(bottomY - dh);
 
+            let src = sprite;
             if (tintColor) {
                 // Render tinted silhouette on an offscreen sprite buffer so only opaque pixels flash
                 if (!this._tintBuf) {
                     this._tintBuf = document.createElement('canvas');
                     this._tintCtx = this._tintBuf.getContext('2d');
                 }
-                if (this._tintBuf.width !== sprite.width || this._tintBuf.height !== sprite.height) {
-                    this._tintBuf.width = sprite.width;
-                    this._tintBuf.height = sprite.height;
+                if (this._tintBuf.width !== sw || this._tintBuf.height !== sh) {
+                    this._tintBuf.width = sw;
+                    this._tintBuf.height = sh;
                 }
                 const tctx = this._tintCtx;
                 tctx.globalCompositeOperation = 'source-over';
                 tctx.globalAlpha = 1;
-                tctx.clearRect(0, 0, sprite.width, sprite.height);
-                tctx.drawImage(sprite, 0, 0);
+                tctx.clearRect(0, 0, sw, sh);
+                tctx.drawImage(sprite, 0, 0, sw, sh);
                 tctx.globalCompositeOperation = 'source-atop';
                 tctx.globalAlpha = 0.72;
                 tctx.fillStyle = tintColor;
-                tctx.fillRect(0, 0, sprite.width, sprite.height);
+                tctx.fillRect(0, 0, sw, sh);
                 tctx.globalCompositeOperation = 'source-over';
                 tctx.globalAlpha = 1;
-
-                ctx.drawImage(this._tintBuf, dx, dy, dw, dh);
-                return;
+                src = this._tintBuf;
             }
 
-            ctx.drawImage(sprite, dx, dy, dw, dh);
+            ctx.save();
+            if (isImg) {
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+            } else {
+                ctx.imageSmoothingEnabled = false;
+            }
+            if (flipX) {
+                ctx.translate(Math.round(cx), 0);
+                ctx.scale(-1, 1);
+                ctx.drawImage(src, -Math.round(dw / 2), dy, dw, dh);
+            } else {
+                ctx.drawImage(src, dx, dy, dw, dh);
+            }
+            ctx.restore();
         },
 
         _drawMiniHud(ctx) {
@@ -1573,5 +1921,7 @@
         }
     };
 
+    BattleStage.WEAPON_OFFSET = WEAPON_OFFSET;
+    BattleStage.resolveWeaponSpriteIndex = resolveWeaponSpriteIndex;
     global.BattleStage = BattleStage;
 })(window);

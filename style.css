@@ -3180,10 +3180,8 @@ body {
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 320 / 112;
+    aspect-ratio: 320 / 160;
     border-radius: 4px;
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
     background: #2b1d12;
 }
 
@@ -3932,5 +3930,258 @@ body {
     .bloodline-style-tab {
         padding: 6px 10px;
         font-size: 12px;
+    }
+}
+
+/* ===== Phase 4: Sliced Item & Scenery Sprite Icons ===== */
+.ui-sprite-icon {
+    width: 18px !important;
+    height: 18px !important;
+    vertical-align: -3px;
+    object-fit: contain;
+    display: inline-block !important;
+    margin: 0 4px 0 0 !important;
+    flex-shrink: 0;
+}
+
+.item-sprite-icon {
+    width: 22px !important;
+    height: 22px !important;
+    vertical-align: -5px;
+    object-fit: contain;
+    display: inline-block !important;
+    margin: 0 5px 0 0 !important;
+    background: rgba(212, 168, 85, 0.14);
+    border: 1px solid rgba(184, 134, 11, 0.35);
+    border-radius: 4px;
+    padding: 1px;
+    box-sizing: border-box;
+}
+
+.equip-section-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 6px;
+}
+
+.equip-bag-resources {
+    margin-left: auto;
+    font-size: 0.9em;
+    font-weight: 700;
+    color: #5c3d0e;
+}
+
+.equip-slot-line {
+    margin: 4px 0;
+    line-height: 1.5;
+}
+
+.event-scenery-banner {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 6px auto 10px;
+    width: 108px;
+    height: 108px;
+    border-radius: 14px;
+    background: radial-gradient(circle at 50% 60%, rgba(255, 236, 179, 0.72), rgba(196, 142, 64, 0.22));
+    border: 2px solid rgba(184, 134, 11, 0.58);
+    box-shadow: inset 0 1px 4px rgba(255, 255, 255, 0.65), 0 4px 10px rgba(80, 50, 10, 0.18);
+}
+
+.event-scenery-img {
+    width: 92px;
+    height: 92px;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25));
+}
+
+/* ===== Phase 5+6: 8x5 Exploration Grid Board ===== */
+.board-map-wrap {
+    width: 100%;
+    max-width: 540px;
+    margin: 6px auto 10px;
+    padding: 6px;
+    background: linear-gradient(180deg, #4b3113 0%, #2a1a0a 100%);
+    border: 2px solid #c99a2e;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(58, 36, 8, 0.28), inset 0 0 0 1px rgba(255, 224, 130, 0.3);
+    box-sizing: border-box;
+}
+
+.board-map-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    background: url('images/backgrounds/grid_map.png') center / cover no-repeat;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+/* Phase 7: Pyramid Dungeon Board Mode */
+.board-map-wrap.is-pyramid-mode {
+    background: linear-gradient(180deg, #331f10 0%, #1a0f08 100%);
+    border-color: #d97706;
+    box-shadow: 0 4px 14px rgba(120, 45, 10, 0.45), inset 0 0 0 1px rgba(255, 196, 80, 0.35);
+}
+
+.board-map-wrap.is-pyramid-mode .board-map-frame {
+    background-image: url('images/backgrounds/dungeon_map.png');
+}
+
+.board-map-wrap.is-pyramid-mode .board-cell.is-opened {
+    background: linear-gradient(180deg, rgba(226, 186, 128, 0.88) 0%, rgba(178, 126, 72, 0.92) 100%);
+    border-color: #6b4218;
+}
+
+.board-map-wrap.is-pyramid-mode .board-progress-fill {
+    background: linear-gradient(90deg, #d97706, #fbbf24);
+}
+
+.board-grid {
+    position: absolute;
+    inset: 5.5% 4.8% 6% 4.8%;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(5, 1fr);
+    gap: 2px;
+    z-index: 2;
+}
+
+.board-cursor-layer {
+    position: absolute;
+    inset: 5.5% 4.8% 6% 4.8%;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.board-cell {
+    position: relative;
+    padding: 2px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(30, 18, 6, 0.12);
+    border: 1px solid rgba(92, 62, 24, 0.26);
+    border-radius: 4px;
+    cursor: default;
+    transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+}
+
+.board-cell.is-reachable {
+    cursor: pointer;
+}
+
+.board-cell.is-unopened.is-reachable:hover {
+    background: rgba(56, 239, 125, 0.16);
+    border-color: rgba(56, 239, 125, 0.65);
+}
+
+.board-cell.is-opened {
+    background: linear-gradient(180deg, rgba(248, 226, 170, 0.88) 0%, rgba(214, 174, 102, 0.92) 100%);
+    border: 1.5px solid #8f621e;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 250, 230, 0.85),
+        inset 0 -2px 0 rgba(120, 76, 20, 0.45),
+        0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+.board-cell.is-opened.conn-up    { border-top-color: rgba(185, 138, 62, 0.55); border-top-left-radius: 1px; border-top-right-radius: 1px; }
+.board-cell.is-opened.conn-down  { border-bottom-color: rgba(185, 138, 62, 0.55); border-bottom-left-radius: 1px; border-bottom-right-radius: 1px; }
+.board-cell.is-opened.conn-left  { border-left-color: rgba(185, 138, 62, 0.55); border-top-left-radius: 1px; border-bottom-left-radius: 1px; }
+.board-cell.is-opened.conn-right { border-right-color: rgba(185, 138, 62, 0.55); border-top-right-radius: 1px; border-bottom-right-radius: 1px; }
+
+.board-cell.is-miniboss {
+    background: linear-gradient(180deg, rgba(255, 214, 148, 0.94) 0%, rgba(218, 126, 62, 0.94) 100%);
+    border-color: #b8321a;
+}
+
+.board-cell.is-goal {
+    background: linear-gradient(180deg, rgba(255, 238, 155, 0.96) 0%, rgba(224, 168, 42, 0.96) 100%);
+    border-color: #d4a017;
+}
+
+.board-cell-icon {
+    width: 84%;
+    height: 84%;
+    object-fit: contain;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+
+.board-miniboss-badge {
+    position: absolute;
+    bottom: 1px;
+    right: 2px;
+    font-size: 8px;
+    font-weight: 800;
+    line-height: 1;
+    padding: 1px 3px;
+    border-radius: 3px;
+    background: #b91c1c;
+    color: #ffe44d;
+    letter-spacing: 0.3px;
+    pointer-events: none;
+}
+
+.board-cursor {
+    position: absolute;
+    left: 0%;
+    top: 80%;
+    width: 12.5%;
+    height: 20%;
+    box-sizing: border-box;
+    border: 3px solid #2ef57c;
+    border-radius: 5px;
+    box-shadow:
+        0 0 0 1px rgba(10, 60, 25, 0.85),
+        0 0 12px rgba(46, 245, 124, 0.88),
+        inset 0 0 8px rgba(46, 245, 124, 0.35);
+    transition: left 300ms cubic-bezier(0.22, 1, 0.36, 1), top 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.board-progress-footer {
+    margin-top: 6px;
+    padding: 4px 8px 6px;
+    background: rgba(24, 15, 7, 0.82);
+    border-radius: 5px;
+    color: #f6e2b3;
+    font-size: 0.78em;
+}
+
+.board-progress-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.board-progress-track {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.board-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #e67e22, #ffd84d);
+    border-radius: 999px;
+    transition: width 260ms ease;
+}
+
+@media (max-width: 600px) {
+    .board-map-wrap {
+        padding: 4px;
+        margin: 4px auto 8px;
+    }
+    .board-cursor {
+        border-width: 2.5px;
     }
 }

@@ -138,9 +138,18 @@ const BattleMixin = {
 
 		// Store enemy type (for displaying corresponding image)
 		this.enemy.type = type;
+		this.enemy.spriteIndex = null;
+		this.enemy.rosterIndex = null;
+		// Phase 3: pick a roster enemy (sprite + species name) based on exploration progress
+		const rosterEntry = (typeof pickRosterEnemy === 'function') ? pickRosterEnemy(this, type) : null;
 		// Generate enemy name with structured nameParts so language switching translates live
 		const nameType = (type === 'boss') ? 'boss' : type;
-		if (typeof genEnemyNameParts === 'function' && typeof formatEnemyName === 'function') {
+		if (rosterEntry && typeof formatEnemyName === 'function') {
+			this.enemy.rosterIndex = rosterEntry.idx;
+			this.enemy.spriteIndex = rosterEntry.idx;
+			this.enemy.nameParts = { type: nameType, rosterIndex: rosterEntry.idx };
+			this.enemy.name = formatEnemyName(this.enemy.nameParts);
+		} else if (typeof genEnemyNameParts === 'function' && typeof formatEnemyName === 'function') {
 			this.enemy.nameParts = genEnemyNameParts(nameType);
 			this.enemy.name = formatEnemyName(this.enemy.nameParts);
 		} else {
@@ -199,8 +208,11 @@ const BattleMixin = {
 			strengthBonus *= B.MINI_BOSS_PYRAMID_REDUCTION;
 		}
 
-		this.enemy.max_hp = Math.floor((stats.hp + stats.hpPerDiff * this.difficulty) * hpMultiplier);
-		this.enemy.baseAttack = Math.floor((stats.atk + stats.atkPerDiff * this.difficulty) * atkMultiplier);
+		// Phase 3: per-species coefficient on top of the existing curve
+		const speciesHpMul = (rosterEntry && rosterEntry.hpMul) || 1;
+		const speciesAtkMul = (rosterEntry && rosterEntry.atkMul) || 1;
+		this.enemy.max_hp = Math.floor((stats.hp + stats.hpPerDiff * this.difficulty) * hpMultiplier * speciesHpMul);
+		this.enemy.baseAttack = Math.floor((stats.atk + stats.atkPerDiff * this.difficulty) * atkMultiplier * speciesAtkMul);
 		this.enemy.strength = stats.strength * strengthBonus;
 
 		if (this.inPyramid) {
@@ -1308,12 +1320,12 @@ const BattleMixin = {
 		}
 
 		// Check if pyramid or map goal reached after battle ends
-		if (this.inPyramid && this.pyramidSteps >= this.pyramidMaxSteps) {
+		if (this.inPyramid && (wasBossBattle || this.pyramidSteps >= this.pyramidMaxSteps)) {
 			this.exitPyramid();
 		} else if (!this.inPyramid && this.map_steps >= this.map_goal) {
 			this.nextMap();
-		} else {
-			// Only generate direction hints if not leaving pyramid/map
+		} else if (typeof BoardMap === 'undefined') {
+			// Only generate direction hints if BoardMap is not active
 			this.generateDirectionHints();
 		}
 	},

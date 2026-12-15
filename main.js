@@ -173,8 +173,10 @@ document.addEventListener('DOMContentLoaded', async function() {
 		game.applyCarryoverEquipment();
 	}
 
+	if (typeof BoardMap !== 'undefined') {
+		BoardMap.init(game);
+	}
 	game.updateStatus();
-	game.generateDirectionHints();
 
 	// Initialize debug system
 	if (typeof DebugSystem !== 'undefined') {
@@ -352,6 +354,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 				} else {
 					DOMRefs.disableBattle();
 					DOMRefs.enableMovement();
+					if (typeof BoardMap !== 'undefined') BoardMap.syncMoveButtons();
 				}
 			}
 		});

@@ -17,10 +17,16 @@ const DungeonMixin = {
 		this.inPyramid = true;
 		this.pyramidSteps = 0;
 		this.normalMapSteps = this.map_steps; // Save current steps
+		if (typeof BoardMap !== 'undefined') {
+			BoardMap.enterPyramid(this);
+		}
 		this.updateStatus();
 
 		// Re-enable movement buttons
 		DOMRefs.enableMovement();
+		if (typeof BoardMap !== 'undefined') {
+			BoardMap.syncMoveButtons();
+		}
 	},
 
 	/**
@@ -37,6 +43,9 @@ const DungeonMixin = {
 		this.inPyramid = false;
 		this.pyramidSteps = 0;
 		this.map_steps = this.normalMapSteps; // Restore normal map steps
+		if (typeof BoardMap !== 'undefined') {
+			BoardMap.exitPyramid(this);
+		}
 		this.updateStatus();
 
 		const resumeAfterPyramid = () => {

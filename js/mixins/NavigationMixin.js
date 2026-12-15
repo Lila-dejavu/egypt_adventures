@@ -256,6 +256,12 @@ const NavigationMixin = {
 	 * @param {string} direction - Direction chosen ('前', '左', '右')
 	 */
 	moveStep(direction) {
+		// Phase 5+6 & Phase 7: Both desert & pyramid exploration use the 8x5 BoardMap grid
+		if (typeof BoardMap !== 'undefined') {
+			BoardMap.moveDirection(this, direction);
+			return;
+		}
+
 		// If no direction hints exist, generate new ones
 		if (!this.currentDirections) {
 			this.generateDirectionHints();
@@ -470,10 +476,10 @@ const NavigationMixin = {
 			if (f.triggerStep > 4) f.triggerStep = 3;
 		});
 	}
+	if (typeof BoardMap !== 'undefined') {
+		BoardMap.reset(this);
+	}
 	this.updateStatus();
-	
-	// Generate direction hints for the new map
-	this.generateDirectionHints();
 },	/**
 	 * Handle event dispatch
 	 * @param {string} event - Event type (snake_case)

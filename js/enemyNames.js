@@ -112,6 +112,10 @@ function genEnemyNameParts(type) {
  */
 function formatEnemyName(parts, lang = (typeof currentLanguage !== 'undefined' ? currentLanguage : 'zh-TW')) {
 	if (!parts) return '';
+	// Phase 3 roster enemies: fixed trilingual species names
+	if (typeof parts.rosterIndex === 'number' && typeof getRosterEnemyName === 'function') {
+		return getRosterEnemyName(parts.rosterIndex, lang);
+	}
 	const langPool = ENEMY_NAME_POOLS[lang] || ENEMY_NAME_POOLS['zh-TW'];
 	const typePool = langPool[parts.type] || langPool.monster;
 

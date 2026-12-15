@@ -137,8 +137,23 @@ const DebugSystem = {
 					<button class="debug-btn" id="debug-kill-enemy">秒殺敵人</button>
 					<button class="debug-btn" id="debug-add-item">隨機裝備</button>
 					<button class="debug-btn" id="debug-start-battle">開始戰鬥</button>
+					<button class="debug-btn" id="debug-start-elite">精英戰</button>
+					<button class="debug-btn" id="debug-start-miniboss">小頭目戰</button>
+					<button class="debug-btn" id="debug-start-boss">最終法老</button>
 					<button class="debug-btn" id="debug-end-battle">結束戰鬥</button>
 					<button class="debug-btn" id="debug-enter-pyramid">進入金字塔</button>
+					<button class="debug-btn" id="debug-equip-sword">短劍</button>
+					<button class="debug-btn" id="debug-equip-staff">法杖</button>
+					<button class="debug-btn" id="debug-equip-bow">弓箭</button>
+					<button class="debug-btn" id="debug-equip-flame">火焰劍</button>
+					<button class="debug-btn" id="debug-unequip-weapon">卸武器</button>
+					<button class="debug-btn" id="debug-open-bag">開背包</button>
+					<button class="debug-btn" id="debug-open-event">綠洲事件</button>
+					<button class="debug-btn" id="debug-board-reset">棋盤開局</button>
+					<button class="debug-btn" id="debug-board-10">棋盤走10格</button>
+					<button class="debug-btn" id="debug-board-pregoal">棋盤終點前</button>
+					<button class="debug-btn" id="debug-pyramid-walk">副本走10格</button>
+					<button class="debug-btn" id="debug-pyramid-throne">法老墓室</button>
 				</div>
 			</div>
 
@@ -247,6 +262,7 @@ const DebugSystem = {
 	 * Load current game values into debug panel inputs
 	 */
 	loadDebugValues() {
+		if (!this.debugPanel || !document.body.contains(this.debugPanel)) return;
 		const game = this.game;
 		document.getElementById('debug-hp').value = game.player.hp;
 		document.getElementById('debug-max-hp').value = game.player.max_hp;
@@ -458,12 +474,127 @@ const DebugSystem = {
 
 		document.getElementById('debug-start-battle').addEventListener('click', () => {
 			if (!game.inBattle) {
+				self.debugMode = false;
+				self.debugPanel.style.display = 'none';
 				game.battle('monster');
-				self.loadDebugValues();
 				showMessage('🛠️ Debug: 強制開始戰鬥');
 			} else {
 				showMessage('🛠️ Debug: 已在戰鬥中');
 			}
+		});
+
+		document.getElementById('debug-start-elite').addEventListener('click', () => {
+			if (game.inBattle) {
+				game.inBattle = false;
+				try { if (typeof stopAutoSpinLoop === 'function') stopAutoSpinLoop(); } catch (e) { }
+			}
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
+			game.battle('elite');
+			showMessage('🛠️ Debug: 強制開始精英戰');
+		});
+
+		document.getElementById('debug-start-miniboss').addEventListener('click', () => {
+			if (game.inBattle) {
+				game.inBattle = false;
+				try { if (typeof stopAutoSpinLoop === 'function') stopAutoSpinLoop(); } catch (e) { }
+			}
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
+			game.battle('mini_boss');
+			showMessage('🛠️ Debug: 強制開始小頭目戰');
+		});
+
+		const bossBtn = document.getElementById('debug-start-boss');
+		if (bossBtn) bossBtn.addEventListener('click', () => {
+			if (game.inBattle) {
+				game.inBattle = false;
+				try { if (typeof stopAutoSpinLoop === 'function') stopAutoSpinLoop(); } catch (e) { }
+			}
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
+			game.battle('boss');
+			showMessage('🛠️ Debug: 強制開始最終法老戰');
+		});
+
+		const equipDebugWeapon = (itemDef) => {
+			if (!game.player || typeof game.equipItem !== 'function') return;
+			game.player.inventory.push(Object.assign({}, itemDef));
+			const idx = game.player.inventory.length - 1;
+			game.equipItem(idx);
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
+		};
+
+		const eqSword = document.getElementById('debug-equip-sword');
+		if (eqSword) eqSword.addEventListener('click', () => equipDebugWeapon({ name: '青銅劍', slot: 'weapon', type: 'melee', atk: 3, rarity: 'common' }));
+		const eqStaff = document.getElementById('debug-equip-staff');
+		if (eqStaff) eqStaff.addEventListener('click', () => equipDebugWeapon({ name: '學徒法杖', slot: 'weapon', type: 'staff', atk: 2, mana_bonus: 10, skill_power: 5, rarity: 'common' }));
+		const eqBow = document.getElementById('debug-equip-bow');
+		if (eqBow) eqBow.addEventListener('click', () => equipDebugWeapon({ name: '短弓', slot: 'weapon', type: 'bow', atk: 3, crit_rate: 3, rarity: 'common' }));
+		const eqFlame = document.getElementById('debug-equip-flame');
+		if (eqFlame) eqFlame.addEventListener('click', () => equipDebugWeapon({ name: '火焰劍', slot: 'weapon', type: 'melee', atk: 18, rarity: 'epic' }));
+		const uneqWep = document.getElementById('debug-unequip-weapon');
+		if (uneqWep) uneqWep.addEventListener('click', () => {
+			if (typeof game.unequipItem === 'function') game.unequipItem('weapon');
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
+		});
+
+		const openBagBtn = document.getElementById('debug-open-bag');
+		if (openBagBtn) openBagBtn.addEventListener('click', () => {
+			if (game.player && Array.isArray(game.player.inventory) && game.player.inventory.length < 3) {
+				game.player.inventory.push(
+					{ name: '法老彎刀', slot: 'weapon', type: 'melee', atk: 8, rarity: 'rare' },
+					{ name: '黃金戰甲', slot: 'armor', def: 12, rarity: 'epic' },
+					{ name: '聖甲蟲墜飾', slot: 'amulet', luck_gold: 2, rarity: 'excellent' }
+				);
+			}
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
+			game.updateStatus();
+			if (typeof game.showEquipmentPanel === 'function') game.showEquipmentPanel(null);
+		});
+
+		const openEvtBtn = document.getElementById('debug-open-event');
+		if (openEvtBtn) openEvtBtn.addEventListener('click', () => {
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
+			if (typeof game.handleEvent === 'function') game.handleEvent('nile_oracle');
+		});
+
+		const brdReset = document.getElementById('debug-board-reset');
+		if (brdReset) brdReset.addEventListener('click', () => {
+			if (typeof BoardMap !== 'undefined') BoardMap.reset(game);
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
+		});
+		const brd10 = document.getElementById('debug-board-10');
+		if (brd10) brd10.addEventListener('click', () => {
+			if (typeof BoardMap !== 'undefined') BoardMap.debugWalkTo(game, 10);
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
+		});
+		const brdPre = document.getElementById('debug-board-pregoal');
+		if (brdPre) brdPre.addEventListener('click', () => {
+			if (typeof BoardMap !== 'undefined') BoardMap.debugWalkTo(game, 14);
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
+		});
+		const pyrWalk = document.getElementById('debug-pyramid-walk');
+		if (pyrWalk) pyrWalk.addEventListener('click', () => {
+			if (!game.inPyramid) game.enterPyramid();
+			if (typeof BoardMap !== 'undefined') BoardMap.debugWalkTo(game, 10, false);
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
+		});
+		const pyrThrone = document.getElementById('debug-pyramid-throne');
+		if (pyrThrone) pyrThrone.addEventListener('click', () => {
+			if (!game.inPyramid) game.enterPyramid();
+			if (typeof BoardMap !== 'undefined') BoardMap.debugWalkTo(game, 14, true);
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
+			game.battle('boss');
 		});
 
 		document.getElementById('debug-end-battle').addEventListener('click', () => {
@@ -492,11 +623,12 @@ const DebugSystem = {
 		document.getElementById('debug-enter-pyramid').addEventListener('click', () => {
 			if (!game.inPyramid) {
 				game.enterPyramid();
-				self.loadDebugValues();
 				showMessage('🛠️ Debug: 進入金字塔');
 			} else {
 				showMessage('🛠️ Debug: 已在金字塔中');
 			}
+			self.debugMode = false;
+			self.debugPanel.style.display = 'none';
 		});
 
 		// Playthrough controls
@@ -572,8 +704,12 @@ const DebugSystem = {
 	attachKeyboardShortcut() {
 		const self = this;
 		document.addEventListener('keydown', (e) => {
-			if (e.ctrlKey && e.shiftKey && e.key === 'D') {
+			if (e.ctrlKey && e.shiftKey && e.key && e.key.toUpperCase() === 'D') {
 				e.preventDefault();
+				if (self.debugPanel && !document.body.contains(self.debugPanel)) {
+					document.body.appendChild(self.debugPanel);
+					self.debugMode = false;
+				}
 				self.debugMode = !self.debugMode;
 				if (self.debugMode) {
 					self.loadDebugValues();
@@ -591,6 +727,10 @@ const DebugSystem = {
 	 * Toggle debug panel visibility
 	 */
 	toggle() {
+		if (this.debugPanel && !document.body.contains(this.debugPanel)) {
+			document.body.appendChild(this.debugPanel);
+			this.debugMode = false;
+		}
 		this.debugMode = !this.debugMode;
 		if (this.debugMode) {
 			this.loadDebugValues();
@@ -604,6 +744,9 @@ const DebugSystem = {
 	 * Show debug panel
 	 */
 	show() {
+		if (this.debugPanel && !document.body.contains(this.debugPanel)) {
+			document.body.appendChild(this.debugPanel);
+		}
 		this.debugMode = true;
 		this.loadDebugValues();
 		this.debugPanel.style.display = 'block';

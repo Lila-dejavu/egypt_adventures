@@ -9,6 +9,34 @@
  */
 const UIMixin = {
 	/**
+	 * Inline sprite icon helper (Phase 4: replaces emoji with sliced PNGs)
+	 */
+	_spriteIcon(file, cls = 'ui-sprite-icon') {
+		return `<img class="${cls}" src="images/sprites/${file}" alt="">`;
+	},
+
+	/**
+	 * Resolve matching scenery/item illustration PNG for exploration & story event modals (Phase 4)
+	 */
+	_resolveEventScenery(title, badge, icon, explicit) {
+		if (explicit) return explicit;
+		const text = `${title || ''} ${badge || ''} ${icon || ''}`.toLowerCase();
+		if (/金字塔|pyramid|pyramide|🔺/.test(text)) return 'images/sprites/scenery_00.png';
+		if (/獅身|sphinx/.test(text)) return 'images/sprites/scenery_01.png';
+		if (/方尖碑|obelisk|obélisque|血脈|bloodline|lignée/.test(text)) return 'images/sprites/scenery_02.png';
+		if (/綠洲|oasis|泉水|尼羅河|nile|nil|棕櫚|🌴|💧/.test(text)) return 'images/sprites/scenery_06.png';
+		if (/神殿|神廟|shrine|temple|祭壇|altar|autel|聖殿|sanctum|🛕/.test(text)) return 'images/sprites/scenery_04.png';
+		if (/阿努比斯|anubis|雕像|statue|天平|scales/.test(text)) return 'images/sprites/scenery_11.png';
+		if (/古墓|石棺|tomb|sarcophag|墓室/.test(text)) return 'images/sprites/scenery_10.png';
+		if (/商隊|商人|驛站|caravan|merchant|marchand|黑市|帳篷|🏪|⛺/.test(text)) return 'images/sprites/scenery_07.png';
+		if (/營火|休息|rest|campfire|🔥/.test(text)) return 'images/sprites/scenery_09.png';
+		if (/寶箱|寶藏|treasure|trésor|chest|🎁|💎/.test(text)) return 'images/sprites/item_09.png';
+		if (/謎題|puzzle|卷軸|oracle|預言|📜/.test(text)) return 'images/sprites/item_06.png';
+		if (/強盜|bandit|伏擊|廢墟|遺址|ruin/.test(text)) return 'images/sprites/scenery_14.png';
+		return 'images/sprites/scenery_13.png';
+	},
+
+	/**
 	 * Update player and enemy status panels
 	 */
 	updateStatus() {
@@ -140,12 +168,18 @@ const UIMixin = {
 				: Math.min(0.5, 0.03 + 0.02 * (this.player.luck_combat || 0))) * 100);
 
 			const lowPotCls = (this.player.potions || 0) <= 1 ? ' is-low' : '';
+			const potIcon = this._spriteIcon('item_07.png');
+			const goldIcon = this._spriteIcon('item_15.png');
+			const bagIcon = this._spriteIcon('item_09.png');
+			const wepSlotIcon = this._spriteIcon('item_11.png');
+			const armSlotIcon = this._spriteIcon('item_12.png');
+			const amuSlotIcon = this._spriteIcon('item_01.png');
 
 			playerStatusEl.innerHTML = `
 				<div class="stat-label stat-header-row">
 					<span>${t('player')} Lv.${this.player.level}</span>
 					<span class="header-pills">
-						<span class="potion-pill${lowPotCls}" title="${t('potions')}">🧪 ×${this.player.potions || 0}</span>
+						<span class="potion-pill${lowPotCls}" title="${t('potions')}">${potIcon}×${this.player.potions || 0}</span>
 						<span class="style-pill">${styleBadge}</span>
 					</span>
 				</div>
@@ -157,8 +191,8 @@ const UIMixin = {
 					<div>${t('stamina')}: ${this.player.stamina}/${this.player.max_stamina}</div>
 					<div>${t('mana') || '魔力'}: ${this.player.mana || 0}/${this.player.max_mana || 0}</div>
 					<div>${t('shield')}: ${this.player.shield}</div>
-					<div>${t('potions')}: ${this.player.potions}</div>
-					<div>${t('gold')}: ${this.player.gold}</div>
+					<div>${potIcon}${t('potions')}: ${this.player.potions}</div>
+					<div>${goldIcon}${t('gold')}: ${this.player.gold}</div>
 					<div>${t('luckCombat')}: ${this.player.luck_combat}</div>
 					<div>${t('luckGoldShort')}: ${this.player.luck_gold}</div>
 					<div>${uiLabel('critRate')}: ${critPct}%</div>
@@ -175,24 +209,24 @@ const UIMixin = {
 				enemyStatusEl.innerHTML = `
 					<div class="stat-label stat-header-row">
 						<span>${uiLabel('gearHeader')}</span>
-						<span class="bag-pill">🎒 ${uiLabel('bagCount')}: ${bagLen}</span>
+						<span class="bag-pill">${bagIcon}${uiLabel('bagCount')}: ${bagLen}</span>
 					</div>
 					<div class="equip-row">
-						<span class="equip-label">${t('weapon')}: ${this.player.equipment.weapon ? this.formatItem(this.player.equipment.weapon) : t('none')}</span>
+						<span class="equip-label">${wepSlotIcon}${t('weapon')}: ${this.player.equipment.weapon ? this.formatItem(this.player.equipment.weapon) : t('none')}</span>
 						<div class="equip-buttons">
 							<button class="open-equip-btn" data-slot="weapon">${t('equip')}</button>
 							<button class="unequip-btn" data-slot="weapon">${t('unequip')}</button>
 						</div>
 					</div>
 					<div class="equip-row">
-						<span class="equip-label">${t('armor')}: ${this.player.equipment.armor ? this.formatItem(this.player.equipment.armor) : t('none')}</span>
+						<span class="equip-label">${armSlotIcon}${t('armor')}: ${this.player.equipment.armor ? this.formatItem(this.player.equipment.armor) : t('none')}</span>
 						<div class="equip-buttons">
 							<button class="open-equip-btn" data-slot="armor">${t('equip')}</button>
 							<button class="unequip-btn" data-slot="armor">${t('unequip')}</button>
 						</div>
 					</div>
 					<div class="equip-row">
-						<span class="equip-label">${t('amulet')}: ${this.player.equipment.amulet ? this.formatItem(this.player.equipment.amulet) : t('none')}</span>
+						<span class="equip-label">${amuSlotIcon}${t('amulet')}: ${this.player.equipment.amulet ? this.formatItem(this.player.equipment.amulet) : t('none')}</span>
 						<div class="equip-buttons">
 							<button class="open-equip-btn" data-slot="amulet">${t('equip')}</button>
 							<button class="unequip-btn" data-slot="amulet">${t('unequip')}</button>
@@ -258,7 +292,7 @@ const UIMixin = {
 						<span class="stage-enemy-hp">${t('hp')} ${Math.max(0, this.enemy.hp)}/${this.enemy.max_hp}</span>
 					</div>
 					<div class="stage-enemy-meta">
-						<span class="stage-potion-pill${stageLowPotCls}">🧪 ${t('potions')} ×${this.player.potions || 0}</span>
+						<span class="stage-potion-pill${stageLowPotCls}">${this._spriteIcon('item_07.png')} ${t('potions')} ×${this.player.potions || 0}</span>
 						<span>${t('strengthX').replace(' x', '')}: x${(this.enemy.strength || 1).toFixed(2)}</span>
 						<span class="stage-enemy-atk${urgentCls}">${t('attackIn')}: ${this.enemy.turnsToAttack}</span>
 						${enemyTags.join('')}
@@ -276,39 +310,21 @@ const UIMixin = {
 		}
 
 
-	// Update map steps display & visual desert progress bar
+	// Update thin progress bar & 8x5 board display (Phase 5+6 & Phase 7)
 	const mapEl = DOMRefs.mapSteps;
 	const mapInfoEl = document.getElementById('map-info');
-	const fillEl = document.getElementById('desert-track-fill');
-	const markerEl = document.getElementById('desert-marker');
-	const pyrMilestoneEl = document.getElementById('desert-milestone-pyr');
-	const goalIconEl = document.getElementById('desert-goal-icon');
+	const fillEl = document.getElementById('board-progress-fill');
 	const diffBadgeEl = document.getElementById('map-diff-badge');
-	if (mapEl) {
-		if (this.inPyramid) {
-			const cur = Math.min(this.pyramidMaxSteps || 8, this.pyramidSteps || 0);
-			const max = Math.max(1, this.pyramidMaxSteps || 8);
-			const pct = Math.max(0, Math.min(100, Math.round((cur / max) * 100)));
-			mapEl.textContent = `🔺 ${cur}/${max}`;
-			if (mapInfoEl) mapInfoEl.classList.add('is-pyramid');
-			if (fillEl) fillEl.style.width = `${pct}%`;
-			if (markerEl) { markerEl.style.left = `${pct}%`; markerEl.textContent = '🔦'; }
-			if (pyrMilestoneEl) pyrMilestoneEl.style.display = 'none';
-			if (goalIconEl) goalIconEl.textContent = '🏺';
-			if (diffBadgeEl) diffBadgeEl.textContent = `🔺 Lv.${this.difficulty}`;
-		} else {
-			const cur = Math.min(this.map_goal || 40, this.map_steps || 0);
-			const max = Math.max(1, this.map_goal || 40);
-			const pct = Math.max(0, Math.min(100, Math.round((cur / max) * 100)));
-			const pyrPct = Math.min(80, Math.round((10 / max) * 100));
-			mapEl.textContent = `${cur}/${max}`;
-			if (mapInfoEl) mapInfoEl.classList.remove('is-pyramid');
-			if (fillEl) fillEl.style.width = `${pct}%`;
-			if (markerEl) { markerEl.style.left = `${pct}%`; markerEl.textContent = '🐪'; }
-			if (pyrMilestoneEl) { pyrMilestoneEl.style.display = ''; pyrMilestoneEl.style.left = `${pyrPct}%`; }
-			if (goalIconEl) goalIconEl.textContent = '👑';
-			if (diffBadgeEl) diffBadgeEl.textContent = `🗺️ Lv.${this.difficulty}`;
-		}
+	if (mapInfoEl) mapInfoEl.classList.toggle('is-pyramid', !!this.inPyramid);
+	if (typeof BoardMap !== 'undefined' && (BoardMap.state || BoardMap.pyramidState)) {
+		BoardMap.render();
+	} else {
+		const cur = this.inPyramid ? Math.min(this.pyramidMaxSteps || 8, this.pyramidSteps || 0) : Math.min(this.map_goal || 40, this.map_steps || 0);
+		const max = this.inPyramid ? Math.max(1, this.pyramidMaxSteps || 8) : Math.max(1, this.map_goal || 40);
+		const pct = Math.max(0, Math.min(100, Math.round((cur / max) * 100)));
+		if (mapEl) mapEl.textContent = `${cur}/${max}`;
+		if (fillEl) fillEl.style.width = `${pct}%`;
+		if (diffBadgeEl) diffBadgeEl.textContent = `Lv.${this.difficulty}`;
 	}
 
 	// Sync retro pixel battle stage (shows only during battle)
@@ -342,15 +358,15 @@ const UIMixin = {
 		if (!panel || !content) return;
 
 		// List current equipment and inventory
-		let html = `<div><strong>${t('equipped')}</strong></div>`;
+		let html = `<div class="equip-section-head">${this._spriteIcon('item_12.png')}<strong>${t('equipped')}</strong></div>`;
 		const noneText = t('none');
 		const weapText = this.player.equipment.weapon ? this.formatItem(this.player.equipment.weapon) : noneText;
 		const armText = this.player.equipment.armor ? this.formatItem(this.player.equipment.armor) : noneText;
 		const amuText = this.player.equipment.amulet ? this.formatItem(this.player.equipment.amulet) : noneText;
 
-		html += `<div>${t('weapon')}: ${weapText} <button class="unequip-inline" data-slot="weapon">${t('unequip')}</button> <button class="open-equip-inline" data-slot="weapon">${t('equip')}</button></div>`;
-		html += `<div>${t('armor')}: ${armText} <button class="unequip-inline" data-slot="armor">${t('unequip')}</button> <button class="open-equip-inline" data-slot="armor">${t('equip')}</button></div>`;
-		html += `<div>${t('amulet')}: ${amuText} <button class="unequip-inline" data-slot="amulet">${t('unequip')}</button> <button class="open-equip-inline" data-slot="amulet">${t('equip')}</button></div>`;
+		html += `<div class="equip-slot-line">${this._spriteIcon('item_11.png')}${t('weapon')}: ${weapText} <button class="unequip-inline" data-slot="weapon">${t('unequip')}</button> <button class="open-equip-inline" data-slot="weapon">${t('equip')}</button></div>`;
+		html += `<div class="equip-slot-line">${this._spriteIcon('item_12.png')}${t('armor')}: ${armText} <button class="unequip-inline" data-slot="armor">${t('unequip')}</button> <button class="open-equip-inline" data-slot="armor">${t('equip')}</button></div>`;
+		html += `<div class="equip-slot-line">${this._spriteIcon('item_01.png')}${t('amulet')}: ${amuText} <button class="unequip-inline" data-slot="amulet">${t('unequip')}</button> <button class="open-equip-inline" data-slot="amulet">${t('equip')}</button></div>`;
 
 		// Show set bonus (2pc = 50%, 3pc = 100%, any rarity)
 		const setBonus = this.getActiveSetBonus();
@@ -360,7 +376,7 @@ const UIMixin = {
 			html += `<hr/><div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 10px; border-radius: 6px; color: white; margin: 8px 0;"><strong>⚡ ${t('setBonus')} (${setBonus.pieces}/3): ${bonusTitle}</strong><br/>${statsSummary}</div>`;
 		}
 
-		html += `<hr/><div><strong>${t('inventory')}</strong></div>`;
+		html += `<hr/><div class="equip-section-head">${this._spriteIcon('item_09.png')}<strong>${t('inventory')}</strong> <span class="equip-bag-resources">${this._spriteIcon('item_07.png')}×${this.player.potions || 0} &nbsp;${this._spriteIcon('item_15.png')}${this.player.gold || 0}</span></div>`;
 		const inv = this.player.inventory;
 		let shown = 0;
 
@@ -513,10 +529,12 @@ const UIMixin = {
 			`;
 		}).join('');
 
+		const scenerySrc = this._resolveEventScenery(locTitle, badge, icon, options.scenery);
 		panel.innerHTML = `
 			<div class="story-card-ornament">𓂀 ──── ☥ ──── 𓂀</div>
 			${badge ? `<div class="story-card-badge">${badge}</div>` : ''}
-			<h2 class="story-card-title"><span class="story-card-icon">${icon}</span> ${locTitle}</h2>
+			<div class="event-scenery-banner"><img class="event-scenery-img" src="${scenerySrc}" alt=""></div>
+			<h2 class="story-card-title">${locTitle}</h2>
 			${subtitle ? `<div class="story-card-subtitle">${subtitle}</div>` : ''}
 			${narrative ? `<div class="story-card-narrative">${narrative.replace(/\n/g, '<br>')}</div>` : ''}
 			${statusHint ? `<div class="story-card-status-hint">${statusHint}</div>` : ''}
@@ -598,10 +616,12 @@ const UIMixin = {
 			: ((typeof currentLanguage !== 'undefined' && currentLanguage === 'fr') ? 'Poursuivre le voyage' : '繼續旅程');
 		const btnLabel = config.buttonLabel || defaultBtn;
 
+		const outcomeScenery = this._resolveEventScenery(config.title, config.badge, config.icon, config.scenery);
 		panel.innerHTML = `
 			<div class="story-card-ornament">𓂀 ──── ☥ ──── 𓂀</div>
 			${config.badge ? `<div class="story-card-badge">${config.badge}</div>` : ''}
-			<h2 class="story-card-title"><span class="story-card-icon">${config.icon || '✨'}</span> ${config.title || ''}</h2>
+			<div class="event-scenery-banner"><img class="event-scenery-img" src="${outcomeScenery}" alt=""></div>
+			<h2 class="story-card-title">${config.title || ''}</h2>
 			<div class="story-card-narrative">${(config.narrative || '').replace(/\n/g, '<br>')}</div>
 			${effectsHtml}
 			<div class="story-outcome-actions">
@@ -656,6 +676,7 @@ const UIMixin = {
 		`;
 
 		panel.innerHTML = `
+			<div class="event-scenery-banner"><img class="event-scenery-img" src="images/sprites/scenery_00.png" alt=""></div>
 			<h2 style="color: #8b4513; margin-top: 0;">${t('pyramidExploration')}</h2>
 			<p style="font-size: 1.1em; line-height: 1.6;">
 				${t('pyramidDanger')}
