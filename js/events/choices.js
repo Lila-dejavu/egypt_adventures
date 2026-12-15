@@ -257,13 +257,15 @@ const ChoiceEvents = {
                             this.addXP(xp);
                         } else if (prayRoll < 0.8) {
                             showMessage('🌟 月光照耀著你。');
+                            const _hpBefore = this.player.hp;
                             this.player.hp = Math.min(this.player.max_hp, this.player.hp + 40);
                             this.player.luck_combat += 1;
-                            showMessage('恢復 40 HP，戰鬥幸運 +1。');
+                            showMessage(`恢復 ${this.player.hp - _hpBefore} 生命值（目前 ${this.player.hp}/${this.player.max_hp}），戰鬥幸運 +1。`);
                         } else {
                             showMessage('...');
-                            showMessage('月神似乎沒有回應，但祈禱讓你內心平靜。');
+                            const _stamBefore = this.player.stamina;
                             this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina + 15);
+                            showMessage(`月神似乎沒有回應，但祈禱讓你內心平靜。體力 +${this.player.stamina - _stamBefore}（目前 ${this.player.stamina}/${this.player.max_stamina}）。`);
                         }
                     } else if (choiceId === 'offer_gold') {
                         const offerCost = 100;

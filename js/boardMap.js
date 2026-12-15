@@ -502,10 +502,10 @@
             }
             if (eventPath && Array.isArray(eventPath.branches) && eventPath.branches.length > 0 && typeof game.handleBranchEvents === 'function') {
                 if (game.inBattle) {
-                    game._pendingBattleBranches = eventPath.branches.slice();
+                    game._pendingBattleBranches = (game._pendingBattleBranches || []).concat(eventPath.branches);
                 } else if (game.inStoryEvent) {
                     // Story modal is open: defer branches until it finishes instead of dropping them
-                    game._pendingStoryBranches = eventPath.branches.slice();
+                    game._pendingStoryBranches = (game._pendingStoryBranches || []).concat(eventPath.branches);
                 } else {
                     game.handleBranchEvents(eventPath.branches);
                 }

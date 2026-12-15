@@ -136,12 +136,19 @@
 			game.inStoryEvent = false;
 			game.updateStatus();
 
+			// Story ends in a battle: hand deferred branches to the battle queue
+			// so they settle after victory instead of lingering indefinitely.
+			if (startBattleType && Array.isArray(game._pendingStoryBranches) && game._pendingStoryBranches.length > 0) {
+				game._pendingBattleBranches = (game._pendingBattleBranches || []).concat(game._pendingStoryBranches);
+				game._pendingStoryBranches = null;
+			}
+
 			// Run branch events deferred while the story modal was open
 			if (!startBattleType && Array.isArray(game._pendingStoryBranches) && game._pendingStoryBranches.length > 0
 				&& typeof game.handleBranchEvents === 'function') {
 				const pendingBranches = game._pendingStoryBranches;
 				game._pendingStoryBranches = null;
-				game.handleBranchEvents(pendingBranches);
+				game.handleBranchEvents(pendingBranches, 'afterStory');
 				game.updateStatus();
 				if (game.inBattle || game.inStoryEvent) return;
 			}

@@ -178,13 +178,15 @@ const App = {
         if (explicitHeadline) return String(explicitHeadline).trim();
         if (!text) return '';
         let s = String(text).replace(/\s+/g, ' ').trim();
+        // Bloodline awakening descriptions must show in full (never cut mid-sentence)
+        if (/血脈覺醒|Bloodline Awakened|Lignée éveillée/.test(s)) return s;
         // Split at first sentence-ending punctuation if followed by more text
         const m = s.match(/^(.+?[。！？!?])(?:\s+.+)$/);
         if (m && m[1]) s = m[1].trim();
         if (s.length > 72) {
             const cut = s.slice(0, 72);
             const lastSep = Math.max(cut.lastIndexOf('，'), cut.lastIndexOf(','), cut.lastIndexOf(' '));
-            s = (lastSep > 20 ? cut.slice(0, lastSep) : cut).trim();
+            s = (lastSep > 20 ? cut.slice(0, lastSep) : cut).trim() + '…';
         }
         return s;
     },
@@ -193,6 +195,8 @@ const App = {
     setStoryHeadline(text) {
         const panel = document.getElementById('welcome-panel');
         if (!panel || !text) return;
+        this._bannerRaw = String(text);
+        this._bannerHeadline = null;
         panel.removeAttribute('data-i18n');
         const summary = this._summarizeForBanner(String(text));
         panel.innerHTML = this.replaceVisibleEmojis(summary);
@@ -241,17 +245,51 @@ const App = {
         setTimeout(dismiss, 3500);
     },
 
+    // Render one message in the current language from its raw (source) text
+    _renderLocalizedMessage(msg) {
+        let localized = (typeof localizeText === 'function') ? localizeText(msg) : msg;
+        if (typeof localized === 'string' && String(msg).includes('weapon_') && /(獲得|掉落|找到|拿到|發現|發現了|贈予|賜予|送給你)/.test(String(msg)) && !String(msg).includes('背包裝備') && !String(msg).includes('已放入背包')) {
+            const hint = '（請點擊右側「裝備」開啟背包裝備）';
+            localized += (typeof localizeText === 'function') ? localizeText(hint) : hint;
+        }
+        return this.replaceVisibleEmojis(localized);
+    },
+
+    // Re-translate every visible log message + banner after a language switch.
+    // Messages keep their raw source text on the DOM node, so nothing is lost.
+    relocalizeMessages() {
+        const output = DOMRefs.output;
+        if (output) {
+            Array.from(output.children).forEach(node => {
+                if (node.dataset && node.dataset.rawMsg !== undefined) {
+                    node.innerHTML = this._renderLocalizedMessage(node.dataset.rawMsg);
+                }
+            });
+            output.scrollTop = output.scrollHeight;
+        }
+        const panel = document.getElementById('welcome-panel');
+        if (panel && this._bannerRaw) {
+            const localized = (typeof localizeText === 'function') ? localizeText(this._bannerRaw) : this._bannerRaw;
+            const tmp = document.createElement('div');
+            tmp.innerHTML = this.replaceVisibleEmojis(localized);
+            const plainText = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+            const headline = this._bannerHeadline
+                ? ((typeof localizeText === 'function') ? localizeText(this._bannerHeadline) : this._bannerHeadline)
+                : null;
+            panel.removeAttribute('data-i18n');
+            panel.innerHTML = this.replaceVisibleEmojis(this._summarizeForBanner(plainText, headline));
+        }
+        this._syncLogSummaryBar();
+    },
+
     // Central message display function (no 3-way duplication across banner, summary bar, log, toast)
     showMessage(msg, opts = {}) {
         const output = DOMRefs.output;
         if (!output) return;
 
-        let localized = (typeof localizeText === 'function') ? localizeText(msg) : msg;
-        if (typeof localized === 'string' && localized.includes('weapon_') && /(獲得|掉落|找到|拿到|發現|發現了|贈予|賜予|送給你)/.test(localized) && !localized.includes('背包裝備') && !localized.includes('已放入背包')) {
-            localized += '（請點擊右側「裝備」開啟背包裝備）';
-        }
         const node = document.createElement('div');
-        node.innerHTML = this.replaceVisibleEmojis(localized);
+        node.dataset.rawMsg = String(msg);
+        node.innerHTML = this._renderLocalizedMessage(msg);
         output.appendChild(node);
 
         // Keep only last 20 messages
@@ -272,6 +310,8 @@ const App = {
         const plainText = (node.textContent || '').replace(/\s+/g, ' ').trim();
         const isDebugMsg = /Debug模式|Debug:/i.test(plainText);
         if (!opts.skipBanner && !isDebugMsg && plainText) {
+            this._bannerRaw = String(msg);
+            this._bannerHeadline = opts.headline || null;
             const panel = document.getElementById('welcome-panel');
             if (panel) {
                 panel.removeAttribute('data-i18n');

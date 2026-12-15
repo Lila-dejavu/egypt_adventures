@@ -357,7 +357,7 @@ const StoryEvents = {
                                 this.player.inventory.push(item);
                                 showMessage(`⚔️ 獲得：${this.formatItem(item)}！`);
                             }
-                            showMessage('✨ 你成功避開了所有陷阱！');
+                            showMessage('✨ 你成功避開了所有陷阱！', { skipBanner: true });
                         } else if (tombRoll < 0.6) {
                             showMessage('⚠️ 你觸發了古墓機關！');
                             const damage = 40 + Math.floor(Math.random() * 30);
@@ -667,17 +667,18 @@ const StoryEvents = {
                         showMessage('🧘 你在星空下進入深度冥想...');
                         showMessage('💫 宇宙的奧秘在你心中流淌...');
                         
+                        const _manaBefore = this.player.mana || 0;
                         this.player.max_mana += 40;
                         this.player.max_hp += 30;
                         this.player.mana = this.player.max_mana;
-                        showMessage('🌟 永久提升：最大HP +30，最大魔力 +40！');
+                        showMessage(`🌟 永久提升：生命上限 +30（目前 ${this.player.hp}/${this.player.max_hp}），魔力上限 +40，魔力回復 ${this.player.mana - _manaBefore}（目前 ${this.player.mana}/${this.player.max_mana}）！`);
                         
                         
                         const xp = 120 + Math.floor(Math.random() * 120);
                         this.addXP(xp);
                         showMessage(`📖 頓悟！經驗值 +${xp}！`);
                         
-                        showMessage('💭 你感到心靈無比寧靜，對世界有了新的理解。');
+                        showMessage('💭 你感到心靈無比寧靜，對世界有了新的理解。', { skipBanner: true });
                         this.updateStatus();
                         this.generateDirectionHints();
                     } else if (choiceId === 'read_stars') {

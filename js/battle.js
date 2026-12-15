@@ -128,6 +128,12 @@ const BattleMixin = {
 			if (dbg && dbg.parentNode) dbg.parentNode.removeChild(dbg);
 		} catch(e) { /* non-fatal */ }
 
+		// Drop branch queues left over from an earlier step/battle so they
+		// cannot settle later without context. Branches for THIS battle are
+		// queued after battle() returns, so they are not affected.
+		this._pendingBattleBranches = null;
+		this._pendingStoryBranches = null;
+
 		// Set battle state and enemy attributes
 		this.inBattle = true;
 
@@ -402,10 +408,10 @@ const BattleMixin = {
 
 		// Apply any active debuffs on player at the start of their turn (e.g., 屍毒)
 		try { this._processDebuffs(); } catch(e) { console.error('Debuff processing failed', e); }
-		if (!this.inBattle) return;
+		if (!this.inBattle) { if (typeof this.updateStatus === 'function') this.updateStatus(); return; }
 		// Apply any active debuffs on enemy (e.g., burn from bloodline)
 		try { this._processEnemyDebuffs(); } catch(e) { console.error('Enemy debuff processing failed', e); }
-		if (!this.inBattle) return;
+		if (!this.inBattle) { if (typeof this.updateStatus === 'function') this.updateStatus(); return; }
 
 		// Bloodline passive: per-turn HP regeneration
 		try {
@@ -1159,6 +1165,8 @@ const BattleMixin = {
 		// If enemy died from DoT (or HP somehow invalid), handle victory
 		if (!Number.isFinite(this.enemy.hp) || this.enemy.hp <= 0) {
 			this.enemy.hp = 0;
+			// Sync UI while still in battle so the enemy HP display shows 0/max
+			if (typeof this.updateStatus === 'function') this.updateStatus();
 			this._handleVictory();
 		}
 	},
@@ -1324,10 +1332,10 @@ const BattleMixin = {
 			const pendingBranches = this._pendingBattleBranches;
 			this._pendingBattleBranches = null;
 			if (typeof this.handleBranchEvents === 'function') {
-				this.handleBranchEvents(pendingBranches);
+				this.handleBranchEvents(pendingBranches, 'afterBattle');
 			}
-			if (typeof this.updateStatus === 'function') this.updateStatus();
 		}
+		if (typeof this.updateStatus === 'function') this.updateStatus();
 
 		// Check if game is complete (boss defeated at map goal)
 		if (isGameComplete) {
@@ -1407,6 +1415,9 @@ const BattleMixin = {
 				}
 				try { stopAutoSpinLoop(); } catch(e) {}
 				this.inBattle = false;
+				this._pendingBattleBranches = null;
+				this._pendingStoryBranches = null;
+				if (typeof this.updateStatus === 'function') this.updateStatus();
 				if (typeof MusicSystem !== 'undefined') {
 					MusicSystem.switchTrack('exploration');
 				}

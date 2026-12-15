@@ -472,6 +472,11 @@ function updateUILanguage() {
 		App.updateLogToggleLabel();
 	}
 
+	// Re-translate already-displayed log messages + banner in the new language
+	if (typeof App !== 'undefined' && typeof App.relocalizeMessages === 'function') {
+		App.relocalizeMessages();
+	}
+
 	updateMapInfoText();
 }
 

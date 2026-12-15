@@ -5764,3 +5764,35 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
     border-top: 1px solid rgba(212, 168, 85, 0.45) !important;
     margin-top: 10px !important;
 }
+
+/* ===== 1.1.56 playtest fixes ===== */
+/* Bloodline description: inline icon must not be hijacked by #enemy-status img rule */
+.loadout-bloodline .inline-log-icon{display:inline-block!important;width:1em!important;height:1em;max-height:1em!important;margin:0 2px 0 0!important;vertical-align:-0.12em}
+.loadout-bloodline .small{white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere}
+#enemy-status .small{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+
+/* Title: readable contrast on papyrus stripes, no clipped first letter */
+#header-area h1{color:#3d1e04!important;background:linear-gradient(180deg,#fff6dc,#f3dfae);padding:4px 12px;border:1.5px solid #b8860b;border-radius:6px;text-shadow:none!important;letter-spacing:.5px!important;position:relative;z-index:12;overflow:visible}
+#header-area h1::before,#header-area h1::after{content:none!important}
+
+/* Debug panel: last section must not sticky-overlap the sections above it */
+#debug-panel{width:min(600px,92vw)}
+#debug-panel>div:last-child{position:static!important;box-shadow:none!important}
+
+/* Story/event modal: darker backdrop so buttons underneath do not show through;
+   panel flows inside the backdrop instead of fixed-centering over it */
+.story-modal-backdrop,.egypt-modal-backdrop{background:rgba(15,10,5,.88)!important}
+.story-card-panel{position:relative!important;top:auto!important;left:auto!important;transform:none!important;max-height:min(92dvh,720px)!important;margin:auto}
+
+/* Symbol legend: single line in every language (French labels are longest) */
+#sidebar{flex-wrap:nowrap!important}
+#sidebar ul{flex-wrap:nowrap!important}
+@media (max-width:820px){#sidebar h2{display:none!important}}
+@media (max-width:640px){
+  #sidebar{padding:2px 4px!important}
+  #sidebar ul{gap:2px 5px!important}
+  #sidebar li{font-size:clamp(8.5px,2.6vw,10.5px)!important;letter-spacing:-.3px}
+  .sidebar-slot-icon{width:11px!important;height:11px!important}
+}
+/* Pyramid/shop panels must sit above save/load buttons */
+#pyramid-choice-panel,#trading-post-panel{z-index:9500!important;box-shadow:0 0 0 100vmax rgba(15,10,5,.55),0 8px 24px rgba(0,0,0,.3)!important}

@@ -83,12 +83,12 @@
     const WEAPON_OFFSET = {
         0:  { dx: 23, dy: -33, scale: 0.27, rot: Math.PI, gripX: 94, gripY: 34 }, // 短劍
         1:  { dx: 23, dy: -33, scale: 0.28, rot: 0.08,    gripX: 30, gripY: 96 }, // 彎刀
-        2:  { dx: 24, dy: -31, scale: 0.32, rot: 0.16,    gripX: 44, gripY: 82 }, // 黃金權杖
-        3:  { dx: 24, dy: -32, scale: 0.35, rot: 0.20,    gripX: 48, gripY: 80 }, // 長矛
+        2:  { dx: 22, dy: -34, scale: 0.31, rot: 0.12,    gripX: 44, gripY: 82 }, // 黃金權杖（杖身穿過手掌）
+        3:  { dx: 22, dy: -35, scale: 0.34, rot: 0.16,    gripX: 46, gripY: 82 }, // 長矛（矛桿穿過手掌）
         4:  { dx: 21, dy: -35, scale: 0.46, rot: 2.02,    gripX: 46, gripY: 46 }, // 弓箭
-        5:  { dx: 24, dy: -31, scale: 0.33, rot: 0.18,    gripX: 44, gripY: 84 }, // 法杖 (星辰法杖)
+        5:  { dx: 22, dy: -34, scale: 0.32, rot: 0.14,    gripX: 42, gripY: 86 }, // 水晶法杖（粗杖身穿過手掌）
         6:  { dx: 23, dy: -33, scale: 0.25, rot: Math.PI, gripX: 82, gripY: 46 }, // 匕首
-        7:  { dx: 23, dy: -33, scale: 0.31, rot: 0.06,    gripX: 36, gripY: 94 }, // 戰斧
+        7:  { dx: 22, dy: -35, scale: 0.31, rot: 0.06,    gripX: 38, gripY: 92 }, // 戰斧（斧柄穿過手掌）
         8:  { dx: 23, dy: -33, scale: 0.29, rot: 0.25,    gripX: 48, gripY: 96 }, // 雙刀
         9:  { dx: 23, dy: -33, scale: 0.33, rot: 0.06,    gripX: 28, gripY: 98 }, // 火焰劍
         10: { dx: 23, dy: -33, scale: 0.33, rot: 0.06,    gripX: 28, gripY: 98 }, // 冰霜劍
@@ -96,7 +96,20 @@
         12: { dx: 22, dy: -32, scale: 0.27, rot: 0,       gripX: 64, gripY: 64 }, // 聖甲蟲盾
         13: { dx: 24, dy: -32, scale: 0.29, rot: 0.24,    gripX: 64, gripY: 96 }, // 安卡法器
         14: { dx: 24, dy: -37, scale: 0.24, rot: 0,       gripX: 64, gripY: 64 }, // 荷魯斯之眼
-        15: { dx: 23, dy: -33, scale: 0.35, rot: 0.06,    gripX: 28, gripY: 98 }  // 最終神劍
+        15: { dx: 23, dy: -33, scale: 0.35, rot: 0.06,    gripX: 28, gripY: 98 }, // 最終神劍
+        // 1.1.53 新增武器圖示（16-23）：先前缺偏移表，全部套用短劍的 180 度旋轉，
+        // 造成短弓弓背朝自己、青銅劍刃朝自己等反向持握；以下逐把照圖示握把校準。
+        16: { dx: 22, dy: -35, scale: 0.34, rot: 0.12,    gripX: 53, gripY: 77 }, // 阿努比斯之鎌（鎌柄穿過手掌）
+        17: { dx: 22, dy: -35, scale: 0.30, rot: 2.95,    gripX: 92, gripY: 36 }, // 荷魯斯之劍（劍柄落在手掌）
+        18: { dx: 23, dy: -34, scale: 0.40, rot: -0.62,   gripX: 80, gripY: 68 }, // 木短弓（弓背朝敵、弦朝自己）
+        // 19/20 圖示弧面朝向與 18 相反（弦在弓身東南側），同角度旋轉會反著拿；
+        // rot 加/減 PI 上下對調後弓背朝敵、弦朝自己，與 18 一致。19 的 grip 改指纏繩中心，
+        // 舊值 (78,70) 落在弦上，握把不在手上。
+        19: { dx: 23, dy: -34, scale: 0.42, rot: 2.54,    gripX: 58, gripY: 54 }, // 精靈長弓
+        20: { dx: 23, dy: -34, scale: 0.38, rot: -0.58,   gripX: 60, gripY: 64 }, // 荷魯斯之翼弓
+        21: { dx: 22, dy: -35, scale: 0.33, rot: 0.10,    gripX: 46, gripY: 84 }, // 學徒法杖（扭紋杖身穿過手掌）
+        22: { dx: 23, dy: -35, scale: 0.32, rot: 0.10,    gripX: 46, gripY: 84 }, // 星辰法杖（藍杖身穿過手掌）
+        23: { dx: 23, dy: -33, scale: 0.30, rot: 0.10,    gripX: 36, gripY: 92 }  // 青銅劍
     };
 
     function resolveWeaponSpriteIndex(weapon) {
@@ -1156,6 +1169,7 @@
         /** Enemy defeated + player victory hops -> smooth collapse */
         playVictory() {
             if (!this.active) return;
+            this.state.enemyHp = 0;
             let burst = false;
 
             this.enqueue({
@@ -1529,11 +1543,16 @@
                     ctx.globalAlpha = this.player.alpha;
                     ctx.imageSmoothingEnabled = true;
                     ctx.imageSmoothingQuality = 'high';
-                    const pendSize = 17;
-                    ctx.drawImage(pendant,
-                        Math.round(this.player.x + 3 - pendSize / 2),
-                        Math.round(this.player.y - 36 + pIdleBob),
-                        pendSize, pendSize);
+                    // 20px (was 17) + dark halo: gold pendants (e.g. luck) were
+                    // swallowed by gold/pharaoh armor at the old size with no outline.
+                    const pendSize = 20;
+                    const pendX = Math.round(this.player.x + 3 - pendSize / 2);
+                    const pendY = Math.round(this.player.y - 38 + pIdleBob);
+                    ctx.shadowColor = 'rgba(43, 24, 4, 0.9)';
+                    ctx.shadowBlur = 3;
+                    ctx.drawImage(pendant, pendX, pendY, pendSize, pendSize);
+                    ctx.shadowBlur = 0;
+                    ctx.drawImage(pendant, pendX, pendY, pendSize, pendSize);
                     ctx.restore();
                 }
             }
@@ -1549,18 +1568,34 @@
                 this.player.flash > 0 ? this.player.flashColor : null
             );
 
-            // Active shield barrier shimmer
+            // Active shield barrier shimmer: curved arc in front of the hero.
+            // (Previously two straight vertical bars at hand height, which read
+            // as a stray blue line next to the hand rather than a shield.)
             if (this.player.shieldTimer > 0 || this.state.playerShield > 0) {
-                const pulse = this.player.shieldTimer > 0 ? 0.72 : (0.20 + Math.sin(this.time * 4) * 0.08);
+                const pulse = this.player.shieldTimer > 0 ? 0.72 : (0.30 + Math.sin(this.time * 4) * 0.08);
                 ctx.save();
                 ctx.globalAlpha = pulse;
+                const cx = this.player.x + 8;
+                const cy = this.player.y - 34 + pIdleBob;
+                // faint filled sector so the barrier reads as a surface
                 ctx.fillStyle = '#6bd4ff';
-                const sx = Math.round(this.player.x + 28);
-                const sy = Math.round(this.player.y - 68 + pIdleBob);
-                ctx.fillRect(sx, sy + 4, 2, 48);
-                ctx.fillRect(sx + 2, sy + 2, 2, 52);
-                ctx.fillStyle = '#dff7ff';
-                ctx.fillRect(sx + 1, sy + 6, 1, 40);
+                ctx.globalAlpha = pulse * 0.16;
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, 30, 38, 0, -1.15, 1.15);
+                ctx.closePath();
+                ctx.fill();
+                // bright rim
+                ctx.globalAlpha = pulse;
+                ctx.strokeStyle = '#6bd4ff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, 30, 38, 0, -1.15, 1.15);
+                ctx.stroke();
+                ctx.strokeStyle = '#dff7ff';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, 27, 35, 0, -1.05, 1.05);
+                ctx.stroke();
                 ctx.restore();
             }
 

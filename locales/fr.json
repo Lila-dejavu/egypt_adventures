@@ -76,7 +76,7 @@
     "supplies": "Fournitures",
     "mirageRecovery": "PV et endurance complètement restaurés, et trouvé",
     "mirageDanger": "⚠️ Le mirage vous a conduit dans une zone dangereuse !",
-    "templeBlessingMaxHp": "✨ La bénédiction du temple descend ! PV Max",
+    "templeBlessingMaxHp": "✨ La bénédiction du temple descend ! PV max",
     "goldLuckBonus": "(Bonus de chance d'or",
     "to": "à",
     "boughtFood": "🍖 Nourriture achetée",
@@ -203,7 +203,7 @@
     "critical": " (Critique)",
     "pyramidEnemyStrong": "⚠️ L'ennemi de la pyramide est extrêmement puissant ! PV x",
     "branchEscapeRoute": "🏃 Vous trouvez une issue et reprenez votre souffle !",
-    "maxHpBonus": "PV Max",
+    "maxHpBonus": "PV max",
     "blackMarketDesc": "Au marché noir, vous pouvez parier pour acheter de l'équipement (Commun ~ Épique), jusqu'à deux objets. Soyez prudent !",
     "staminaLoss": "Endurance",
     "blackMarketMet": "Rencontré un marchand du marché noir : Peut obtenir équipement Commun~Épique par pari, max 2 objets.",
@@ -2119,7 +2119,11 @@
     "🛠️ Debug: 強制開始精英戰": "🛠️ Debug : forcer un combat d’élite",
     "🛠️ Debug: 強制開始小頭目戰": "🛠️ Debug : forcer un combat de mini-boss",
     "🛠️ Debug: 強制開始最終法老戰": "🛠️ Debug : forcer le combat du Pharaon final",
-    "（尚未選擇）": "(aucun choix)"
+    "（尚未選擇）": "(aucun choix)",
+    "獲得金幣 {*} (基礎 {*} {*})": "Vous gagnez {*} or (base {*} {*})",
+    "恢復 {*} 生命值（目前 {*}/{*}），戰鬥幸運 +1。": "Vous récupérez {*} points de vie (actuellement {*}/{*}), chance au combat +1.",
+    "月神似乎沒有回應，但祈禱讓你內心平靜。體力 +{*}（目前 {*}/{*}）。": "La déesse de la lune ne semble pas répondre, mais la prière apaise votre cœur. Endurance +{*} (actuellement {*}/{*}).",
+    "🌟 永久提升：生命上限 +30（目前 {*}/{*}），魔力上限 +40，魔力回復 {*}（目前 {*}/{*}）！": "🌟 Amélioration permanente : PV max +30 (actuellement {*}/{*}), Mana max +40, Mana récupéré {*} (actuellement {*}/{*}) !"
   },
   "_terms": {
     "青銅劍": "Épée de Bronze",
@@ -2742,6 +2746,9 @@
     "攻擊": "Attaque",
     "防禦": "Défense",
     "目前": "solde",
-    "購買": "Achat"
+    "購買": "Achat",
+    "基礎": "base",
+    "最大HP": "PV max",
+    "最大生命": "PV max"
   }
 }

@@ -521,7 +521,10 @@ const UIMixin = {
 	 * @param {Object} [options] - Optional { icon, badge, subtitle, narrative, statusHint, keepOpenOnSelect }
 	 */
 	showChoicePanel(title, choices, callback, options = {}) {
-		// Disable movement buttons while player decides
+		// Disable movement buttons while player decides.
+		// Mark story state so branch events defer until the choice resolves
+		// and movement stays locked (legacy panels used to skip this).
+		this.inStoryEvent = true;
 		DOMRefs.disableMovement();
 		this._closeStoryModal();
 
@@ -600,10 +603,21 @@ const UIMixin = {
 				const choiceId = btn.getAttribute('data-choice-id');
 				if (!options.keepOpenOnSelect) {
 					this._closeStoryModal();
+					this.inStoryEvent = false;
 					DOMRefs.enableMovement();
 				}
 				if (callback) {
 					callback(choiceId);
+				}
+				// Settle branches deferred while this panel was open, unless the
+				// choice started a battle / another story / a shop.
+				if (!options.keepOpenOnSelect && !this.inBattle && !this.inStoryEvent && !this.inShop
+					&& Array.isArray(this._pendingStoryBranches) && this._pendingStoryBranches.length > 0
+					&& typeof this.handleBranchEvents === 'function') {
+					const pendingBranches = this._pendingStoryBranches;
+					this._pendingStoryBranches = null;
+					this.handleBranchEvents(pendingBranches, 'afterStory');
+					if (typeof this.updateStatus === 'function') this.updateStatus();
 				}
 			});
 		});

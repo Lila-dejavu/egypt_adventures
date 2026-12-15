@@ -19,9 +19,10 @@ const BranchHandlers = {
     },
 
     escape_route() {
-        const staminaGain = 15;
-        this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina + staminaGain);
-        showMessage(`${t('branchEscapeRoute')} 體力 +${staminaGain}`);
+        const before = this.player.stamina;
+        this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina + 15);
+        const actualGain = this.player.stamina - before;
+        showMessage(`${t('branchEscapeRoute')} 體力 +${actualGain}（目前 ${this.player.stamina}/${this.player.max_stamina}）`);
     },
 
     epic_loot() {

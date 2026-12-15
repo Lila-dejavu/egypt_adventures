@@ -2119,7 +2119,11 @@
     "🐪 你遇到了一支在沙漠中迷失的商隊！": "🐪 You meet a caravan lost in the desert!",
     "進入洞穴避難（安全但可能遇到居民）": "Take shelter in the cave (safe, but possibly inhabited)",
     "⚔️ 強盜從沙丘後衝出！": "⚔️ Bandits burst out from behind the dunes!",
-    "✨ 獲得「沙漠指南針」效果：接下來 3 步將顯示更詳細的方向提示！": "✨ Desert Compass effect gained: detailed direction hints for the next 3 steps!"
+    "✨ 獲得「沙漠指南針」效果：接下來 3 步將顯示更詳細的方向提示！": "✨ Desert Compass effect gained: detailed direction hints for the next 3 steps!",
+    "獲得金幣 {*} (基礎 {*} {*})": "Gained {*} gold (base {*} {*})",
+    "恢復 {*} 生命值（目前 {*}/{*}），戰鬥幸運 +1。": "Restored {*} health (now {*}/{*}), combat luck +1.",
+    "月神似乎沒有回應，但祈禱讓你內心平靜。體力 +{*}（目前 {*}/{*}）。": "The moon goddess does not seem to answer, but prayer calms your heart. Stamina +{*} (now {*}/{*}).",
+    "🌟 永久提升：生命上限 +30（目前 {*}/{*}），魔力上限 +40，魔力回復 {*}（目前 {*}/{*}）！": "🌟 Permanent boost: Max HP +30 (now {*}/{*}), Max Mana +40, Mana restored {*} (now {*}/{*})!"
   },
   "_terms": {
     "青銅劍": "Bronze Sword",
@@ -2737,11 +2741,14 @@
     "魔力": "Mana",
     "血脈": "Bloodline",
     "生命值": "Health",
-    "生命上限": "Max health",
+    "生命上限": "Max HP",
     "連擊": "Combo",
     "攻擊": "Attack",
     "防禦": "Defense",
     "目前": "now",
-    "購買": "Buy"
+    "購買": "Buy",
+    "基礎": "base",
+    "最大HP": "Max HP",
+    "最大生命": "Max HP"
   }
 }

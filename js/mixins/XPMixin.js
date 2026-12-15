@@ -36,7 +36,11 @@ const XPMixin = {
 			this.player.hp = this.player.max_hp; // Full HP restore
 			this.player.stamina = this.player.max_stamina; // Full stamina restore
 
-			showMessage(`${t('levelUp')} ${this.player.level} ${t('hpStaminaRecovered')}`);
+			const _lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+			const _bonus = _lang === 'en' ? '(Max HP +10, Max Stamina +5, fully restored)'
+				: _lang === 'fr' ? '(PV max +10, Endurance max +5, récupération complète)'
+				: '（生命上限 +10、體力上限 +5，生命與體力完全恢復）';
+			showMessage(`${t('levelUp')} ${this.player.level} ${_bonus}`);
 		}
 	}
 };

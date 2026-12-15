@@ -238,10 +238,13 @@ const NavigationMixin = {
 			// Handle main event
 			this.handleEvent(eventPath.main);
 
-			// Handle branch events (skip if an immersive multi-stage modal opened; defer if inBattle)
-			if (!this.inStoryEvent && eventPath.branches && eventPath.branches.length > 0) {
+			// Handle branch events: defer while a battle or choice/story panel
+			// is open so rewards settle with the right context, never early.
+			if (eventPath.branches && eventPath.branches.length > 0) {
 				if (this.inBattle) {
-					this._pendingBattleBranches = eventPath.branches.slice();
+					this._pendingBattleBranches = (this._pendingBattleBranches || []).concat(eventPath.branches);
+				} else if (this.inStoryEvent) {
+					this._pendingStoryBranches = (this._pendingStoryBranches || []).concat(eventPath.branches);
 				} else {
 					this.handleBranchEvents(eventPath.branches);
 				}
@@ -276,7 +279,13 @@ const NavigationMixin = {
 	 * Handle branch events
 	 * @param {string[]} branches - Array of branch event types
 	 */
-	handleBranchEvents(branches) {
+	handleBranchEvents(branches, context) {
+		// Context line so deferred rewards never look like they came from nowhere
+		if (context === 'afterBattle') {
+			showMessage({ 'zh-TW': '🧭 戰鬥結束後，路上還有後續發現：', 'en': '🧭 After the battle, something else turns up on the road:', 'fr': '🧭 Après le combat, autre chose se présente sur la route :' }[(typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW']);
+		} else if (context === 'afterStory') {
+			showMessage({ 'zh-TW': '🧭 事件結束後，路上還有後續發現：', 'en': '🧭 After the event, something else turns up on the road:', 'fr': '🧭 Après l’événement, autre chose se présente sur la route :' }[(typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW']);
+		}
 		const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
 		const branchFallbackLabels = {
 			trade_quest:       { 'zh-TW': '商隊委託線索', 'en': 'Caravan Trade Lead', 'fr': 'Piste marchande' },

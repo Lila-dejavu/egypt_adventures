@@ -44,13 +44,10 @@ document.addEventListener('DOMContentLoaded', async function() {
 						game.enemy.name += ` ${t('pyramidEnemyTag', { diff: game.difficulty })}`;
 					}
 				}
-				// Update player and enemy status display without mutating game state
+				// Update player and enemy status display without mutating game state.
+				// Log messages + banner are re-translated by updateUILanguage();
+				// never clear the log on a language switch.
 				game.updateStatus();
-				// Outside battle, re-render existing direction hints in the new language (never re-roll or consume compass!)
-				if (!game.inBattle && typeof game.renderDirectionHints === 'function') {
-					if (output) output.innerHTML = '';
-					game.renderDirectionHints();
-				}
 			}
 		});
 	}
