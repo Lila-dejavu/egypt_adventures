@@ -14,20 +14,126 @@ const TRANSLATIONS = {
 		mana: '魔力',
 		remainingSteps: '探索進度',
 		musicOn: '音樂：開啟',
-		musicOff: '音樂：關閉'
+		musicOff: '音樂：關閉',
+		runSummaryBtn: '戰績',
+		front: '前',
+		left: '左',
+		right: '右',
+		spin: '旋轉',
+		stop: '停止',
+		autoSpin: '自動旋轉',
+		auto_spin_text_start: '自動旋轉',
+		auto_spin_text_stop: '停止自動',
+		flee: '逃離',
+		save: '儲存',
+		load: '讀取',
+		close: '關閉',
+		submit: '送出',
+		cancel: '取消',
+		inputPlaceholder: '請輸入指令...',
+		welcomeMessage: '迷途的旅人，請選擇前進的方向來決定你在沙漠中的命運吧！',
+		equipmentAndInventory: '裝備與背包',
+		empty: '空',
+		equip: '裝備',
+		unequip: '卸下',
+		switch: '切換',
+		choose: '選擇',
+		select_button: '選擇',
+		blackMarket: '黑市商人',
+		blackMarketDesc: '黑市中可以以賭博方式購買裝備（普通～史詩），最多可購買兩件。請小心行事！',
+		buy: '購買',
+		purchased: '已購買',
+		sellBtn: '賣出',
+		enhanceBtn: '強化',
+		leaveStation: '離開驛站',
+		weapon: '武器',
+		armor: '防具',
+		amulet: '護符',
+		inventory: '背包',
+		inventoryEmpty: '背包是空的',
+		none: '無',
+		potions: '藥水',
+		player: '玩家',
+		enemy: '敵人',
+		hp: 'HP',
+		stamina: '體力',
+		xp: '經驗',
+		shield: '護盾',
+		combatLuck: '戰鬥幸運',
+		goldLuck: '金幣幸運',
+		bloodline: '血脈',
+		equipped: '已裝備',
+		notUnlocked: '未解鎖',
+		price: '價格',
+		tradingPostTitle: '沙漠驛站',
+		tradingPostDesc: '這裡可以補給物資，也可以出售你不需要的裝備。',
+		supplies: '補給物資'
 	},
 	'en': {
 		title: 'Egypt Adventures',
 		symbolGuide: 'Symbol Guide',
 		attack: 'Attack',
 		skill: 'Skill',
-		defense: 'Defense',
+		defense: 'Defend',
 		bloodlinePower: 'Bloodline Power',
 		gold: 'Gold',
 		mana: 'Mana',
 		remainingSteps: 'Progress',
-		musicOn: 'Music: ON',
-		musicOff: 'Music: OFF'
+		musicOn: 'Music ON',
+		musicOff: 'Music OFF',
+		runSummaryBtn: 'Stats',
+		front: 'Forward',
+		left: 'Left',
+		right: 'Right',
+		spin: 'Spin',
+		stop: 'Stop',
+		autoSpin: 'Auto Spin',
+		auto_spin_text_start: 'Auto spin',
+		auto_spin_text_stop: 'Stop auto',
+		flee: 'Flee',
+		save: 'Save Game',
+		load: 'Load Game',
+		close: 'Close',
+		submit: 'Submit',
+		cancel: 'Cancel',
+		inputPlaceholder: 'Enter value...',
+		welcomeMessage: 'Welcome to the cursed desert. Spin the wheel of fate to survive.',
+		equipmentAndInventory: 'Inventory & Equipment',
+		empty: 'Empty',
+		equip: 'Equip',
+		unequip: 'Unequip',
+		switch: 'Switch',
+		choose: 'Choose',
+		select_button: 'Select',
+		blackMarket: 'Black Market',
+		blackMarketDesc: 'Purchase equipment (Common to Epic) via gambling at the Black Market; you can buy up to two items. Proceed with caution!',
+		buy: 'Buy',
+		purchased: 'Purchased',
+		sellBtn: 'Sell',
+		enhanceBtn: 'Enhance',
+		leaveStation: 'Leave',
+		weapon: 'Weapon',
+		armor: 'Armor',
+		amulet: 'Amulet',
+		inventory: 'Inventory',
+		inventoryEmpty: 'Inventory is empty',
+		none: 'None',
+		potions: 'Potions',
+		player: 'Player',
+		enemy: 'Enemy',
+		hp: 'HP',
+		stamina: 'Stamina',
+		xp: 'XP',
+		shield: 'Shield',
+		combatLuck: 'Combat luck',
+		goldLuck: 'Gold luck',
+		bloodline: 'Bloodline',
+		equipped: 'Equipped',
+		notUnlocked: 'Locked',
+		price: 'Price',
+		tradingPostTitle: 'Trading Post',
+		tradingPostDesc: 'Buy and sell goods here.',
+		supplies: 'Supplies'
 	},
 	'fr': {
 		title: 'Egypt Adventures',
@@ -39,8 +145,61 @@ const TRANSLATIONS = {
 		gold: 'Or',
 		mana: 'Mana',
 		remainingSteps: 'Progression',
-		musicOn: 'Musique : ON',
-		musicOff: 'Musique : OFF'
+		musicOn: 'Musique: ON',
+		musicOff: 'Musique: OFF',
+		runSummaryBtn: 'Bilan',
+		front: 'Avant',
+		left: 'Gauche',
+		right: 'Droite',
+		spin: 'Tourner',
+		stop: 'Arrêter',
+		autoSpin: 'Tour Auto',
+		auto_spin_text_start: 'Tour auto',
+		auto_spin_text_stop: 'Arrêter auto',
+		flee: 'Fuir',
+		save: 'Sauvegarder',
+		load: 'Charger',
+		close: 'Fermer',
+		submit: 'Envoyer',
+		cancel: 'Annuler',
+		inputPlaceholder: 'Entrez une commande...',
+		welcomeMessage: 'Voyageur égaré, choisissez votre chemin pour décider de votre destin dans le désert !',
+		equipmentAndInventory: 'Équipement & Inventaire',
+		empty: 'Vide',
+		equip: 'Équiper',
+		unequip: 'Enlever',
+		switch: 'Changer',
+		choose: 'Choisir',
+		select_button: 'Choisir',
+		blackMarket: 'Marché Noir',
+		blackMarketDesc: 'Au marché noir, vous pouvez parier pour acheter de l\'équipement (Commun ~ Épique), jusqu\'à deux objets. Soyez prudent !',
+		buy: 'Acheter',
+		purchased: 'Acheté',
+		sellBtn: 'Vendre',
+		enhanceBtn: 'Améliorer',
+		leaveStation: 'Quitter la Station',
+		weapon: 'Arme',
+		armor: 'Armure',
+		amulet: 'Amulette',
+		inventory: 'Inventaire',
+		inventoryEmpty: 'L\'inventaire est vide',
+		none: 'Aucun',
+		potions: 'Potions',
+		player: 'Joueur',
+		enemy: 'Ennemi',
+		hp: 'PV',
+		stamina: 'Endurance',
+		xp: 'XP',
+		shield: 'Bouclier',
+		combatLuck: 'Chance de Combat',
+		goldLuck: 'Chance d\'Or',
+		bloodline: 'Lignée',
+		equipped: 'Équipé',
+		notUnlocked: 'Verrouillé',
+		price: 'Prix',
+		tradingPostTitle: 'Station du Désert',
+		tradingPostDesc: 'Ici vous pouvez vous réapprovisionner et vendre l\'équipement dont vous n\'avez pas besoin.',
+		supplies: 'Fournitures'
 	}
 };
 
@@ -190,6 +349,7 @@ function updateUILanguage() {
 		const key = el.getAttribute('data-i18n');
 		if (!key) return;
 		let val = t(key);
+		if (val === key) return;
 		if (key === 'save' || key === 'load') {
 			val = val.replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]+\s*/u, '');
 		}
@@ -272,27 +432,28 @@ function updateMapInfoText() {
 	window.i18nReady = (async function() {
 		try {
 			const scriptSrc = (document.currentScript && document.currentScript.src) || window.location.href;
-			const base = new URL('.', scriptSrc).href;
+			const scriptUrl = new URL(scriptSrc, window.location.href);
+			const base = new URL('.', scriptUrl.href).href;
+			const vParam = scriptUrl.searchParams.get('v') || '20261215-30';
+			const fetchJson = async (relPath) => {
+				const url = new URL(relPath, base);
+				url.searchParams.set('v', vParam);
+				for (let attempt = 0; attempt < 2; attempt++) {
+					try {
+						const r = await fetch(url.href, { cache: 'no-cache' });
+						if (r.ok) return await r.json();
+					} catch (e) { /* retry once */ }
+				}
+				return null;
+			};
 
 			let files = ['zh-TW.json', 'en.json', 'fr.json'];
-			try {
-				const mr = await fetch(new URL('locales/manifest.json', base).href);
-				if (mr.ok) {
-					const manifest = await mr.json();
-					if (Array.isArray(manifest.files) && manifest.files.length) {
-						files = manifest.files;
-					}
-				}
-			} catch (e) { /* use default list */ }
+			const manifest = await fetchJson('locales/manifest.json');
+			if (manifest && Array.isArray(manifest.files) && manifest.files.length) {
+				files = manifest.files;
+			}
 
-			const loads = await Promise.all(files.map(async fname => {
-				try {
-					const r = await fetch(new URL('locales/' + fname, base).href);
-					return r.ok ? await r.json() : null;
-				} catch (e) {
-					return null;
-				}
-			}));
+			const loads = await Promise.all(files.map(fname => fetchJson('locales/' + fname)));
 
 			loads.forEach(json => {
 				if (!json || typeof json !== 'object') return;

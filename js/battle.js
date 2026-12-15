@@ -1301,7 +1301,7 @@ const BattleMixin = {
 		// Disable and reset auto-spin button
 		if (DOMRefs.autoSpinBtn) {
 			DOMRefs.autoSpinBtn.disabled = true;
-			DOMRefs.autoSpinBtn.textContent = '自動旋轉';
+			DOMRefs.autoSpinBtn.textContent = (typeof t === 'function') ? t('auto_spin_text_start') : '自動旋轉';
 			DOMRefs.autoSpinBtn.style.background = '';
 		}
 
@@ -1392,7 +1392,7 @@ const BattleMixin = {
 				DOMRefs.disableBattle();
 				if (DOMRefs.autoSpinBtn) {
 					DOMRefs.autoSpinBtn.disabled = true;
-					DOMRefs.autoSpinBtn.textContent = '自動旋轉';
+					DOMRefs.autoSpinBtn.textContent = (typeof t === 'function') ? t('auto_spin_text_start') : '自動旋轉';
 					DOMRefs.autoSpinBtn.style.background = '';
 				}
 				if (typeof this.showRunSummary === 'function') {
