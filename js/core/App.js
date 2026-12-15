@@ -133,12 +133,22 @@ const App = {
         btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     },
 
+    // Update story headline banner (#welcome-panel) dynamically per event (Phase 6)
+    setStoryHeadline(text) {
+        const panel = document.getElementById('welcome-panel');
+        if (!panel || !text) return;
+        panel.innerHTML = this.replaceVisibleEmojis(String(text));
+    },
+
     // Central message display function
     showMessage(msg) {
         const output = DOMRefs.output;
         if (!output) return;
 
-        const localized = (typeof localizeText === 'function') ? localizeText(msg) : msg;
+        let localized = (typeof localizeText === 'function') ? localizeText(msg) : msg;
+        if (typeof localized === 'string' && localized.includes('weapon_') && /(獲得|掉落|找到|拿到|發現|發現了|贈予|賜予|送給你)/.test(localized) && !localized.includes('背包裝備')) {
+            localized += '（請點擊右側「裝備」開啟背包裝備）';
+        }
         const node = document.createElement('div');
         node.innerHTML = this.replaceVisibleEmojis(localized);
         output.appendChild(node);

@@ -91,12 +91,14 @@ const DOMRefs = {
         if (this.spinBtn) this.spinBtn.disabled = true;
         if (this.stopBtn) this.stopBtn.disabled = true;
         if (this.autoSpinBtn) this.autoSpinBtn.disabled = true;
+        if (this.fleeBtn) this.fleeBtn.disabled = true;
     },
 
     // Helper: enable battle buttons
     enableBattle() {
         if (this.spinBtn) this.spinBtn.disabled = false;
         if (this.autoSpinBtn) this.autoSpinBtn.disabled = false;
+        if (this.fleeBtn) this.fleeBtn.disabled = false;
     }
 };
 

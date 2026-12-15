@@ -1120,16 +1120,19 @@
                         this._spawnSparks(ENEMY_HOME_X, GROUND_Y - 40, 18, '#ffd84d');
                         this._spawnPopup(W / 2, 64, stageText('win'), '#ffe44d', true);
                     }
-                    // Enemy dissolves and fades
-                    this.enemy.alpha = Math.max(0, 1 - t * 2.1);
-                    this.enemy.y = GROUND_Y + t * 10;
+                    // Enemy collapses, dissolves, and fades out completely
+                    this.enemy.scaleY = Math.max(0.12, 1 - t * 1.15);
+                    this.enemy.alpha = Math.max(0, 1 - t * 1.75);
+                    this.enemy.y = GROUND_Y + t * 14;
                     // Player does two happy victory hops
                     const hops = Math.abs(Math.sin(t * Math.PI * 3));
                     this.player.y = GROUND_Y - hops * 18;
                 },
                 onEnd: () => {
                     this.player.y = GROUND_Y;
-                    this.scheduleHide(300);
+                    this.enemy.alpha = 0;
+                    this.enemy.scaleY = 0.12;
+                    this.scheduleHide(380);
                 }
             });
         },

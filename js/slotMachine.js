@@ -335,7 +335,7 @@ function stopSequentially() {
 
 		const resultLabel = (typeof t === 'function' && t('slotResult') !== 'slotResult')
 			? t('slotResult')
-			: '插槽結果：';
+			: '轉盤結果：';
 		showMessage(`${resultLabel} ${results.join(' | ')}`);
 
 		try {

@@ -412,8 +412,9 @@
                 const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
                 const msg = lang === 'en' ? '🪨 Moved along the lit stone path (already explored).'
                     : lang === 'fr' ? '🪨 Déplacement sur la voie de pierre (déjà exploré).'
-                    : '🪨 沿著石板路移動，此格已經探索過了。';
+                    : '🪨 沿著已探索路徑移動，此格已經探索過了。';
                 if (typeof showMessage === 'function') showMessage(msg);
+                if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') App.setStoryHeadline(msg);
                 if (typeof g.updateStatus === 'function') g.updateStatus();
                 return true;
             }
@@ -497,6 +498,9 @@
             }
 
             if (type === 'chest') {
+                if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') {
+                    App.setStoryHeadline(L({ 'zh-TW': '🎁 發現沙漠寶藏！', 'en': '🎁 Discovered Desert Treasure!', 'fr': '🎁 Trésor du désert découvert !' }));
+                }
                 if (game.inPyramid && typeof ITEMS !== 'undefined' && typeof cloneItem === 'function') {
                     // Pyramid treasure pile: drop Pyramid-affix gear + gold!
                     const base = ITEMS[Math.floor(Math.random() * ITEMS.length)];
@@ -506,7 +510,8 @@
                     game.player.inventory.push(gear);
                     const bonusGold = 120 + Math.floor(Math.random() * 140);
                     game.player.gold += bonusGold;
-                    showMessage(`💰 在金字塔寶藏堆中發現了 ${game.formatItem(gear)} 與 ${bonusGold} 金幣！（已加入背包）`);
+                    const wepHint = gear && gear.slot === 'weapon' ? '（請點擊右側「裝備」開啟背包裝備）' : '（已加入背包）';
+                    showMessage(`💰 在金字塔寶藏堆中發現了 ${game.formatItem(gear)} 與 ${bonusGold} 金幣！${wepHint}`);
                 } else {
                     game.handleEvent('buried_treasure');
                 }
@@ -514,6 +519,9 @@
             }
 
             if (type === 'merchant') {
+                if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') {
+                    App.setStoryHeadline(L({ 'zh-TW': '🏪 遇見沙漠商隊驛站', 'en': '🏪 Desert Caravan Trading Post', 'fr': '🏪 Comptoir marchand du désert' }));
+                }
                 if (Math.random() < 0.35 && typeof game.blackMarket === 'function') {
                     game.blackMarket();
                 } else if (typeof game.tradingPost === 'function') {
@@ -532,11 +540,13 @@
                 if (game.player.max_mana > 0) {
                     game.player.mana = Math.min(game.player.max_mana, (game.player.mana || 0) + Math.round(game.player.max_mana * 0.45));
                 }
-                showMessage(L({
+                const springMsg = L({
                     'zh-TW': `💧 發現清涼沙漠泉水！恢復 ${hpHeal} HP 與 ${staHeal} 體力。`,
                     'en': `💧 Found a refreshing desert spring! Restored ${hpHeal} HP and ${staHeal} Stamina.`,
                     'fr': `💧 Source fraîche trouvée ! +${hpHeal} PV et +${staHeal} Endurance.`
-                }));
+                });
+                showMessage(springMsg);
+                if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') App.setStoryHeadline(springMsg);
                 return;
             }
 
@@ -547,15 +557,20 @@
                 const hpLoss = rawDmg - shieldAbsorb;
                 game.player.hp = Math.max(1, game.player.hp - hpLoss);
                 const trapLabel = type === 'trap_boulder' ? '滾石機關' : '尖刺陷阱';
-                showMessage(L({
+                const trapMsg = L({
                     'zh-TW': `⚠️ 觸發${trapLabel}！受到 ${rawDmg} 點傷害${shieldAbsorb > 0 ? `（護盾吸收 ${shieldAbsorb}）` : ''}。`,
                     'en': `⚠️ Triggered a ${type === 'trap_boulder' ? 'rolling boulder' : 'spike'} trap! Took ${rawDmg} damage${shieldAbsorb > 0 ? ` (${shieldAbsorb} blocked)` : ''}.`,
                     'fr': `⚠️ Piège déclenché ! -${rawDmg} dégâts.`
-                }));
+                });
+                showMessage(trapMsg);
+                if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') App.setStoryHeadline(trapMsg);
                 return;
             }
 
             if (type === 'shrine') {
+                if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') {
+                    App.setStoryHeadline(L({ 'zh-TW': '✨ 踏入古老神殿遺址', 'en': '✨ Entered an Ancient Shrine', 'fr': '✨ Sanctuaire antique découvert' }));
+                }
                 // Pick an uncompleted immersive story event if available, otherwise ancient_shrine
                 if (typeof AdventureSystem !== 'undefined' && Array.isArray(AdventureSystem.IMMERSIVE_IDS)) {
                     const remaining = AdventureSystem.IMMERSIVE_IDS.filter(id => !AdventureSystem.isCompleted(game, id));
@@ -576,20 +591,24 @@
                 if (game.player.stats) {
                     game.player.stats.totalGoldEarned = (game.player.stats.totalGoldEarned || 0) + finalGold;
                 }
-                showMessage(L({
+                const goldMsg = L({
                     'zh-TW': `🪙 在沙石間拾獲 ${finalGold} 金幣！`,
                     'en': `🪙 Found ${finalGold} gold coins gleaming in the sand!`,
                     'fr': `🪙 Vous trouvez ${finalGold} pièces d'or dans le sable !`
-                }));
+                });
+                showMessage(goldMsg);
+                if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') App.setStoryHeadline(goldMsg);
                 return;
             }
 
             // empty
-            showMessage(L({
+            const emptyMsg = L({
                 'zh-TW': '🌬️ 平靜的沙丘微風吹過，這裡沒有發生特別的事。',
                 'en': '🌬️ A calm desert breeze blows across the dunes. Nothing happens here.',
                 'fr': '🌬️ Une brise calme souffle sur les dunes. Rien à signaler.'
-            }));
+            });
+            showMessage(emptyMsg);
+            if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') App.setStoryHeadline(emptyMsg);
         },
 
         syncMoveButtons() {

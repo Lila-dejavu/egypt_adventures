@@ -227,6 +227,13 @@ const BattleMixin = {
 		this.consecutivePrimarySymbol = null;
 		this.consecutivePrimaryCount = 0;
 		this.updateStatus();
+		if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') {
+			const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+			const headline = lang === 'en' ? `⚔️ Encountered ${this.enemy.name} — Press Spin to fight!`
+				: lang === 'fr' ? `⚔️ Combat contre ${this.enemy.name} — Cliquez sur Tourner !`
+				: `⚔️ 遭遇敵人：${this.enemy.name} — 請點擊「旋轉」開始戰鬥！`;
+			App.setStoryHeadline(headline);
+		}
 		if (typeof BattleStage !== 'undefined') {
 			BattleStage.enterBattle(this);
 		}
@@ -253,15 +260,8 @@ const BattleMixin = {
 			}
 		}catch(e){ console.warn('Battle start bloodline handling failed', e); }
 
-		// Auto-start slot and stop after short delay (simulate auto-battle)
-		startSpin();
-		setTimeout(() => {
-			stopSequentially();
-			// Enable buttons after first spin completes
-			setTimeout(() => {
-				App.enableBattleButtons();
-			}, 200);
-		}, 900);
+		// Phase 6: Wait for player action — do NOT auto-spin or deduct countdown before player acts
+		App.enableBattleButtons();
 	},
 
 	/**
@@ -280,6 +280,12 @@ const BattleMixin = {
 		const fleeChance = Math.min(B.FLEE_MAX_CHANCE, B.FLEE_BASE_CHANCE + B.FLEE_LUCK_BONUS * this.player.luck_combat);
 		if (Math.random() < fleeChance) {
 			showMessage(t('fleeSuccess'));
+			if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') {
+				const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+				App.setStoryHeadline(lang === 'en' ? '🧭 Fled safely — choose your next direction.'
+					: lang === 'fr' ? '🧭 Fuite réussie — choisissez votre direction.'
+					: '🧭 成功逃離戰鬥！請選擇下一個前進方向。');
+			}
 			this.inBattle = false;
 			if (typeof BattleStage !== 'undefined') {
 				BattleStage.playFlee();
@@ -1204,7 +1210,8 @@ const BattleMixin = {
 					const baseItem = candidateItems[Math.floor(Math.random() * candidateItems.length)];
 					dropped = cloneItem(baseItem, targetRarity, true);
 					this.player.inventory.push(dropped);
-					showMessage(`  ✨ 獲得 ${this.formatItem(dropped)}`);
+					const wepHint = dropped && dropped.slot === 'weapon' ? '（請點擊右側「裝備」開啟背包裝備）' : '';
+					showMessage(`  ✨ 獲得 ${this.formatItem(dropped)}${wepHint}`);
 				}
 			}
 		} else {
@@ -1220,7 +1227,8 @@ const BattleMixin = {
 					const baseItem = ITEMS[Math.floor(Math.random() * ITEMS.length)];
 					dropped = cloneItem(baseItem, rarity);
 					this.player.inventory.push(dropped);
-					showMessage(`  獲得 ${this.formatItem(dropped)}`);
+					const wepHint = dropped && dropped.slot === 'weapon' ? '（請點擊右側「裝備」開啟背包裝備）' : '';
+					showMessage(`  獲得 ${this.formatItem(dropped)}${wepHint}`);
 				}
 				return;
 			}
@@ -1233,7 +1241,8 @@ const BattleMixin = {
 					const baseItem = ITEMS[Math.floor(Math.random() * ITEMS.length)];
 					dropped = cloneItem(baseItem, rarity);
 					this.player.inventory.push(dropped);
-					showMessage(`  獲得 ${this.formatItem(dropped)}`);
+					const wepHint = dropped && dropped.slot === 'weapon' ? '（請點擊右側「裝備」開啟背包裝備）' : '';
+					showMessage(`  獲得 ${this.formatItem(dropped)}${wepHint}`);
 				}
 			} else if (enemyTypeMultiplier === 2) { // elite
 				const weights = [15,40,15,20,10];
@@ -1249,7 +1258,8 @@ const BattleMixin = {
 						dropped = cloneItem(baseItem, rarity);
 						this.player.inventory.push(dropped);
 						console.log(`Elite dropped item ${i+1}:`, dropped.name, rarity);
-						showMessage(`  獲得 ${this.formatItem(dropped)}`);
+						const wepHint = dropped && dropped.slot === 'weapon' ? '（請點擊右側「裝備」開啟背包裝備）' : '';
+						showMessage(`  獲得 ${this.formatItem(dropped)}${wepHint}`);
 					}
 				} else {
 					console.log('Elite drop failed:', dropRoll, '>=', dropChance);
@@ -1262,7 +1272,8 @@ const BattleMixin = {
 					const baseItem = ITEMS[Math.floor(Math.random()*ITEMS.length)];
 					dropped = cloneItem(baseItem, rollRarity);
 					this.player.inventory.push(dropped);
-					showMessage(`敵人掉落：${this.formatItem(dropped)}`);
+					const wepHint = dropped && dropped.slot === 'weapon' ? '（請點擊右側「裝備」開啟背包裝備）' : '';
+					showMessage(`敵人掉落：${this.formatItem(dropped)}${wepHint}`);
 				}
 			}
 		}
@@ -1288,8 +1299,14 @@ const BattleMixin = {
 			MusicSystem.switchTrack('exploration');
 		}
 
-		// Disable battle buttons
+		// Disable battle buttons (including flee)
 		DOMRefs.disableBattle();
+		if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') {
+			const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+			App.setStoryHeadline(lang === 'en' ? `🏆 Victory! Defeated ${this.enemy.name} — continue exploring.`
+				: lang === 'fr' ? `🏆 Victoire ! ${this.enemy.name} vaincu — continuez l'exploration.`
+				: `🏆 戰鬥勝利！擊敗了 ${this.enemy.name}，請繼續探索沙漠！`);
+		}
 
 		// Disable and reset auto-spin button
 		if (DOMRefs.autoSpinBtn) {

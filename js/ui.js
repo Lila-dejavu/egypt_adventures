@@ -223,21 +223,21 @@ const UIMixin = {
 						<span class="equip-label">${wepSlotIcon}${t('weapon')}: ${this.player.equipment.weapon ? this.formatItem(this.player.equipment.weapon) : t('none')}</span>
 						<div class="equip-buttons">
 							<button class="open-equip-btn" data-slot="weapon">${t('equip')}</button>
-							<button class="unequip-btn" data-slot="weapon">${t('unequip')}</button>
+							<button class="unequip-btn" data-slot="weapon"${!this.player.equipment.weapon ? ' disabled' : ''}>${t('unequip')}</button>
 						</div>
 					</div>
 					<div class="equip-row">
 						<span class="equip-label">${armSlotIcon}${t('armor')}: ${this.player.equipment.armor ? this.formatItem(this.player.equipment.armor) : t('none')}</span>
 						<div class="equip-buttons">
 							<button class="open-equip-btn" data-slot="armor">${t('equip')}</button>
-							<button class="unequip-btn" data-slot="armor">${t('unequip')}</button>
+							<button class="unequip-btn" data-slot="armor"${!this.player.equipment.armor ? ' disabled' : ''}>${t('unequip')}</button>
 						</div>
 					</div>
 					<div class="equip-row">
 						<span class="equip-label">${amuSlotIcon}${t('amulet')}: ${this.player.equipment.amulet ? this.formatItem(this.player.equipment.amulet) : t('none')}</span>
 						<div class="equip-buttons">
 							<button class="open-equip-btn" data-slot="amulet">${t('equip')}</button>
-							<button class="unequip-btn" data-slot="amulet">${t('unequip')}</button>
+							<button class="unequip-btn" data-slot="amulet"${!this.player.equipment.amulet ? ' disabled' : ''}>${t('unequip')}</button>
 						</div>
 					</div>
 					${setBonusDisplayHtml}
@@ -297,6 +297,11 @@ const UIMixin = {
 				const _fmtStage = (s) => (typeof App !== 'undefined' && typeof App.replaceVisibleEmojis === 'function')
 					? App.replaceVisibleEmojis(s)
 					: s;
+				const strVal = Number((this.enemy.strength || 1).toFixed(2));
+				const langStage = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+				const strengthLabel = langStage === 'en' ? `Enemy Strength ×${strVal}`
+					: langStage === 'fr' ? `Force ennemie ×${strVal}`
+					: `敵人強度 ${strVal} 倍`;
 				stageEnemyInfoEl.innerHTML = _fmtStage(`
 					<div class="stage-enemy-main">
 						<span class="stage-enemy-name">${this.enemy.name || t('enemy')}</span>
@@ -304,7 +309,7 @@ const UIMixin = {
 					</div>
 					<div class="stage-enemy-meta">
 						<span class="stage-potion-pill${stageLowPotCls}">${this._spriteIcon('item_07.png')} ${t('potions')} ×${this.player.potions || 0}</span>
-						<span>${t('strengthX').replace(' x', '')}: x${(this.enemy.strength || 1).toFixed(2)}</span>
+						<span>${strengthLabel}</span>
 						<span class="stage-enemy-atk${urgentCls}">${t('attackIn')}: ${this.enemy.turnsToAttack}</span>
 						${enemyTags.join('')}
 					</div>
@@ -375,9 +380,9 @@ const UIMixin = {
 		const armText = this.player.equipment.armor ? this.formatItem(this.player.equipment.armor) : noneText;
 		const amuText = this.player.equipment.amulet ? this.formatItem(this.player.equipment.amulet) : noneText;
 
-		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_11.png')}${t('weapon')}: ${weapText}</span><span class="equip-slot-actions"><button class="unequip-inline" data-slot="weapon">${t('unequip')}</button><button class="open-equip-inline" data-slot="weapon">${t('equip')}</button></span></div>`;
-		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_12.png')}${t('armor')}: ${armText}</span><span class="equip-slot-actions"><button class="unequip-inline" data-slot="armor">${t('unequip')}</button><button class="open-equip-inline" data-slot="armor">${t('equip')}</button></span></div>`;
-		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_01.png')}${t('amulet')}: ${amuText}</span><span class="equip-slot-actions"><button class="unequip-inline" data-slot="amulet">${t('unequip')}</button><button class="open-equip-inline" data-slot="amulet">${t('equip')}</button></span></div>`;
+		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_11.png')}${t('weapon')}: ${weapText}</span><span class="equip-slot-actions"><button class="unequip-inline" data-slot="weapon"${!this.player.equipment.weapon ? ' disabled' : ''}>${t('unequip')}</button><button class="open-equip-inline" data-slot="weapon">${t('equip')}</button></span></div>`;
+		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_12.png')}${t('armor')}: ${armText}</span><span class="equip-slot-actions"><button class="unequip-inline" data-slot="armor"${!this.player.equipment.armor ? ' disabled' : ''}>${t('unequip')}</button><button class="open-equip-inline" data-slot="armor">${t('equip')}</button></span></div>`;
+		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_01.png')}${t('amulet')}: ${amuText}</span><span class="equip-slot-actions"><button class="unequip-inline" data-slot="amulet"${!this.player.equipment.amulet ? ' disabled' : ''}>${t('unequip')}</button><button class="open-equip-inline" data-slot="amulet">${t('equip')}</button></span></div>`;
 
 		// Show set bonus (2pc = 50%, 3pc = 100%, any rarity)
 		const setBonus = this.getActiveSetBonus();
@@ -1189,16 +1194,18 @@ const UIMixin = {
 			gridEl.innerHTML = '';
 			const opts = getRolled(activeCls);
 			const pickBtnLabel = L({ 'zh-TW': '覺醒此血脈', 'en': 'Awaken Bloodline', 'fr': 'Éveiller cette lignée' });
-			opts.forEach(o => {
+			const cardIcons = ['ico1_03.png', 'ui_10.png', 'ui_14.png'];
+			opts.forEach((o, cardIdx) => {
 				const tier = o.tier || 'common';
 				const tierText = TIER_LABELS[tier] || tier.toUpperCase();
 				const oName = (typeof Bloodline !== 'undefined' && Bloodline.getName) ? Bloodline.getName(o) : (o.name || '');
 				const oDesc = (typeof Bloodline !== 'undefined' && Bloodline.getDesc) ? Bloodline.getDesc(o) : (o.description || '');
+				const cardIcon = cardIcons[cardIdx % cardIcons.length];
 				const card = document.createElement('div');
 				card.className = `bloodline-card bloodline-awaken-card tier-${tier}`;
 				card.innerHTML = `
 					<div class="bloodline-header">
-						<span class="bloodline-star">★</span>
+						<img class="bloodline-card-icon" src="images/sprites/${cardIcon}" alt="">
 						<div class="bloodline-name">${oName}</div>
 						<span class="bloodline-tier tier-${tier}" style="margin-left:auto;">${tierText}</span>
 					</div>
