@@ -4785,3 +4785,143 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
         margin-right: 2px !important;
     }
 }
+
+/* ===================================================================
+   PHASE 2: TOWER-OF-DESTINY-4 FOG-OF-WAR BOARD & HERO CURSOR
+   =================================================================== */
+
+/* Warm parchment fallback so loading never flashes dark brown */
+.board-map-frame {
+    background-color: #d9bd88;
+    background-image:
+        url('images/backgrounds/grid_map.png'),
+        linear-gradient(135deg, #e7d1a5 0%, #d4b47c 50%, #c6a165 100%);
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+
+.board-map-wrap.is-pyramid-mode .board-map-frame {
+    background-color: #46301b;
+    background-image:
+        url('images/backgrounds/dungeon_map.png'),
+        linear-gradient(135deg, #5c3f24 0%, #3d2815 50%, #2a1b0d 100%);
+}
+
+/* Loading hint pill */
+.board-loading-hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(235, 214, 172, 0.88);
+    color: #5c3a0e;
+    font-size: 0.85em;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    z-index: 8;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+}
+
+.board-map-wrap.is-pyramid-mode .board-loading-hint {
+    background: rgba(46, 30, 15, 0.88);
+    color: #f6dc9b;
+}
+
+.board-loading-hint.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+/* Zero gap so lit stone-slab tiles merge into a continuous path */
+.board-grid {
+    gap: 0;
+}
+
+/* Unopened tiles: warm semi-opaque sand veil concealing painted landmarks underneath */
+.board-cell.is-unopened {
+    background: linear-gradient(180deg, rgba(224, 198, 152, 0.93) 0%, rgba(200, 170, 120, 0.96) 100%);
+    border: 1px solid rgba(124, 88, 38, 0.38);
+    border-radius: 2px;
+    box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.35);
+    backdrop-filter: blur(2.5px);
+    -webkit-backdrop-filter: blur(2.5px);
+}
+
+.board-cell.is-unopened.is-reachable {
+    background: linear-gradient(180deg, rgba(238, 216, 172, 0.88) 0%, rgba(218, 190, 138, 0.92) 100%);
+    border: 1px dashed rgba(46, 196, 108, 0.72);
+    box-shadow: inset 0 0 6px rgba(46, 245, 124, 0.22);
+}
+
+.board-cell.is-unopened.is-reachable:hover {
+    background: linear-gradient(180deg, rgba(246, 232, 192, 0.86) 0%, rgba(226, 202, 148, 0.90) 100%);
+    border-color: #2ef57c;
+}
+
+.board-map-wrap.is-pyramid-mode .board-cell.is-unopened {
+    background: linear-gradient(180deg, rgba(64, 42, 22, 0.94) 0%, rgba(42, 26, 12, 0.97) 100%);
+    border-color: rgba(168, 114, 48, 0.38);
+    box-shadow: inset 0 1px 0 rgba(255, 210, 140, 0.14);
+}
+
+.board-map-wrap.is-pyramid-mode .board-cell.is-unopened.is-reachable {
+    background: linear-gradient(180deg, rgba(84, 56, 30, 0.90) 0%, rgba(58, 36, 18, 0.94) 100%);
+    border-color: rgba(46, 245, 124, 0.7);
+}
+
+/* Opened tiles: bright lit sandstone road slabs connecting seamlessly */
+.board-cell.is-opened {
+    background:
+        repeating-linear-gradient(90deg, transparent 0px, transparent 10px, rgba(165, 116, 42, 0.08) 10px, rgba(165, 116, 42, 0.08) 11px),
+        linear-gradient(180deg, #fff2cc 0%, #ebd08c 55%, #d6ad5c 100%);
+    border: 1.5px solid #8a5c1b;
+    border-radius: 3px;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 252, 238, 0.92),
+        inset 0 -1.5px 0 rgba(128, 82, 22, 0.42),
+        0 0 5px rgba(255, 226, 142, 0.32);
+    z-index: 2;
+}
+
+.board-map-wrap.is-pyramid-mode .board-cell.is-opened {
+    background: linear-gradient(180deg, #e5be82 0%, #c6914c 58%, #a67234 100%);
+    border-color: #6b4116;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 232, 186, 0.55),
+        inset 0 -1.5px 0 rgba(68, 38, 12, 0.52);
+}
+
+.board-cell.is-opened.conn-up    { border-top-color: transparent; border-top-left-radius: 0; border-top-right-radius: 0; }
+.board-cell.is-opened.conn-down  { border-bottom-color: transparent; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.board-cell.is-opened.conn-left  { border-left-color: transparent; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.board-cell.is-opened.conn-right { border-right-color: transparent; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+
+.board-cell.is-current .board-cell-icon {
+    opacity: 0.42;
+}
+
+/* Active green highlight frame + hero mini-icon */
+.board-cursor {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2.5px solid #2ef57c;
+    background: rgba(46, 245, 124, 0.14);
+    box-shadow:
+        0 0 0 1px rgba(10, 60, 25, 0.9),
+        0 0 10px rgba(46, 245, 124, 0.92),
+        inset 0 0 6px rgba(46, 245, 124, 0.4);
+}
+
+.board-cursor-hero {
+    height: 92%;
+    width: auto;
+    max-width: 88%;
+    object-fit: contain;
+    pointer-events: none;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 3px rgba(46, 245, 124, 0.65));
+}

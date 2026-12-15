@@ -94,6 +94,35 @@
         _game: null,
         _animTimer: null,
         _moving: false,
+        _loadedBgMap: {},
+
+        _ensureMapLoaded(inPyramid) {
+            const bgUrl = inPyramid ? 'images/backgrounds/dungeon_map.png' : 'images/backgrounds/grid_map.png';
+            const hintEl = document.getElementById('board-loading-hint');
+            if (!hintEl) return;
+
+            const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+            hintEl.textContent = lang === 'en' ? 'Loading desert map…'
+                : lang === 'fr' ? 'Chargement de la carte…'
+                : '地圖載入中…';
+
+            if (this._loadedBgMap[bgUrl]) {
+                hintEl.classList.add('is-hidden');
+                return;
+            }
+
+            hintEl.classList.remove('is-hidden');
+            const img = new Image();
+            const finish = () => {
+                this._loadedBgMap[bgUrl] = true;
+                const el = document.getElementById('board-loading-hint');
+                if (el) el.classList.add('is-hidden');
+            };
+            img.onload = finish;
+            img.onerror = finish;
+            img.src = bgUrl;
+            if (img.complete) finish();
+        },
 
         _activeState() {
             if (this._game && this._game.inPyramid) {
@@ -597,6 +626,7 @@
             if (wrapEl) {
                 wrapEl.classList.toggle('is-pyramid-mode', inPyramid);
             }
+            this._ensureMapLoaded(inPyramid);
 
             // Build 40 cells once if not yet created (top row r=4 down to bottom row r=0)
             if (gridEl.children.length !== TOTAL) {
