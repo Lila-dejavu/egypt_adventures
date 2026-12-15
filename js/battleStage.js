@@ -21,6 +21,21 @@
         bg_desert:     'images/backgrounds/battle_bg.png',
         bg_pyramid:    'images/backgrounds/dungeon_bg.png',
         hero_noweapon: 'images/sprites/hero_noweapon.png',
+        hero_base:     'images/sprites/hero_base.png',
+        hero_armor_00: 'images/sprites/hero_armor_00.png', // 皮甲
+        hero_armor_01: 'images/sprites/hero_armor_01.png', // 鋼鐵鎧甲
+        hero_armor_02: 'images/sprites/hero_armor_02.png', // 沙漠長袍
+        hero_armor_03: 'images/sprites/hero_armor_03.png', // 法老護胸
+        hero_armor_04: 'images/sprites/hero_armor_04.png', // 聖甲蟲鎧甲
+        hero_armor_05: 'images/sprites/hero_armor_05.png', // 黃金戰甲
+        hero_armor_06: 'images/sprites/hero_armor_06.png', // 神殿守護甲
+        amulet_pendant_00: 'images/sprites/amulet_pendant_00.png', // 幸運
+        amulet_pendant_01: 'images/sprites/amulet_pendant_01.png', // 戰鬥
+        amulet_pendant_02: 'images/sprites/amulet_pendant_02.png', // 聖甲蟲
+        amulet_pendant_03: 'images/sprites/amulet_pendant_03.png', // 荷魯斯之眼
+        amulet_pendant_04: 'images/sprites/amulet_pendant_04.png', // 生命
+        amulet_pendant_05: 'images/sprites/amulet_pendant_05.png', // 力量
+        amulet_pendant_06: 'images/sprites/amulet_pendant_06.png', // 守護
         enemy_00:      'images/sprites/enemy_00.png', // 荷魯斯裁決者 (mini_boss)
         enemy_01:      'images/sprites/enemy_01.png', // 法老衛士
         enemy_02:      'images/sprites/enemy_02.png', // 木乃伊
@@ -52,7 +67,15 @@
         weapon_12:     'images/sprites/weapon_12.png', // 聖甲蟲盾
         weapon_13:     'images/sprites/weapon_13.png', // 安卡法器
         weapon_14:     'images/sprites/weapon_14.png', // 荷魯斯之眼
-        weapon_15:     'images/sprites/weapon_15.png'  // 最終神劍
+        weapon_15:     'images/sprites/weapon_15.png', // 最終神劍
+        weapon_16:     'images/sprites/weapon_16.png', // 阿努比斯之鎌
+        weapon_17:     'images/sprites/weapon_17.png', // 荷魯斯之劍
+        weapon_18:     'images/sprites/weapon_18.png', // 木短弓
+        weapon_19:     'images/sprites/weapon_19.png', // 精靈長弓
+        weapon_20:     'images/sprites/weapon_20.png', // 荷魯斯之翼弓
+        weapon_21:     'images/sprites/weapon_21.png', // 學徒法杖
+        weapon_22:     'images/sprites/weapon_22.png', // 星辰法杖
+        weapon_23:     'images/sprites/weapon_23.png'  // 青銅劍
     };
 
     // Per-weapon right-hand overlay calibration table (128x128 weapon sprites)
@@ -78,38 +101,53 @@
 
     function resolveWeaponSpriteIndex(weapon) {
         if (!weapon) return null;
-        if (typeof weapon.spriteIndex === 'number' && weapon.spriteIndex >= 0 && weapon.spriteIndex <= 15) {
+        if (typeof weapon.spriteIndex === 'number' && weapon.spriteIndex >= 0 && weapon.spriteIndex <= 23) {
             return weapon.spriteIndex;
         }
         const type = weapon.type;
-        const rarity = weapon.rarity || 'common';
         const name = weapon.name || '';
 
-        if (type === 'bow') return 4;
-
+        // 圖跟裝備本體走，不再用稀有度覆寫成火焰/冰霜/雷電劍；
+        // 稀有度由介面既有文字顏色與邊框表示。
+        if (type === 'bow') {
+            if (name.includes('荷魯斯') || name.includes('塞特')) return 20;
+            if (name.includes('精靈') || name.includes('複合') || name.includes('神射手')) return 19;
+            return 18;
+        }
         if (type === 'staff') {
-            if (name.includes('星辰')) return 5; // 法杖（非荷魯斯之眼）
-            if (name.includes('伊西斯')) return 5; // 伊西斯的魔杖是法杖，用法杖圖示而非安卡
+            if (name.includes('星辰')) return 22;
+            if (name.includes('學徒') || name.includes('橡木')) return 21;
             if (name.includes('賢者') || name.includes('托特')) return 2;
-            return 5;
+            return 5; // 水晶 / 伊西斯
         }
-
-        // Melee / default weapon resolution
-        if (rarity === 'legendary' || rarity === 'epic' || weapon.isPyramid) {
-            if (rarity === 'legendary' && (weapon.isPyramid || name.includes('荷魯斯') || name.includes('太陽'))) return 15;
-            if (name.includes('火') || weapon.affix === 'ra') return 9;
-            if (name.includes('冰') || name.includes('阿努比斯') || weapon.affix === 'osiris' || weapon.affix === 'anubis') return 10;
-            if (name.includes('雷') || name.includes('荷魯斯') || weapon.affix === 'horus' || weapon.affix === 'thoth') return 11;
-            if (rarity === 'legendary') return 15;
-            return 9;
-        }
-
+        if (name.includes('鎌')) return 16;
+        if (name.includes('荷魯斯之劍')) return 17;
         if (name.includes('彎刀')) return 1;
         if (name.includes('斧')) return 7;
-        if (name.includes('荷魯斯之劍') || name.includes('雙')) return 8;
-        if (name.includes('鎌') || name.includes('匕首')) return 6;
         if (name.includes('矛')) return 3;
-        return 0;
+        if (name.includes('青銅')) return 23;
+        return 0; // 鋼鐵劍與其他近戰
+    }
+
+    const ARMOR_SPRITE_INDEX = {
+        '皮甲': 0, '鋼鐵鎧甲': 1, '沙漠長袍': 2, '法老護胸': 3,
+        '聖甲蟲鎧甲': 4, '黃金戰甲': 5, '神殿守護甲': 6
+    };
+    const AMULET_PENDANT_INDEX = {
+        '幸運護符': 0, '戰鬥護符': 1, '聖甲蟲墜飾': 2, '荷魯斯之眼': 3,
+        '生命之符': 4, '力量之符': 5, '守護之符': 6
+    };
+
+    function resolveArmorSpriteIndex(armor) {
+        if (!armor) return null;
+        const idx = ARMOR_SPRITE_INDEX[armor.name || ''];
+        return (typeof idx === 'number') ? idx : null;
+    }
+
+    function resolveAmuletPendantIndex(amulet) {
+        if (!amulet) return null;
+        const idx = AMULET_PENDANT_INDEX[amulet.name || ''];
+        return (typeof idx === 'number') ? idx : null;
     }
 
     const PHASE1_ENEMY_POOL = {
@@ -185,7 +223,7 @@
         const img = new Image();
         img.onload = () => {
             AI_SPRITE_READY[key] = img.naturalWidth > 0;
-            if (key !== 'bg_desert' && key !== 'bg_pyramid' && !key.startsWith('weapon_') && AI_SPRITE_READY[key]) {
+            if (key !== 'bg_desert' && key !== 'bg_pyramid' && !key.startsWith('weapon_') && !key.startsWith('amulet_pendant_') && AI_SPRITE_READY[key]) {
                 measureSpriteBounds(key, img);
             }
         };
@@ -512,7 +550,14 @@
         return off;
     }
 
-    function getPlayerSprite(cls) {
+    function getPlayerSprite(cls, armorSpriteIndex) {
+        if (typeof armorSpriteIndex === 'number') {
+            const armorKey = 'hero_armor_' + (armorSpriteIndex < 10 ? ('0' + armorSpriteIndex) : String(armorSpriteIndex));
+            const armorImg = getAiSprite(armorKey);
+            if (armorImg) return { img: armorImg, key: armorKey };
+        }
+        const base = getAiSprite('hero_base');
+        if (base) return { img: base, key: 'hero_base' };
         const ai = getAiSprite('hero_noweapon');
         if (ai) return { img: ai, key: 'hero_noweapon' };
         const keyClass = PLAYER_PALETTES[cls] ? cls : 'default';
@@ -573,6 +618,8 @@
             inPyramid: false,
             playerClass: 'default',
             weaponSpriteIndex: null,
+            armorSpriteIndex: null,
+            amuletPendantIndex: null,
             playerHp: 100,
             playerMaxHp: 100,
             playerShield: 0,
@@ -679,6 +726,8 @@
             this.state.inPyramid = !!game.inPyramid;
             this.state.playerClass = this._resolveHeroStyle(p);
             this.state.weaponSpriteIndex = resolveWeaponSpriteIndex(p && p.equipment && p.equipment.weapon);
+            this.state.armorSpriteIndex = resolveArmorSpriteIndex(p && p.equipment && p.equipment.armor);
+            this.state.amuletPendantIndex = resolveAmuletPendantIndex(p && p.equipment && p.equipment.amulet);
             this.state.playerHp = Math.max(0, Math.round(p.hp || 0));
             this.state.playerMaxHp = Math.max(1, Math.round(p.max_hp || 100));
             this.state.playerShield = Math.max(0, Math.round(p.shield || 0));
@@ -1401,7 +1450,7 @@
 
             // Resolve player & enemy sprites/bounds before drawing shadows so shadows align dead-center under feet
             // Phase 4 proportions: Hero = 70-75% of normal enemy, Mini-Boss/Boss = 1.4-1.6x Hero, shared GROUND_Y & scaled shadows
-            const pEntry = getPlayerSprite(this.state.playerClass);
+            const pEntry = getPlayerSprite(this.state.playerClass, this.state.armorSpriteIndex);
             const pSprite = pEntry.img;
             const pIsAi = (pSprite instanceof HTMLImageElement);
             const pBounds = pEntry.key ? AI_SPRITE_BOUNDS[pEntry.key] : null;
@@ -1470,6 +1519,24 @@
                 false
             );
             ctx.restore();
+
+            // 5a. Equipped amulet pendant on hero's chest (small, above armor)
+            if (typeof this.state.amuletPendantIndex === 'number') {
+                const pIdx = this.state.amuletPendantIndex;
+                const pendant = getAiSprite('amulet_pendant_' + (pIdx < 10 ? ('0' + pIdx) : String(pIdx)));
+                if (pendant) {
+                    ctx.save();
+                    ctx.globalAlpha = this.player.alpha;
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    const pendSize = 17;
+                    ctx.drawImage(pendant,
+                        Math.round(this.player.x + 3 - pendSize / 2),
+                        Math.round(this.player.y - 36 + pIdleBob),
+                        pendSize, pendSize);
+                    ctx.restore();
+                }
+            }
 
             // 5b. Equipped weapon overlay on hero's right hand
             this._drawWeapon(
@@ -1953,5 +2020,7 @@
 
     BattleStage.WEAPON_OFFSET = WEAPON_OFFSET;
     BattleStage.resolveWeaponSpriteIndex = resolveWeaponSpriteIndex;
+    BattleStage.resolveArmorSpriteIndex = resolveArmorSpriteIndex;
+    BattleStage.resolveAmuletPendantIndex = resolveAmuletPendantIndex;
     global.BattleStage = BattleStage;
 })(window);

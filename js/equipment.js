@@ -154,6 +154,7 @@ const EquipmentMixin = {
 	 */
 	getItemSpritePath(it) {
 		if (!it) return 'images/sprites/item_09.png';
+		const n = it.name || '';
 		if (it.slot === 'weapon') {
 			if (typeof BattleStage !== 'undefined' && typeof BattleStage.resolveWeaponSpriteIndex === 'function') {
 				const wIdx = BattleStage.resolveWeaponSpriteIndex(it);
@@ -165,15 +166,28 @@ const EquipmentMixin = {
 			return 'images/sprites/item_11.png';
 		}
 		if (it.slot === 'armor') {
-			const highTier = it.rarity === 'epic' || it.rarity === 'legendary' || it.isPyramid;
-			return highTier ? 'images/sprites/item_03.png' : 'images/sprites/item_12.png';
+			const armorIcons = {
+				'皮甲': 'images/sprites/armor_00.png',
+				'鋼鐵鎧甲': 'images/sprites/armor_01.png',
+				'沙漠長袍': 'images/sprites/armor_02.png',
+				'法老護胸': 'images/sprites/armor_03.png',
+				'聖甲蟲鎧甲': 'images/sprites/armor_04.png',
+				'黃金戰甲': 'images/sprites/armor_05.png',
+				'神殿守護甲': 'images/sprites/armor_06.png'
+			};
+			return armorIcons[n] || 'images/sprites/item_12.png';
 		}
 		if (it.slot === 'amulet') {
-			const n = it.name || '';
-			if (n.includes('生命')) return 'images/sprites/item_02.png';
-			if (n.includes('幸運')) return 'images/sprites/item_05.png';
-			if (n.includes('荷魯斯')) return 'images/sprites/weapon_14.png';
-			return 'images/sprites/item_01.png';
+			const amuletIcons = {
+				'幸運護符': 'images/sprites/amulet_pendant_00.png',
+				'戰鬥護符': 'images/sprites/amulet_battle.png',
+				'聖甲蟲墜飾': 'images/sprites/amulet_pendant_02.png',
+				'荷魯斯之眼': 'images/sprites/amulet_pendant_03.png',
+				'生命之符': 'images/sprites/amulet_pendant_04.png',
+				'力量之符': 'images/sprites/amulet_strength.png',
+				'守護之符': 'images/sprites/amulet_guard.png'
+			};
+			return amuletIcons[n] || 'images/sprites/item_01.png';
 		}
 		return 'images/sprites/item_09.png';
 	},
@@ -232,7 +246,10 @@ const EquipmentMixin = {
 		}
 
 		const iconPath = this.getItemSpritePath(it);
-		const iconHtml = `<img class="item-sprite-icon" src="${iconPath}" alt="">`;
+		const iconFallback = it.slot === 'armor' ? 'images/sprites/item_12.png'
+			: it.slot === 'amulet' ? 'images/sprites/item_01.png'
+			: 'images/sprites/item_11.png';
+		const iconHtml = `<img class="item-sprite-icon" src="${iconPath}" alt="" onerror="this.onerror=null;this.src='${iconFallback}'">`;
 		return `${iconHtml}<span style="color: ${color}; font-weight: bold;">${displayName}</span>${attr}`;
 	},
 
