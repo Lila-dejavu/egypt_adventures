@@ -17,6 +17,14 @@ let _resizeBound = false;
 
 const STRIP_REPEATS = 12; // Plenty of room for smooth forward-only deceleration
 
+const SLOT_SYMBOL_SPRITES = {
+	'⚔️': 'images/sprites/slot_00.png',
+	'⚡️': 'images/sprites/slot_01.png',
+	'🛡️': 'images/sprites/slot_02.png',
+	'💫': 'images/sprites/slot_03.png',
+	'💰': 'images/sprites/slot_04.png'
+};
+
 /**
  * Measure the real pixel geometry of a reel from the live DOM.
  * Works identically across desktop, mobile, tiny screens, and any border width / zoom level.
@@ -114,7 +122,18 @@ function populateReels() {
 			for (const s of SYMBOLS) {
 				const el = document.createElement('div');
 				el.className = 'symbol';
-				el.textContent = s;
+				el.dataset.symbol = s;
+				const spriteSrc = SLOT_SYMBOL_SPRITES[s];
+				if (spriteSrc) {
+					const img = document.createElement('img');
+					img.className = 'slot-symbol-img' + (s === '💫' ? ' is-bloodline' : '');
+					img.src = spriteSrc;
+					img.alt = s;
+					img.draggable = false;
+					el.appendChild(img);
+				} else {
+					el.textContent = s;
+				}
 				strip.appendChild(el);
 			}
 		}
@@ -132,6 +151,10 @@ function populateReels() {
 		_reelState[r].symbolIndex = initialSymbolIndex;
 		_reelState[r].pos = initialPos;
 		applyStripPosition(strip, initialPos);
+	}
+
+	if (typeof requestAnimationFrame === 'function') {
+		requestAnimationFrame(() => realignIdleReels());
 	}
 }
 
@@ -167,9 +190,11 @@ function startSpin() {
 		// Normalize starting pos cleanly into [singleBlock, 2 * singleBlock) so wrapping is invisible
 		let startPos = ((state.pos % singleBlock) + singleBlock) % singleBlock + singleBlock;
 		state.pos = startPos;
-		state.speed = 26 + i * 3 + Math.random() * 6; // px per 60fps frame
+		state.speed = 38 + i * 5 + Math.random() * 6; // Crisp high-speed arcade spin (px per 60fps frame)
 		state.spinning = true;
 		state.stopping = false;
+		reel.classList.remove('is-stopping', 'is-landed');
+		reel.classList.add('is-spinning');
 
 		let lastTime = performance.now();
 
@@ -225,6 +250,8 @@ function stopSequentially() {
 			const state = _reelState[index];
 			state.spinning = false;
 			state.stopping = true;
+			reel.classList.remove('is-spinning', 'is-landed');
+			reel.classList.add('is-stopping');
 			if (state.raf) {
 				cancelAnimationFrame(state.raf);
 				state.raf = null;
@@ -278,6 +305,9 @@ function stopSequentially() {
 					state.stopping = false;
 					state.raf = null;
 					applyStripPosition(strip, restingPos);
+					reel.classList.remove('is-spinning', 'is-stopping');
+					reel.classList.add('is-landed');
+					setTimeout(() => reel.classList.remove('is-landed'), 240);
 
 					// Subtle landing click SFX if available
 					if (typeof MusicSystem !== 'undefined' && typeof MusicSystem.playReelStopSfx === 'function') {
