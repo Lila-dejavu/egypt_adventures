@@ -67,7 +67,7 @@ window.cloneItem = cloneItem;
 // hpMul / atkMul: small per-enemy coefficients applied on top of the existing Config curve
 const ENEMY_ROSTER = [
     { idx: 0,  tier: 'mini_boss', hpMul: 1.00, atkMul: 1.00, name: { 'zh-TW': '荷魯斯裁決者', en: 'Horus Arbiter',       fr: 'Arbitre d\'Horus' } },
-    { idx: 1,  tier: 'monster',   hpMul: 1.05, atkMul: 0.95, name: { 'zh-TW': '聖甲蟲王',     en: 'Scarab King',         fr: 'Roi Scarabée' } },
+    { idx: 1,  tier: 'monster',   hpMul: 1.05, atkMul: 0.95, name: { 'zh-TW': '法老衛士',     en: 'Pharaoh Guard',       fr: 'Garde du Pharaon' } },
     { idx: 2,  tier: 'monster',   hpMul: 1.10, atkMul: 0.90, name: { 'zh-TW': '木乃伊',       en: 'Mummy',               fr: 'Momie' } },
     { idx: 3,  tier: 'monster',   hpMul: 0.95, atkMul: 1.10, name: { 'zh-TW': '巨蠍',         en: 'Giant Scorpion',      fr: 'Scorpion Géant' } },
     { idx: 4,  tier: 'monster',   hpMul: 0.90, atkMul: 1.10, name: { 'zh-TW': '眼鏡蛇',       en: 'Cobra',               fr: 'Cobra' } },
@@ -80,7 +80,7 @@ const ENEMY_ROSTER = [
     { idx: 11, tier: 'elite',     hpMul: 0.95, atkMul: 1.10, name: { 'zh-TW': '暗影祭司',     en: 'Shadow Priest',       fr: 'Prêtre de l\'Ombre' } },
     { idx: 12, tier: 'elite',     hpMul: 1.15, atkMul: 1.00, name: { 'zh-TW': '獅身獸',       en: 'Sphinx Beast',        fr: 'Bête Sphinx' } },
     { idx: 13, tier: 'elite',     hpMul: 1.10, atkMul: 1.05, name: { 'zh-TW': '鱷魚神',       en: 'Crocodile God',       fr: 'Dieu Crocodile' } },
-    { idx: 14, tier: 'monster',   hpMul: 0.90, atkMul: 1.05, name: { 'zh-TW': '蝙蝠王',       en: 'Bat King',            fr: 'Roi Chauve-souris' } },
+    { idx: 14, tier: 'monster',   hpMul: 0.90, atkMul: 1.05, name: { 'zh-TW': '暗影翼魔',     en: 'Shadow Gargoyle',     fr: 'Gargouille de l\'Ombre' } },
     { idx: 15, tier: 'boss',      hpMul: 1.00, atkMul: 1.00, name: { 'zh-TW': '最終法老',     en: 'Final Pharaoh',       fr: 'Pharaon Ultime' } }
 ];
 

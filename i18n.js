@@ -67,7 +67,29 @@ const TRANSLATIONS = {
 		price: '價格',
 		tradingPostTitle: '沙漠驛站',
 		tradingPostDesc: '這裡可以補給物資，也可以出售你不需要的裝備。',
-		supplies: '補給物資'
+		supplies: '補給物資',
+		desertJourney: '沙漠之旅',
+		attrAtk: '攻擊',
+		attrDef: '防禦',
+		attrHp: '體力上限',
+		attrStamina: '體力',
+		attrMana: '魔力',
+		attrCrit: '暴擊',
+		attrDodge: '閃避',
+		attrCombo: '連擊',
+		attrSkill: '技能',
+		attrCombatLuck: '戰鬥幸運',
+		attrGoldLuck: '金幣幸運',
+		attrEnhance: '強化',
+		luckCombat: '戰鬥幸運',
+		luckGoldShort: '金幣幸運',
+		victoryMessage: '戰鬥勝利！',
+		gainedExp: '獲得經驗',
+		levelUp: '升級！目前等級',
+		hpStaminaRecovered: '，生命與體力已恢復。',
+		fleeSuccess: '成功逃離。',
+		fleeFailed: '逃離失敗！',
+		noMatchingItems: '（無對應物品）'
 	},
 	'en': {
 		title: 'Egypt Adventures',
@@ -133,7 +155,29 @@ const TRANSLATIONS = {
 		price: 'Price',
 		tradingPostTitle: 'Trading Post',
 		tradingPostDesc: 'Buy and sell goods here.',
-		supplies: 'Supplies'
+		supplies: 'Supplies',
+		desertJourney: 'Desert Journey',
+		attrAtk: 'Attack',
+		attrDef: 'Defense',
+		attrHp: 'Max HP',
+		attrStamina: 'Stamina',
+		attrMana: 'Mana',
+		attrCrit: 'Crit',
+		attrDodge: 'Dodge',
+		attrCombo: 'Combo',
+		attrSkill: 'Skill',
+		attrCombatLuck: 'Combat Luck',
+		attrGoldLuck: 'Gold Luck',
+		attrEnhance: 'Enhance',
+		luckCombat: 'Combat Luck',
+		luckGoldShort: 'Gold Luck',
+		victoryMessage: 'Victory!',
+		gainedExp: 'Gained experience',
+		levelUp: 'Level up! You are now level',
+		hpStaminaRecovered: ', HP and stamina recovered.',
+		fleeSuccess: 'Successfully fled.',
+		fleeFailed: 'Failed to flee!',
+		noMatchingItems: '(No matching items)'
 	},
 	'fr': {
 		title: 'Egypt Adventures',
@@ -199,7 +243,29 @@ const TRANSLATIONS = {
 		price: 'Prix',
 		tradingPostTitle: 'Station du Désert',
 		tradingPostDesc: 'Ici vous pouvez vous réapprovisionner et vendre l\'équipement dont vous n\'avez pas besoin.',
-		supplies: 'Fournitures'
+		supplies: 'Fournitures',
+		desertJourney: 'Voyage dans le désert',
+		attrAtk: 'Attaque',
+		attrDef: 'Défense',
+		attrHp: 'PV max',
+		attrStamina: 'Endurance',
+		attrMana: 'Mana',
+		attrCrit: 'Critique',
+		attrDodge: 'Esquive',
+		attrCombo: 'Combo',
+		attrSkill: 'Compétence',
+		attrCombatLuck: 'Chance de combat',
+		attrGoldLuck: 'Chance d\'or',
+		attrEnhance: 'Amélioration',
+		luckCombat: 'Chance de combat',
+		luckGoldShort: 'Chance d\'or',
+		victoryMessage: 'Victoire !',
+		gainedExp: 'Expérience gagnée',
+		levelUp: 'Niveau supérieur ! Vous êtes maintenant niveau',
+		hpStaminaRecovered: ', PV et endurance restaurés.',
+		fleeSuccess: 'Fuite réussie.',
+		fleeFailed: 'Échec de la fuite !',
+		noMatchingItems: '(Aucun objet correspondant)'
 	}
 };
 
@@ -251,13 +317,19 @@ function _registerDynamicLocaleData(lang, phrasesObj, termsObj) {
  */
 function t(key, params) {
 	const langTable = TRANSLATIONS[currentLanguage] || TRANSLATIONS['zh-TW'];
-	let text = (langTable && langTable[key] !== undefined)
-		? langTable[key]
-		: (TRANSLATIONS['en'] && TRANSLATIONS['en'][key] !== undefined)
-			? TRANSLATIONS['en'][key]
-			: (TRANSLATIONS['zh-TW'] && TRANSLATIONS['zh-TW'][key] !== undefined)
-				? TRANSLATIONS['zh-TW'][key]
-				: key;
+	let text;
+	if (langTable && langTable[key] !== undefined) {
+		text = langTable[key];
+	} else if (TRANSLATIONS['zh-TW'] && TRANSLATIONS['zh-TW'][key] !== undefined) {
+		console.warn('[i18n] Missing translation for key:', key, 'in', currentLanguage);
+		text = TRANSLATIONS['zh-TW'][key];
+	} else if (TRANSLATIONS['en'] && TRANSLATIONS['en'][key] !== undefined) {
+		console.warn('[i18n] Missing translation for key:', key, 'in', currentLanguage);
+		text = TRANSLATIONS['en'][key];
+	} else {
+		console.warn('[i18n] Unknown translation key:', key);
+		text = '';
+	}
 
 	if (params && typeof params === 'object') {
 		Object.keys(params).forEach(k => {

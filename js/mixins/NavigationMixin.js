@@ -240,9 +240,13 @@ const NavigationMixin = {
 			// Handle main event
 			this.handleEvent(eventPath.main);
 
-			// Handle branch events (skip if an immersive multi-stage modal opened)
+			// Handle branch events (skip if an immersive multi-stage modal opened; defer if inBattle)
 			if (!this.inStoryEvent && eventPath.branches && eventPath.branches.length > 0) {
-				this.handleBranchEvents(eventPath.branches);
+				if (this.inBattle) {
+					this._pendingBattleBranches = eventPath.branches.slice();
+				} else {
+					this.handleBranchEvents(eventPath.branches);
+				}
 			}
 		}
 
@@ -342,6 +346,7 @@ const NavigationMixin = {
 	nextMap() {
 		showMessage(t('desertCleared'));
 		this.map_steps = 0;
+		this._mapSummary = { battlesWon: 0, goldEarned: 0, expEarned: 0, droppedItems: [] };
 		
 		// 根據周目數調整難度增長
 		// 從 localStorage 獲取已完成的周目數

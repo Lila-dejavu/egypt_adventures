@@ -8,9 +8,9 @@ const BranchHandlers = {
     },
 
     treasure_drop() {
-        showMessage(t('branchTreasureDrop'));
         const gold = Math.floor(50 * this.difficulty * (1 + Math.random()));
         this.player.gold += gold;
+        showMessage(`${t('branchTreasureDrop')} 金幣 +${gold}（目前 ${this.player.gold}）`);
     },
 
     ally_join() {
@@ -24,15 +24,18 @@ const BranchHandlers = {
     },
 
     epic_loot() {
-        showMessage(t('branchEpicLoot'));
         const epicItem = generateItem('epic', this.difficulty);
         this.player.inventory.push(epicItem);
+        const itemDesc = (typeof this.formatItem === 'function') ? this.formatItem(epicItem) : epicItem.name;
+        showMessage(`${t('branchEpicLoot')} 獲得：${itemDesc}（已放入背包）`);
     },
 
     curse() {
-        showMessage(t('branchCurse'));
-        this.player.max_hp = Math.floor(this.player.max_hp * 0.9);
+        const prevMax = this.player.max_hp;
+        this.player.max_hp = Math.max(1, Math.floor(this.player.max_hp * 0.9));
         this.player.hp = Math.min(this.player.hp, this.player.max_hp);
+        const lost = prevMax - this.player.max_hp;
+        showMessage(`${t('branchCurse')} 生命上限 -${lost}（目前 ${this.player.hp}/${this.player.max_hp}）`);
     },
 
     power_surge() {
@@ -46,21 +49,24 @@ const BranchHandlers = {
     },
 
     legendary_loot() {
-        showMessage(t('branchLegendaryLoot'));
         const legendItem = generateItem('epic', this.difficulty + 2);
         this.player.inventory.push(legendItem);
-        this.player.gold += 200 * this.difficulty;
+        const goldGain = 200 * this.difficulty;
+        this.player.gold += goldGain;
+        const itemDesc = (typeof this.formatItem === 'function') ? this.formatItem(legendItem) : legendItem.name;
+        showMessage(`${t('branchLegendaryLoot')} 獲得：${itemDesc}、金幣 +${goldGain}（目前 ${this.player.gold}）`);
     },
 
     god_blessing() {
-        showMessage(t('branchGodBlessing'));
         this.godBlessing = true;
         this.calculateStats();
+        showMessage(`${t('branchGodBlessing')}（攻擊 ${this.player.atk}、防禦 ${this.player.def}）`);
     },
 
     ancient_power() {
-        showMessage(t('branchAncientPower'));
         this.player.base_atk += 5;
+        this.calculateStats();
+        showMessage(`${t('branchAncientPower')} 基礎攻擊 +5（目前 ${this.player.base_atk}）`);
     },
 
     hidden_passage() {
@@ -80,15 +86,19 @@ const BranchHandlers = {
     },
 
     healing_spring() {
-        showMessage(t('branchHealingSpring'));
+        const before = this.player.hp;
         this.player.hp = this.player.max_hp;
+        const healed = Math.max(0, this.player.hp - before);
+        showMessage(`${t('branchHealingSpring')} 生命 +${healed}（目前 ${this.player.hp}/${this.player.max_hp}）`);
     },
 
     hidden_treasure() {
-        showMessage(t('branchHiddenTreasure'));
-        this.player.gold += 100 * this.difficulty;
+        const goldGain = 100 * this.difficulty;
+        this.player.gold += goldGain;
         const treasure = generateItem('rare', this.difficulty);
         this.player.inventory.push(treasure);
+        const itemDesc = (typeof this.formatItem === 'function') ? this.formatItem(treasure) : treasure.name;
+        showMessage(`${t('branchHiddenTreasure')} 金幣 +${goldGain}（目前 ${this.player.gold}），獲得：${itemDesc}`);
     },
 
     desert_guide() {
@@ -102,8 +112,9 @@ const BranchHandlers = {
     },
 
     secret_chamber() {
-        showMessage(t('branchSecretChamber'));
-        this.player.gold += 300 * this.difficulty;
+        const goldGain = 300 * this.difficulty;
+        this.player.gold += goldGain;
+        showMessage(`${t('branchSecretChamber')} 金幣 +${goldGain}（目前 ${this.player.gold}）`);
     },
 
     divine_trial() {
@@ -112,16 +123,18 @@ const BranchHandlers = {
     },
 
     double_loot() {
-        showMessage(t('branchDoubleLoot'));
-        this.player.gold += 200 * this.difficulty;
+        const goldGain = 200 * this.difficulty;
+        this.player.gold += goldGain;
+        showMessage(`${t('branchDoubleLoot')} 金幣 +${goldGain}（目前 ${this.player.gold}）`);
     },
 
     curse_item() {
-        showMessage(t('branchCurseItem'));
         const cursedItem = generateItem('epic', this.difficulty);
         cursedItem.name = '詛咒的' + cursedItem.name;
         cursedItem.cursed = true;
         this.player.inventory.push(cursedItem);
+        const itemDesc = (typeof this.formatItem === 'function') ? this.formatItem(cursedItem) : cursedItem.name;
+        showMessage(`${t('branchCurseItem')} 獲得：${itemDesc}`);
     },
 
     revenge_quest() {
@@ -130,7 +143,9 @@ const BranchHandlers = {
     },
 
     quicksand() {
-        showMessage(t('branchQuicksand'));
+        const before = this.player.gold;
         this.player.gold = Math.max(0, this.player.gold - 50 * this.difficulty);
+        const lost = before - this.player.gold;
+        showMessage(`${t('branchQuicksand')} 金幣 -${lost}（目前 ${this.player.gold}）`);
     }
 };

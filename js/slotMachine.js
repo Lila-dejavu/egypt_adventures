@@ -352,6 +352,10 @@ function stopSequentially() {
 		if (_game && _game.inBattle && _spinBtn) {
 			_spinBtn.disabled = !!autoSpin;
 		}
+		const autoBtnAfter = document.getElementById('auto-spin-btn');
+		if (autoBtnAfter && _game && _game.inBattle) {
+			autoBtnAfter.disabled = false;
+		}
 		if (_stopBtn) _stopBtn.disabled = true;
 
 		if (autoSpin && _game && _game.inBattle) {
@@ -388,6 +392,8 @@ function spinOnce() {
 	isSpinningRound = true;
 	if (_spinBtn) _spinBtn.disabled = true;
 	if (_stopBtn) _stopBtn.disabled = true;
+	const autoBtnStart = document.getElementById('auto-spin-btn');
+	if (autoBtnStart && !autoSpin) autoBtnStart.disabled = true;
 	if (typeof showMessage === 'function' && typeof t === 'function') {
 		showMessage(t('start_spinning'));
 	}
@@ -411,7 +417,8 @@ function stopAutoSpinLoop() {
 
 	const btn = document.getElementById('auto-spin-btn');
 	if (btn) {
-		btn.textContent = (typeof t === 'function') ? t('autoSpin') : '自動旋轉';
+		const startTxt = (typeof t === 'function') ? (t('auto_spin_text_start') !== 'auto_spin_text_start' ? t('auto_spin_text_start') : t('autoSpin')) : '自動旋轉';
+		btn.textContent = startTxt || '自動旋轉';
 		btn.style.background = '';
 		btn.classList.remove('active');
 	}
@@ -446,6 +453,8 @@ function startAutoSpinLoop() {
 	const btn = document.getElementById('auto-spin-btn');
 	if (btn) {
 		btn.classList.add('active');
+		const stopTxt = (typeof t === 'function') ? t('auto_spin_text_stop') : '停止自動';
+		if (stopTxt && stopTxt !== 'auto_spin_text_stop') btn.textContent = stopTxt;
 	}
 	runAutoCycle();
 }
@@ -455,6 +464,7 @@ function startAutoSpinLoop() {
  * @returns {boolean} New auto-spin state
  */
 function toggleAutoSpin() {
+	if (!autoSpin && isSpinningRound) return false;
 	autoSpin = !autoSpin;
 	if (autoSpin) {
 		startAutoSpinLoop();

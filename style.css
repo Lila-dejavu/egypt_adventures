@@ -5502,3 +5502,265 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
     grid-template-columns: 1fr !important;
     gap: 8px !important;
 }
+
+
+/* ===== Phase 1 / 4 / 5 / 6 Consolidated Fixes ===== */
+
+/* Phase 1: Banner never truncates with ellipsis + click-anchored potion tooltip */
+#welcome-panel {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.45;
+}
+
+.potion-click-tooltip {
+    position: fixed;
+    z-index: 12000;
+    background: #2c1d0e;
+    color: #fff4d2;
+    border: 1px solid #d4a855;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 13px;
+    line-height: 1.4;
+    max-width: min(290px, 86vw);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    pointer-events: none;
+}
+
+/* Phase 4: Hero cursor 8-10% of map height + darker, thicker unvisited dashed line */
+#board-cursor {
+    height: 9% !important;
+    width: auto !important;
+}
+
+.route-line-unvisited {
+    stroke: rgba(68, 40, 12, 0.88) !important;
+    stroke-width: 1.65 !important;
+    stroke-dasharray: 2.6 1.8 !important;
+}
+
+.route-line-unvisited-bg {
+    stroke: rgba(255, 245, 220, 0.72) !important;
+    stroke-width: 2.35 !important;
+}
+
+/* Phase 5: Language dropdown height & line-height so descenders are never clipped */
+#language-select {
+    min-height: 32px !important;
+    height: auto !important;
+    padding: 4px 8px !important;
+    line-height: 1.4 !important;
+    font-size: 13px !important;
+    transform: none !important;
+    direction: ltr !important;
+}
+
+#language-select option {
+    line-height: 1.5;
+    padding: 4px 6px;
+}
+
+/* Phase 5: Mobile (<= 640px) clean 2-3 row top toolbar with zero overlap */
+@media (max-width: 640px) {
+    #header-area {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 6px !important;
+        padding: 8px 10px !important;
+    }
+
+    .header-title-group {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        width: 100% !important;
+        gap: 8px !important;
+        position: static !important;
+    }
+
+    .header-title-group h1 {
+        font-size: 1.2rem !important;
+        margin: 0 !important;
+        line-height: 1.25 !important;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) !important;
+        position: static !important;
+    }
+
+    #version-display {
+        position: static !important;
+        margin-left: auto !important;
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        font-size: 11px !important;
+    }
+
+    .header-controls-group {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 6px !important;
+        width: 100% !important;
+        position: static !important;
+    }
+
+    #language-selector {
+        flex: 0 0 auto !important;
+        min-width: 110px !important;
+    }
+
+    #language-select {
+        min-width: 110px !important;
+        min-height: 30px !important;
+        height: auto !important;
+        padding: 3px 6px !important;
+        font-size: 12.5px !important;
+        line-height: 1.4 !important;
+        transform: none !important;
+        direction: ltr !important;
+    }
+
+    #music-controls {
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        flex: 0 1 auto !important;
+        flex-wrap: wrap !important;
+    }
+
+    #music-toggle {
+        min-width: 82px !important;
+        min-height: 30px !important;
+        height: 30px !important;
+        padding: 3px 8px !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+        margin: 0 !important;
+    }
+
+    #volume-slider {
+        width: 68px !important;
+        min-width: 64px !important;
+        height: 16px !important;
+        flex-shrink: 0 !important;
+        margin: 0 !important;
+    }
+
+    #volume-slider::-webkit-slider-thumb {
+        width: 12px !important;
+        height: 12px !important;
+    }
+
+    #volume-slider::-moz-range-thumb {
+        width: 12px !important;
+        height: 12px !important;
+    }
+
+    #stats-summary-btn {
+        min-width: 66px !important;
+        min-height: 30px !important;
+        height: 30px !important;
+        padding: 3px 8px !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+        margin: 0 !important;
+    }
+}
+
+/* Phase 6: Desktop max-width 1180px + unified modal sizing + top z-index + sticky close */
+#game-container {
+    max-width: 1180px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+
+.egypt-modal-backdrop,
+.story-modal-backdrop,
+.run-summary-backdrop,
+.bloodline-awaken-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    background: rgba(15, 10, 5, 0.62) !important;
+    z-index: 9000 !important;
+}
+
+.story-card-panel,
+.run-summary-card,
+.bloodline-awaken-modal,
+#equipment-panel.egypt-modal-panel,
+#blackmarket-panel.egypt-modal-panel,
+#trading-post-panel,
+#pyramid-choice-panel {
+    width: min(560px, 92vw) !important;
+    max-width: min(560px, 92vw) !important;
+    max-height: min(85vh, 720px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    z-index: 9500 !important;
+    box-sizing: border-box !important;
+}
+
+.story-card-title,
+.run-summary-head h2,
+#equipment-panel.egypt-modal-panel h3,
+#blackmarket-panel.egypt-modal-panel h3,
+#trading-post-panel h2 {
+    font-size: clamp(20px, 2.5vw, 26px) !important;
+}
+
+.story-card-narrative {
+    font-size: clamp(16px, 1.8vw, 18px) !important;
+    line-height: 1.55 !important;
+}
+
+.story-choice-btn {
+    height: auto !important;
+    min-height: 44px !important;
+    padding: 14px 18px !important;
+}
+
+.story-card-panel button,
+.run-summary-card button,
+.bloodline-awaken-modal button,
+#equipment-panel.egypt-modal-panel button,
+#blackmarket-panel.egypt-modal-panel button,
+#trading-post-panel button,
+#pyramid-choice-panel button {
+    min-height: 44px;
+}
+
+.equip-buttons button,
+.equip-slot-actions button {
+    min-height: 30px !important;
+}
+
+.event-scenery-banner {
+    max-width: 160px !important;
+    max-height: 180px !important;
+    width: auto !important;
+    height: auto !important;
+}
+
+.event-scenery-img {
+    max-width: 144px !important;
+    max-height: 160px !important;
+    width: auto !important;
+    height: auto !important;
+}
+
+#equipment-panel.egypt-modal-panel > div:last-child,
+#blackmarket-panel.egypt-modal-panel > div:last-child,
+#trading-post-panel > div:last-child,
+#pyramid-choice-panel > div:last-child {
+    position: sticky !important;
+    bottom: -12px !important;
+    z-index: 50 !important;
+    background: #fff9e6 !important;
+    padding: 10px 0 6px !important;
+    border-top: 1px solid rgba(212, 168, 85, 0.45) !important;
+    margin-top: 10px !important;
+}

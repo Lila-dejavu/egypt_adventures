@@ -279,6 +279,7 @@ const BattleMixin = {
 		const B = Config.BATTLE;
 		const fleeChance = Math.min(B.FLEE_MAX_CHANCE, B.FLEE_BASE_CHANCE + B.FLEE_LUCK_BONUS * this.player.luck_combat);
 		if (Math.random() < fleeChance) {
+			this._pendingBattleBranches = null;
 			showMessage(t('fleeSuccess'));
 			if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') {
 				const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
@@ -971,7 +972,12 @@ const BattleMixin = {
 	if (playthroughs > 0) {
 		showMessage(`🔄 周目獎勵加成 x${ngPlusRewardMultiplier.toFixed(1)}！`);
 	}
-	this.addXP(xpGain);		// Drop mechanism
+	this.addXP(xpGain);
+	this._mapSummary = this._mapSummary || { battlesWon: 0, goldEarned: 0, expEarned: 0, droppedItems: [] };
+	this._mapSummary.battlesWon += 1;
+	this._mapSummary.goldEarned += reward;
+	this._mapSummary.expEarned += xpGain;
+	// Drop mechanism
 		this._handleLootDrop(pyramidMultiplier, enemyTypeMultiplier);
 
 		// End battle
@@ -1267,6 +1273,10 @@ const BattleMixin = {
 				}
 			}
 		}
+		if (dropped && dropped.name) {
+			this._mapSummary = this._mapSummary || { battlesWon: 0, goldEarned: 0, expEarned: 0, droppedItems: [] };
+			this._mapSummary.droppedItems.push(dropped.name);
+		}
 	},
 
 	/**
@@ -1310,6 +1320,16 @@ const BattleMixin = {
 
 		this.enemy.turnsToAttack = 3;
 
+		// Run any deferred post-battle branch events (e.g. treasure_drop, epic_loot) AFTER victory
+		if (Array.isArray(this._pendingBattleBranches) && this._pendingBattleBranches.length > 0) {
+			const pendingBranches = this._pendingBattleBranches;
+			this._pendingBattleBranches = null;
+			if (typeof this.handleBranchEvents === 'function') {
+				this.handleBranchEvents(pendingBranches);
+			}
+			if (typeof this.updateStatus === 'function') this.updateStatus();
+		}
+
 		// Check if game is complete (boss defeated at map goal)
 		if (isGameComplete) {
 			// Show victory screen for game completion
@@ -1330,7 +1350,11 @@ const BattleMixin = {
 		if (this.inPyramid && (wasBossBattle || this.pyramidSteps >= this.pyramidMaxSteps)) {
 			this.exitPyramid();
 		} else if (!this.inPyramid && this.map_steps >= this.map_goal) {
-			this.nextMap();
+			if (typeof this.showMapCompleteModal === 'function') {
+				this.showMapCompleteModal();
+			} else {
+				this.nextMap();
+			}
 		} else if (typeof BoardMap === 'undefined') {
 			// Only generate direction hints if BoardMap is not active
 			this.generateDirectionHints();
@@ -1366,9 +1390,10 @@ const BattleMixin = {
 				this.player.hp = this.player.max_hp;
 				this.player.stamina = this.player.max_stamina;
 				const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
-				const reviveMsg = lang === 'en' ? 'Your potion took effect! You revived with full stamina!'
-					: lang === 'fr' ? 'La potion a agi ! Vous êtes ressuscité avec toute votre endurance !'
-					: '藥水發揮作用，你復活了，體力全滿！';
+				const leftCount = this.player.potions;
+				const reviveMsg = lang === 'en' ? `Your potion took effect! You revived with full stamina! (${leftCount} potion(s) left)`
+					: lang === 'fr' ? `La potion a agi ! Vous êtes ressuscité avec toute votre endurance ! (${leftCount} potion(s) restante(s))`
+					: `藥水發揮作用，你復活了，體力全滿！（藥水剩 ${leftCount} 瓶）`;
 				showMessage(reviveMsg);
 				if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') {
 					App.setStoryHeadline(reviveMsg);

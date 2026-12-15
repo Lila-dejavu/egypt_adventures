@@ -268,6 +268,8 @@ document.addEventListener('DOMContentLoaded', async function() {
 	if (DOMRefs.closeEquipBtn) {
 		DOMRefs.closeEquipBtn.addEventListener('click', ()=> {
 			if (DOMRefs.equipmentPanel) DOMRefs.equipmentPanel.style.display = 'none';
+			const bd = document.getElementById('equipment-modal-backdrop');
+			if (bd) bd.style.display = 'none';
 		});
 	}
 
@@ -310,11 +312,11 @@ document.addEventListener('DOMContentLoaded', async function() {
 		DOMRefs.fleeBtn.addEventListener('click', ()=>{ game.attemptFlee(); });
 	}
 
-	// Delegated click for potion icons: display explanation only (never heal/consume)
+	// Delegated click for potion icons: display explanation only once at click target
 	document.addEventListener('click', function(e) {
 		const potionEl = e.target.closest('[data-potion-info="1"]');
 		if (potionEl && typeof App !== 'undefined' && typeof App.showPotionInfo === 'function') {
-			App.showPotionInfo();
+			App.showPotionInfo(potionEl);
 		}
 	}, false);
 

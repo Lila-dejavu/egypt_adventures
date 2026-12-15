@@ -22,7 +22,7 @@
         bg_pyramid:    'images/backgrounds/dungeon_bg.png',
         hero_noweapon: 'images/sprites/hero_noweapon.png',
         enemy_00:      'images/sprites/enemy_00.png', // 荷魯斯裁決者 (mini_boss)
-        enemy_01:      'images/sprites/enemy_01.png', // 聖甲蟲王
+        enemy_01:      'images/sprites/enemy_01.png', // 法老衛士
         enemy_02:      'images/sprites/enemy_02.png', // 木乃伊
         enemy_03:      'images/sprites/enemy_03.png', // 巨蠍
         enemy_04:      'images/sprites/enemy_04.png', // 眼鏡蛇
@@ -35,7 +35,7 @@
         enemy_11:      'images/sprites/enemy_11.png', // 暗影祭司
         enemy_12:      'images/sprites/enemy_12.png', // 獅身獸
         enemy_13:      'images/sprites/enemy_13.png', // 鱷魚神
-        enemy_14:      'images/sprites/enemy_14.png', // 蝙蝠王
+        enemy_14:      'images/sprites/enemy_14.png', // 暗影翼魔
         enemy_15:      'images/sprites/enemy_15.png', // 最終法老 (boss)
         weapon_00:     'images/sprites/weapon_00.png', // 短劍
         weapon_01:     'images/sprites/weapon_01.png', // 彎刀

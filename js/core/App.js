@@ -100,7 +100,7 @@ const App = {
 
     // Initialize App
     init() {
-        this.version = DOMRefs.versionDisplay ? DOMRefs.versionDisplay.textContent.trim() : 'Version 1.1.50';
+        this.version = DOMRefs.versionDisplay ? DOMRefs.versionDisplay.textContent.trim() : 'Version 1.1.51';
         console.log('App Version:', this.version);
         this.initLogToggle();
     },
@@ -143,22 +143,28 @@ const App = {
     },
 
     _syncLogSummaryBar() {
-        const wrap = document.getElementById('log-panel-wrap');
         const latestEl = document.getElementById('log-latest-text');
-        if (!wrap || !latestEl) return;
-        const collapsed = wrap.classList.contains('is-collapsed');
+        if (!latestEl) return;
         const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
-        if (!collapsed) {
-            const titleMap = { 'zh-TW': '冒險紀錄', 'en': 'Adventure Log', 'fr': 'Journal d\'aventure' };
-            latestEl.textContent = titleMap[lang] || titleMap['zh-TW'];
-            latestEl.title = '';
-        } else if (this._lastLogHtml) {
-            latestEl.innerHTML = this._lastLogHtml;
-            latestEl.title = this._lastLogText || '';
-        } else {
-            const fallbackMap = { 'zh-TW': '冒險紀錄', 'en': 'Adventure Log', 'fr': 'Journal d\'aventure' };
-            latestEl.textContent = fallbackMap[lang] || fallbackMap['zh-TW'];
+        const titleMap = { 'zh-TW': '冒險紀錄', 'en': 'Adventure Log', 'fr': 'Journal d\'aventure' };
+        latestEl.textContent = titleMap[lang] || titleMap['zh-TW'];
+        latestEl.title = '';
+    },
+
+    // Extract a clean 1-sentence summary for the top banner without ellipsis truncation
+    _summarizeForBanner(text, explicitHeadline) {
+        if (explicitHeadline) return String(explicitHeadline).trim();
+        if (!text) return '';
+        let s = String(text).replace(/\s+/g, ' ').trim();
+        // Split at first sentence-ending punctuation if followed by more text
+        const m = s.match(/^(.+?[。！？!?])(?:\s+.+)$/);
+        if (m && m[1]) s = m[1].trim();
+        if (s.length > 72) {
+            const cut = s.slice(0, 72);
+            const lastSep = Math.max(cut.lastIndexOf('，'), cut.lastIndexOf(','), cut.lastIndexOf(' '));
+            s = (lastSep > 20 ? cut.slice(0, lastSep) : cut).trim();
         }
+        return s;
     },
 
     // Update story headline banner (#welcome-panel) dynamically per event (Phase 6)
@@ -166,7 +172,8 @@ const App = {
         const panel = document.getElementById('welcome-panel');
         if (!panel || !text) return;
         panel.removeAttribute('data-i18n');
-        panel.innerHTML = this.replaceVisibleEmojis(String(text));
+        const summary = this._summarizeForBanner(String(text));
+        panel.innerHTML = this.replaceVisibleEmojis(summary);
     },
 
     // Exact potion description text (Phase 4)
@@ -177,10 +184,39 @@ const App = {
         return '藥水：死亡時自動復活並回復全部體力，平常不需要使用。';
     },
 
-    // Show potion info ONCE in log (no duplicate banner/summary/bottom toast)
-    showPotionInfo() {
+    // Show potion info ONCE at the clicked element (no duplicate banner/summary/log)
+    showPotionInfo(targetEl) {
         const desc = this.getPotionDescription();
-        this.showMessage(desc, { skipBanner: true });
+        if (typeof document === 'undefined' || !targetEl || typeof targetEl.getBoundingClientRect !== 'function') {
+            this.showMessage(desc, { skipBanner: true });
+            return;
+        }
+        const prev = document.getElementById('potion-click-tooltip');
+        if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
+
+        const tip = document.createElement('div');
+        tip.id = 'potion-click-tooltip';
+        tip.className = 'potion-click-tooltip';
+        tip.textContent = desc;
+        document.body.appendChild(tip);
+
+        const rect = targetEl.getBoundingClientRect();
+        const tipRect = tip.getBoundingClientRect();
+        const left = Math.max(8, Math.min(window.innerWidth - tipRect.width - 8, rect.left + (rect.width - tipRect.width) / 2));
+        const top = (rect.top - tipRect.height - 8 >= 8) ? (rect.top - tipRect.height - 8) : (rect.bottom + 8);
+        tip.style.left = `${Math.round(left)}px`;
+        tip.style.top = `${Math.round(top)}px`;
+
+        const dismiss = () => {
+            if (tip.parentNode) tip.parentNode.removeChild(tip);
+            document.removeEventListener('click', onDocClick, true);
+        };
+        const onDocClick = (ev) => {
+            if (ev.target && ev.target.closest && ev.target.closest('[data-potion-info="1"]') === targetEl) return;
+            dismiss();
+        };
+        setTimeout(() => document.addEventListener('click', onDocClick, true), 0);
+        setTimeout(dismiss, 3500);
     },
 
     // Central message display function (no 3-way duplication across banner, summary bar, log, toast)
@@ -209,21 +245,16 @@ const App = {
             });
         }
 
-        // Cache latest message for collapsed mobile summary bar only (expanded desktop shows section title)
-        const plain = (node.innerHTML || '').replace(/<br\s*\/?>/gi, ' ').replace(/\s+/g, ' ').trim();
-        const plainText = (node.textContent || '').replace(/\s+/g, ' ').trim();
-        if (plain) {
-            this._lastLogHtml = plain;
-            this._lastLogText = plainText;
-        }
         this._syncLogSummaryBar();
 
+        const plainText = (node.textContent || '').replace(/\s+/g, ' ').trim();
         const isDebugMsg = /Debug模式|Debug:/i.test(plainText);
         if (!opts.skipBanner && !isDebugMsg && plainText) {
             const panel = document.getElementById('welcome-panel');
             if (panel) {
                 panel.removeAttribute('data-i18n');
-                panel.innerHTML = plain;
+                const summary = this._summarizeForBanner(plainText, opts.headline);
+                panel.innerHTML = this.replaceVisibleEmojis(summary);
             }
         }
     },

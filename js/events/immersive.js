@@ -726,10 +726,11 @@
 							const dmg = Math.max(10, Math.floor(game.player.max_hp * 0.14));
 							game.player.hp = Math.max(1, game.player.hp - dmg);
 							game.updateStatus();
+							const noShieldNote = game.player.shield > 0 ? L({ 'zh-TW': '（謎題傷害無法被護盾抵擋）', 'en': ' (Puzzle damage bypasses shield)', 'fr': ' (Les dégâts d\'énigme ignorent le bouclier)' }) : '';
 							enterAct2(L({
-								'zh-TW': `💥 門楣突然鬆動！碎石擦傷了你（-${dmg} HP），但入口總算被打開了。`,
-								'en': `💥 Stone lintels shift! Falling rubble bruises you (-${dmg} HP), yet the doorway opens.`,
-								'fr': `💥 Des pierres chutent et vous blessent (-${dmg} PV), mais le passage est enfin ouvert.`
+								'zh-TW': `💥 門楣突然鬆動！碎石擦傷了你（-${dmg} HP）${noShieldNote}，但入口總算被打開了。`,
+								'en': `💥 Stone lintels shift! Falling rubble bruises you (-${dmg} HP)${noShieldNote}, yet the doorway opens.`,
+								'fr': `💥 Des pierres chutent et vous blessent (-${dmg} PV)${noShieldNote}, mais le passage est enfin ouvert.`
 							}));
 						}
 					}
@@ -846,7 +847,7 @@
 								const dmg = Math.max(12, Math.floor(game.player.max_hp * 0.16));
 								game.player.hp = Math.max(1, game.player.hp - dmg);
 								game.player.gold += 60;
-								effects.push({ text: `💥 -${dmg} HP`, tone: 'bad' });
+								effects.push({ text: `💥 -${dmg} HP${game.player.shield > 0 ? ' (謎題傷害無法被護盾抵擋)' : ''}`, tone: 'bad' });
 								effects.push({ text: '💰 +60', tone: 'gold' });
 								narrative = L({
 									'zh-TW': '天秤沉重地向下傾斜，你感到一陣靈魂震顫。幸好阿努比斯並未奪走你的性命，只留下少許試煉之金便將你送出神殿。',

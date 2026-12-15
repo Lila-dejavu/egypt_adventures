@@ -21,7 +21,7 @@ const StoryEvents = {
                 }
             } else {
                 this.player.hp = Math.max(1, this.player.hp - 15);
-                showMessage('受到詛咒：HP -15');
+                showMessage(`受到神祇詛咒：HP -15（目前 ${this.player.hp}/${this.player.max_hp}）`);
             }
         }
     },
@@ -351,7 +351,7 @@ const StoryEvents = {
                 const trapDamage = Math.floor(20 + Math.random() * 20);
                 this.player.hp = Math.max(1, this.player.hp - trapDamage);
 
-                showMessage(`💥 陷阱造成 ${trapDamage} 點傷害！`);
+                showMessage(`💥 陷阱造成 ${trapDamage} 點傷害！${this.player.shield > 0 ? '（謎題傷害無法被護盾抵擋）' : ''}`);
                 showMessage('💡 建議：提升幸運值可以增加解謎成功率。');
             }
         }
@@ -852,7 +852,12 @@ const StoryEvents = {
                         const findRoll = Math.random();
                         if (findRoll < 0.4) {
                             showMessage('⚔️ 你找到了一件保存完好的傳奇武器！');
-                            const weapon = generateItem(Math.random() < 0.3 ? 'legendary' : 'epic', this.difficulty);
+                            const weaponPool = (typeof ITEMS !== 'undefined') ? ITEMS.filter(it => it.slot === 'weapon') : [];
+                            const baseW = weaponPool.length ? weaponPool[Math.floor(Math.random() * weaponPool.length)] : null;
+                            const rarityW = Math.random() < 0.3 ? 'legendary' : 'epic';
+                            const weapon = (baseW && typeof cloneItem === 'function')
+                                ? cloneItem(baseW, rarityW)
+                                : generateItem(rarityW, this.difficulty);
                             weapon.slot = 'weapon';
                             this.player.inventory.push(weapon);
                             showMessage(`獲得：${this.formatItem(weapon)}！`);

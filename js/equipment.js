@@ -178,6 +178,17 @@ const EquipmentMixin = {
 		return 'images/sprites/item_09.png';
 	},
 
+	_inferSlot(it) {
+		if (!it) return null;
+		if (it.slot === 'weapon' || it.slot === 'armor' || it.slot === 'amulet') return it.slot;
+		if (it.type === 'melee' || it.type === 'staff' || it.type === 'bow') return 'weapon';
+		const n = String(it.name || '');
+		if (/(甲|袍|護胸|盾|鎧)/.test(n)) return 'armor';
+		if (/(護符|墜飾|之符|之眼)/.test(n)) return 'amulet';
+		if (it.def && !it.atk && !it.luck_gold && !it.luck_combat) return 'armor';
+		return 'weapon';
+	},
+
 	/**
 	 * Format item for display with rarity colors and attributes
 	 * @param {Object} it - Item object
@@ -187,20 +198,23 @@ const EquipmentMixin = {
 		if (!it) return '';
 
 		const parts = [];
-		if (it.atk) parts.push(`${t('attrAtk')}+${it.atk}`);
-		if (it.def) parts.push(`${t('attrDef')}+${it.def}`);
-		if (it.enhanceLevel) parts.unshift(`${t('attrEnhance')}+${it.enhanceLevel}`);
-		if (it.luck_gold) parts.push(`${t('attrGoldLuck')}+${it.luck_gold}`);
-		if (it.luck_combat) parts.push(`${t('attrCombatLuck')}+${it.luck_combat}`);
-		if (it.max_hp_bonus) parts.push(`${t('attrHp')}+${it.max_hp_bonus}`);
-		if (it.stamina_bonus) parts.push(`${t('attrStamina')}+${it.stamina_bonus}`);
-		if (it.mana_bonus) parts.push(`${t('attrMana')}+${it.mana_bonus}`);
-		if (it.crit_rate) parts.push(`${t('attrCrit')}+${it.crit_rate}%`);
-		if (it.combo_rate) parts.push(`${t('attrCombo')}+${it.combo_rate}%`);
-		if (it.skill_power) parts.push(`${t('attrSkill')}+${it.skill_power}%`);
-		if (it.dodge_rate) parts.push(`${t('attrDodge')}+${it.dodge_rate}%`);
+		if (it.enhanceLevel) parts.push(`${t('attrEnhance')} +${it.enhanceLevel}`);
+		if (it.atk) parts.push(`${t('attrAtk')} +${it.atk}`);
+		if (it.def) parts.push(`${t('attrDef')} +${it.def}`);
+		if (it.mana_bonus) parts.push(`${t('attrMana')} +${it.mana_bonus}`);
+		if (it.max_hp_bonus) parts.push(`${t('attrHp')} +${it.max_hp_bonus}`);
+		if (it.stamina_bonus) parts.push(`${t('attrStamina')} +${it.stamina_bonus}`);
+		if (it.crit_rate) parts.push(`${t('attrCrit')} +${it.crit_rate}%`);
+		if (it.combo_rate) parts.push(`${t('attrCombo')} +${it.combo_rate}%`);
+		if (it.skill_power) parts.push(`${t('attrSkill')} +${it.skill_power}%`);
+		if (it.dodge_rate) parts.push(`${t('attrDodge')} +${it.dodge_rate}%`);
+		if (it.luck_combat) parts.push(`${t('attrCombatLuck')} +${it.luck_combat}`);
+		if (it.luck_gold) parts.push(`${t('attrGoldLuck')} +${it.luck_gold}`);
 
-		const attr = parts.length ? ` (${parts.join(' ')})` : '';
+		const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+		const sep = lang === 'zh-TW' ? '、' : ', ';
+		const colon = lang === 'zh-TW' ? '：' : ': ';
+		const attr = parts.length ? `${colon}${parts.join(sep)}` : '';
 
 		// Set color based on rarity
 		let color = '#333'; // common

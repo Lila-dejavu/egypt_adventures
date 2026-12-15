@@ -17,49 +17,49 @@
     const SVG_H = 100;
 
     // 41 evenly-spaced stations [xPct, yPct] winding from bottom-left camp (0)
-    // around left oasis, upper dunes, temple, bottom oasis, treasure chest -> top-right Great Pyramid (40)
+    // cleanly around left oasis, upper dunes, temple, bottom oasis, treasure chest -> top-right Great Pyramid (40)
     const DESERT_ROUTE = [
-        [13.0, 84.0], // 0: Start Camp
-        [18.4, 84.5], // 1
-        [23.7, 85.1], // 2
-        [29.1, 85.6], // 3
-        [32.2, 84.1], // 4
-        [29.3, 77.4], // 5
-        [26.4, 70.6], // 6
-        [23.3, 63.9], // 7
-        [19.7, 58.0], // 8
-        [16.1, 52.0], // 9
-        [13.2, 45.8], // 10
-        [14.4, 37.9], // 11
-        [15.6, 30.1], // 12
-        [16.8, 22.2], // 13
-        [21.5, 19.9], // 14
-        [26.8, 18.7], // 15
-        [32.1, 17.4], // 16
-        [37.4, 16.1], // 17
-        [38.9, 23.1], // 18
-        [39.8, 31.1], // 19
-        [40.8, 39.0], // 20
-        [41.2, 47.0], // 21
-        [41.6, 55.1], // 22
-        [41.9, 63.1], // 23
-        [44.8, 69.0], // 24
-        [49.2, 73.8], // 25
-        [53.5, 78.5], // 26
-        [58.8, 79.6], // 27
-        [64.2, 80.2], // 28
-        [69.5, 80.9], // 29
-        [74.9, 81.5], // 30
-        [79.4, 80.2], // 31
-        [81.2, 72.7], // 32
-        [83.1, 65.1], // 33
-        [84.9, 57.5], // 34
-        [81.9, 51.0], // 35
-        [78.6, 44.7], // 36
-        [75.2, 38.4], // 37
-        [76.4, 32.4], // 38
-        [80.2, 26.7], // 39
-        [84.0, 21.0]  // 40: Great Pyramid BOSS
+        [12.0, 84.0], // 0: Start Camp
+        [14.2, 78.6], // 1
+        [15.8, 72.8], // 2
+        [15.4, 66.8], // 3
+        [13.6, 61.0], // 4
+        [12.2, 55.0], // 5
+        [11.8, 49.0], // 6
+        [12.2, 43.0], // 7
+        [13.0, 37.0], // 8
+        [14.4, 31.2], // 9
+        [16.8, 25.8], // 10
+        [20.6, 21.8], // 11
+        [25.2, 20.0], // 12
+        [30.0, 19.6], // 13
+        [34.8, 20.0], // 14
+        [39.2, 21.8], // 15
+        [41.6, 26.2], // 16
+        [42.2, 32.0], // 17
+        [41.8, 38.0], // 18
+        [41.0, 44.0], // 19
+        [40.6, 50.0], // 20
+        [40.6, 56.0], // 21
+        [41.4, 62.0], // 22
+        [42.8, 67.8], // 23
+        [45.6, 73.0], // 24
+        [49.8, 76.6], // 25
+        [54.6, 78.4], // 26
+        [59.6, 78.8], // 27
+        [64.6, 78.4], // 28
+        [69.4, 76.8], // 29
+        [73.8, 73.6], // 30
+        [77.2, 68.8], // 31
+        [79.4, 63.2], // 32
+        [80.4, 57.2], // 33
+        [80.2, 51.2], // 34
+        [78.8, 45.2], // 35
+        [77.0, 39.4], // 36
+        [76.2, 33.4], // 37
+        [77.4, 27.6], // 38
+        [80.2, 23.6], // 39
+        [83.6, 21.0]  // 40: Great Pyramid BOSS
     ];
 
     // 9 stations [xPct, yPct] for Pyramid Dungeon (0..8) from bottom-left stone door to top-right Pharaoh Throne
@@ -504,7 +504,11 @@
                 game.handleEvent(eventPath.main);
             }
             if (!game.inStoryEvent && eventPath && Array.isArray(eventPath.branches) && eventPath.branches.length > 0 && typeof game.handleBranchEvents === 'function') {
-                game.handleBranchEvents(eventPath.branches);
+                if (game.inBattle) {
+                    game._pendingBattleBranches = eventPath.branches.slice();
+                } else {
+                    game.handleBranchEvents(eventPath.branches);
+                }
             }
         },
 
@@ -539,7 +543,9 @@
             const diffEl = document.getElementById('map-diff-badge');
             if (fillEl) fillEl.style.width = `${pct}%`;
             if (textEl) textEl.textContent = inPyramid ? `🔺 ${cur}/${total}` : `${cur}/${total}`;
-            if (diffEl && g) diffEl.textContent = inPyramid ? `🔺 Lv.${g.difficulty}` : `Lv.${g.difficulty}`;
+            const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+            const mapLvPrefix = lang === 'en' ? 'Map Lv.' : (lang === 'fr' ? 'Carte Nv.' : '地圖 Lv.');
+            if (diffEl && g) diffEl.textContent = inPyramid ? `🔺 ${mapLvPrefix}${g.difficulty}` : `${mapLvPrefix}${g.difficulty}`;
         },
 
         render() {

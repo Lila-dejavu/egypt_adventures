@@ -187,9 +187,15 @@ const UIMixin = {
 				? App.getPotionDescription()
 				: '藥水：死亡時自動復活並回復全部體力，平常不需要使用。';
 
+			const langStatus = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+			const heroLvPrefix = langStatus === 'en' ? 'Hero Lv.' : (langStatus === 'fr' ? 'Héros Nv.' : '角色 Lv.');
+			const manaRowHtml = (this.player.max_mana || 0) > 0
+				? `<div>${t('mana') || '魔力'}: ${this.player.mana || 0}/${this.player.max_mana || 0}</div>`
+				: '';
+
 			playerStatusEl.innerHTML = `
 				<div class="stat-label stat-header-row">
-					<span>${t('player')} Lv.${this.player.level}</span>
+					<span>${heroLvPrefix}${this.player.level}</span>
 					<span class="header-pills">
 						<span class="potion-pill${lowPotCls}" data-potion-info="1" role="button" tabindex="0" title="${potionDescText}">${potIcon}×${this.player.potions || 0}</span>
 						<span class="style-pill">${styleBadgeHtml}</span>
@@ -201,7 +207,7 @@ const UIMixin = {
 				<div class="xp-bar"><div class="xp-inner" style="width:${xpPct}%"></div></div>
 				<div class="stats-row">
 					<div>${t('stamina')}: ${this.player.stamina}/${this.player.max_stamina}</div>
-					<div>${t('mana') || '魔力'}: ${this.player.mana || 0}/${this.player.max_mana || 0}</div>
+					${manaRowHtml}
 					<div>${t('shield')}: ${this.player.shield}</div>
 					<div class="potion-stat-item" data-potion-info="1" role="button" tabindex="0" title="${potionDescText}">${potIcon}${t('potions')}: ${this.player.potions}</div>
 					<div>${goldIcon}${t('gold')}: ${this.player.gold}</div>
@@ -212,12 +218,22 @@ const UIMixin = {
 				</div>
 				${debuffHtml}
 				${playerBuffDisplayHtml}
-				<div class="combo-row ${(this.inBattle && (this.consecutivePrimaryCount||0) > 1) ? 'combo-active' : ''}">Combo: ${comboDisplayHtml}</div>
+				<div class="combo-row ${(this.inBattle && (this.consecutivePrimaryCount||0) > 1) ? 'combo-active' : ''}">${t('attrCombo')}: ${comboDisplayHtml}</div>
 			`;
 
 			// Right panel (#enemy-status repurposed as Gear & Bloodline Loadout)
 			if (enemyStatusEl) {
-				const bagLen = Array.isArray(this.player.inventory) ? this.player.inventory.length : 0;
+				const invArr = Array.isArray(this.player.inventory) ? this.player.inventory : [];
+				const bagLen = invArr.length;
+				const hasInBag = (slot) => invArr.some(it => (typeof this._inferSlot === 'function' ? this._inferSlot(it) : it.slot) === slot);
+				const renderEquipBtns = (slot, equipped) => {
+					if (equipped) {
+						return `<button class="unequip-btn" data-slot="${slot}">${t('unequip')}</button>`;
+					}
+					const noBag = !hasInBag(slot);
+					return `<button class="open-equip-btn" data-slot="${slot}"${noBag ? ' disabled' : ''}>${t('equip')}</button>`
+						+ `<button class="unequip-btn" data-slot="${slot}" disabled>${t('unequip')}</button>`;
+				};
 				enemyStatusEl.innerHTML = `
 					<div class="stat-label stat-header-row">
 						<span>${uiLabel('gearHeader')}</span>
@@ -225,24 +241,15 @@ const UIMixin = {
 					</div>
 					<div class="equip-row">
 						<span class="equip-label">${wepSlotIcon}${t('weapon')}: ${this.player.equipment.weapon ? this.formatItem(this.player.equipment.weapon) : t('none')}</span>
-						<div class="equip-buttons">
-							<button class="open-equip-btn" data-slot="weapon">${t('equip')}</button>
-							<button class="unequip-btn" data-slot="weapon"${!this.player.equipment.weapon ? ' disabled' : ''}>${t('unequip')}</button>
-						</div>
+						<div class="equip-buttons">${renderEquipBtns('weapon', this.player.equipment.weapon)}</div>
 					</div>
 					<div class="equip-row">
 						<span class="equip-label">${armSlotIcon}${t('armor')}: ${this.player.equipment.armor ? this.formatItem(this.player.equipment.armor) : t('none')}</span>
-						<div class="equip-buttons">
-							<button class="open-equip-btn" data-slot="armor">${t('equip')}</button>
-							<button class="unequip-btn" data-slot="armor"${!this.player.equipment.armor ? ' disabled' : ''}>${t('unequip')}</button>
-						</div>
+						<div class="equip-buttons">${renderEquipBtns('armor', this.player.equipment.armor)}</div>
 					</div>
 					<div class="equip-row">
 						<span class="equip-label">${amuSlotIcon}${t('amulet')}: ${this.player.equipment.amulet ? this.formatItem(this.player.equipment.amulet) : t('none')}</span>
-						<div class="equip-buttons">
-							<button class="open-equip-btn" data-slot="amulet">${t('equip')}</button>
-							<button class="unequip-btn" data-slot="amulet"${!this.player.equipment.amulet ? ' disabled' : ''}>${t('unequip')}</button>
-						</div>
+						<div class="equip-buttons">${renderEquipBtns('amulet', this.player.equipment.amulet)}</div>
 					</div>
 					${setBonusDisplayHtml}
 					<div class="loadout-bloodline">
@@ -344,7 +351,9 @@ const UIMixin = {
 		const pct = Math.max(0, Math.min(100, Math.round((cur / max) * 100)));
 		if (mapEl) mapEl.textContent = `${cur}/${max}`;
 		if (fillEl) fillEl.style.width = `${pct}%`;
-		if (diffBadgeEl) diffBadgeEl.textContent = `Lv.${this.difficulty}`;
+		const langBadge = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+		const mapLvBadge = langBadge === 'en' ? 'Map Lv.' : (langBadge === 'fr' ? 'Carte Nv.' : '地圖 Lv.');
+		if (diffBadgeEl) diffBadgeEl.textContent = `${mapLvBadge}${this.difficulty}`;
 	}
 
 	// Sync retro pixel battle stage (shows only during battle)
@@ -360,12 +369,13 @@ const UIMixin = {
 	 */
 	_getRarityText(rarity) {
 		const rarityKeys = {
+			'common': { 'zh-TW': '普通', 'en': 'Common', 'fr': 'Commun' },
 			'rare': { 'zh-TW': '稀有', 'en': 'Rare', 'fr': 'Rare' },
-			'excellent': { 'zh-TW': '精良', 'en': 'Excellent', 'fr': 'Excellent' },
+			'excellent': { 'zh-TW': '優秀', 'en': 'Excellent', 'fr': 'Excellent' },
 			'epic': { 'zh-TW': '史詩', 'en': 'Epic', 'fr': 'Épique' },
 			'legendary': { 'zh-TW': '傳說', 'en': 'Legendary', 'fr': 'Légendaire' }
 		};
-		return rarityKeys[rarity]?.[currentLanguage] || rarityKeys[rarity]?.['en'] || rarity;
+		return rarityKeys[rarity]?.[currentLanguage] || rarityKeys[rarity]?.['zh-TW'] || rarity;
 	},
 
 	/**
@@ -384,9 +394,18 @@ const UIMixin = {
 		const armText = this.player.equipment.armor ? this.formatItem(this.player.equipment.armor) : noneText;
 		const amuText = this.player.equipment.amulet ? this.formatItem(this.player.equipment.amulet) : noneText;
 
-		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_11.png')}${t('weapon')}: ${weapText}</span><span class="equip-slot-actions"><button class="unequip-inline" data-slot="weapon"${!this.player.equipment.weapon ? ' disabled' : ''}>${t('unequip')}</button><button class="open-equip-inline" data-slot="weapon">${t('equip')}</button></span></div>`;
-		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_12.png')}${t('armor')}: ${armText}</span><span class="equip-slot-actions"><button class="unequip-inline" data-slot="armor"${!this.player.equipment.armor ? ' disabled' : ''}>${t('unequip')}</button><button class="open-equip-inline" data-slot="armor">${t('equip')}</button></span></div>`;
-		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_01.png')}${t('amulet')}: ${amuText}</span><span class="equip-slot-actions"><button class="unequip-inline" data-slot="amulet"${!this.player.equipment.amulet ? ' disabled' : ''}>${t('unequip')}</button><button class="open-equip-inline" data-slot="amulet">${t('equip')}</button></span></div>`;
+		const inv = Array.isArray(this.player.inventory) ? this.player.inventory : [];
+		const hasBagSlot = (slot) => inv.some(it => (typeof this._inferSlot === 'function' ? this._inferSlot(it) : it.slot) === slot);
+		const renderInlineBtns = (slot, equipped) => {
+			if (equipped) {
+				return `<button class="unequip-inline" data-slot="${slot}">${t('unequip')}</button>`;
+			}
+			const noBag = !hasBagSlot(slot);
+			return `<button class="unequip-inline" data-slot="${slot}" disabled>${t('unequip')}</button><button class="open-equip-inline" data-slot="${slot}"${noBag ? ' disabled' : ''}>${t('equip')}</button>`;
+		};
+		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_11.png')}${t('weapon')}: ${weapText}</span><span class="equip-slot-actions">${renderInlineBtns('weapon', this.player.equipment.weapon)}</span></div>`;
+		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_12.png')}${t('armor')}: ${armText}</span><span class="equip-slot-actions">${renderInlineBtns('armor', this.player.equipment.armor)}</span></div>`;
+		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_01.png')}${t('amulet')}: ${amuText}</span><span class="equip-slot-actions">${renderInlineBtns('amulet', this.player.equipment.amulet)}</span></div>`;
 
 		// Show set bonus (2pc = 50%, 3pc = 100%, any rarity)
 		const setBonus = this.getActiveSetBonus();
@@ -400,13 +419,12 @@ const UIMixin = {
 			? App.getPotionDescription()
 			: '藥水：死亡時自動復活並回復全部體力，平常不需要使用。';
 		html += `<hr/><div class="equip-section-head">${this._spriteIcon('item_09.png')}<strong>${t('inventory')}</strong> <span class="equip-bag-resources"><span data-potion-info="1" role="button" tabindex="0" title="${bagPotionDesc}">${this._spriteIcon('item_07.png')}×${this.player.potions || 0}</span> &nbsp;${this._spriteIcon('item_15.png')}${this.player.gold || 0}</span></div>`;
-		html += `<div class="equip-potion-note">${this._spriteIcon('item_07.png')}${bagPotionDesc}</div>`;
-		const inv = this.player.inventory;
 		let shown = 0;
 
 		for (let i = 0; i < inv.length; i++) {
 			const it = inv[i];
-			if (filterSlot && it.slot !== filterSlot) continue;
+			const itemSlot = (typeof this._inferSlot === 'function') ? this._inferSlot(it) : it.slot;
+			if (filterSlot && itemSlot !== filterSlot) continue;
 			shown++;
 			const disp = this.formatItem(it) || `${it.name}`;
 			const rarityLbl = this._getRarityText(it.rarity);
@@ -414,7 +432,7 @@ const UIMixin = {
 			html += `
 				<div class="equip-inv-item">
 					<div class="equip-inv-top">
-						<span>${i+1}. ${disp} <small class="equip-rarity-tag">(${rarityLbl})</small></span>
+						<span>${shown}. ${disp} <small class="equip-rarity-tag">(${rarityLbl})</small></span>
 						<button data-idx="${i}" class="equip-now">${t('equip')}</button>
 					</div>
 					${diffHtml}
@@ -424,30 +442,27 @@ const UIMixin = {
 
 		if (shown === 0) html += `<div>${t('noMatchingItems')}</div>`;
 		content.innerHTML = html;
-		panel.style.display = 'block';
-
-		// Position panel near player status on wider screens; center on small screens
-		try {
-			if (window.innerWidth > 600 && DOMRefs.playerStatus) {
-				const ps = DOMRefs.playerStatus;
-				// offsetLeft/Top are relative to offsetParent (battle-area)
-				const left = ps.offsetLeft + ps.offsetWidth + 12; // small gap
-				const top = ps.offsetTop;
-				panel.style.position = 'absolute';
-				panel.style.left = left + 'px';
-				panel.style.top = top + 'px';
-				panel.style.transform = 'none';
-			} else {
-				// mobile/modal behavior - center it
-				panel.style.position = 'fixed';
-				panel.style.left = '50%';
-				panel.style.top = '50%';
-				panel.style.transform = 'translate(-50%, -50%)';
-			}
-		} catch (e) {
-			// fallback: leave existing CSS
-			console.warn('Positioning equipment panel failed', e);
+		let backdrop = document.getElementById('equipment-modal-backdrop');
+		if (!backdrop) {
+			backdrop = document.createElement('div');
+			backdrop.id = 'equipment-modal-backdrop';
+			backdrop.className = 'egypt-modal-backdrop';
+			backdrop.addEventListener('click', () => {
+				panel.style.display = 'none';
+				backdrop.style.display = 'none';
+			});
+			document.body.appendChild(backdrop);
 		}
+		if (panel.parentNode !== document.body) {
+			document.body.appendChild(panel);
+		}
+		backdrop.style.display = 'block';
+		panel.style.display = 'block';
+		panel.style.position = 'fixed';
+		panel.style.left = '50%';
+		panel.style.top = '50%';
+		panel.style.transform = 'translate(-50%, -50%)';
+		panel.style.zIndex = '9500';
 
 		const game = this;
 
@@ -1040,6 +1055,71 @@ const UIMixin = {
 		const restartBtn = document.getElementById('runSummaryRestartBtn');
 		if (restartBtn) {
 			restartBtn.addEventListener('click', () => window.location.reload());
+		}
+	},
+
+	/**
+	 * Show Map Completion Victory Modal before advancing to next map (Phase 7)
+	 */
+	showMapCompleteModal() {
+		const prev = document.getElementById('map-complete-backdrop');
+		if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
+
+		const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+		const L = (m) => m[lang] || m['zh-TW'];
+		const ms = this._mapSummary || { battlesWon: 0, goldEarned: 0, expEarned: 0, droppedItems: [] };
+		const itemsList = (Array.isArray(ms.droppedItems) && ms.droppedItems.length > 0)
+			? ms.droppedItems.join('、')
+			: L({ 'zh-TW': '無', 'en': 'None', 'fr': 'Aucun' });
+
+		const backdrop = document.createElement('div');
+		backdrop.id = 'map-complete-backdrop';
+		backdrop.className = 'run-summary-backdrop';
+		const _fmtMap = (s) => (typeof App !== 'undefined' && typeof App.replaceVisibleEmojis === 'function')
+			? App.replaceVisibleEmojis(s) : s;
+
+		backdrop.innerHTML = _fmtMap(`
+			<div class="run-summary-card">
+				<div class="run-summary-head">
+					<h2>👑 ${L({ 'zh-TW': '成功走出沙漠！', 'en': 'Desert Cleared!', 'fr': 'Désert traversé !' })}</h2>
+				</div>
+				<p style="margin:6px 0 12px; font-weight:bold; color:#8b4513;">
+					${L({ 'zh-TW': '成功走出沙漠，進入下一張地圖，難度提升！', 'en': 'You escaped the desert! Advancing to the next map with higher difficulty!', 'fr': 'Vous avez quitté le désert ! Passage à la carte suivante, difficulté accrue !' })}
+				</p>
+				<div class="run-summary-grid">
+					<div><span>${L({ 'zh-TW': '本圖步數', 'en': 'Map Steps', 'fr': 'Pas sur la carte' })}</span><strong>${this.map_steps || 40}/${this.map_goal || 40}</strong></div>
+					<div><span>${L({ 'zh-TW': '戰鬥勝場', 'en': 'Battles Won', 'fr': 'Combats gagnés' })}</span><strong>${ms.battlesWon || 0}</strong></div>
+					<div><span>${L({ 'zh-TW': '獲得金幣', 'en': 'Gold Earned', 'fr': 'Or gagné' })}</span><strong>+${ms.goldEarned || 0}</strong></div>
+					<div><span>${L({ 'zh-TW': '獲得經驗', 'en': 'EXP Earned', 'fr': 'EXP gagnée' })}</span><strong>+${ms.expEarned || 0}</strong></div>
+				</div>
+				<div class="run-summary-gear" style="margin-top:10px;">
+					<div class="run-summary-sub">🎁 ${L({ 'zh-TW': '掉落裝備清單', 'en': 'Dropped Gear', 'fr': 'Équipement obtenu' })}</div>
+					<div style="font-size:0.9em; line-height:1.5;">${itemsList}</div>
+				</div>
+				<div style="margin-top:10px; padding:8px; background:#fff3cd; border:1px solid #e0c36a; border-radius:6px; font-size:0.88em; color:#6b4c00;">
+					⚠️ ${L({ 'zh-TW': '護盾與暫時增益已重置', 'en': 'Shield and temporary buffs have been reset.', 'fr': 'Le bouclier et les bonus temporaires ont été réinitialisés.' })}
+				</div>
+				<div class="run-summary-actions" style="margin-top:14px;">
+					<button id="mapCompleteNextBtn" class="run-summary-btn is-primary">${L({ 'zh-TW': '進入下一張地圖', 'en': 'Enter Next Map', 'fr': 'Carte suivante' })}</button>
+				</div>
+			</div>
+		`);
+		document.body.appendChild(backdrop);
+
+		const nextBtn = document.getElementById('mapCompleteNextBtn');
+		if (nextBtn) {
+			nextBtn.addEventListener('click', () => {
+				if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+				if (this.player) {
+					this.player.shield = 0;
+					this.player.temp_buffs = {};
+				}
+				this.godBlessing = false;
+				this.divineTrial = false;
+				this.revengeQuest = false;
+				this.oasisBlessing = false;
+				this.nextMap();
+			});
 		}
 	},
 
