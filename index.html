@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <title>Egypt Adventures</title>
-    <link rel="stylesheet" href="style.css?v=20261215-18">
+    <link rel="stylesheet" href="style.css?v=20261215-19">
 </head>
 <body>
     <div id="game-container">
@@ -15,20 +15,21 @@
             </div>
             <div class="header-controls-group">
                 <div id="language-selector">
+                    <img class="ui-btn-icon lang-globe-icon" src="images/sprites/ui_04.png" alt="">
                     <select id="language-select">
-                        <option value="zh-TW">🇹🇼 繁體中文</option>
-                        <option value="en">🇬🇧 English</option>
-                        <option value="fr">🇫🇷 Français</option>
+                        <option value="zh-TW">繁體中文</option>
+                        <option value="en">English</option>
+                        <option value="fr">Français</option>
                     </select>
                 </div>
                 <div id="music-controls">
                     <button id="music-toggle" type="button">
-                        🔇 <span data-i18n="musicOff">音樂：關閉</span>
+                        <img class="ui-btn-icon is-muted" src="images/sprites/ui_00.png" alt=""> <span data-i18n="musicOff">音樂：關閉</span>
                     </button>
                     <input type="range" id="volume-slider" min="0" max="100" value="50">
                     <span id="volume-display">50%</span>
                 </div>
-                <button id="stats-summary-btn" type="button" title="冒險戰績卡">🏆 <span data-i18n="runSummaryBtn">戰績</span></button>
+                <button id="stats-summary-btn" type="button" title="冒險戰績卡"><img class="ui-btn-icon" src="images/sprites/ui_01.png" alt=""> <span data-i18n="runSummaryBtn">戰績</span></button>
             </div>
             <aside id="sidebar">
                 <h2 data-i18n="symbolGuide">符號說明</h2>
@@ -89,7 +90,7 @@
                  <!-- 戰鬥區域：左側角色狀態 + 中間對戰舞台與輪盤 + 右側裝備與血脈 -->
                  <div id="battle-area">
                      <div id="player-status" class="status-box-side"></div>
-                    <div id="equipment-panel" style="display:none; border:1px solid #666; padding:10px; background:#fff; position:absolute; left:10px; top:60px; width:320px; z-index:9000;">
+                    <div id="equipment-panel" class="egypt-modal-panel" style="display:none;">
                         <h3 data-i18n="equipmentAndInventory">裝備與背包</h3>
                         <div id="equip-content" data-i18n="empty">空</div>
                         <div style="margin-top:8px;"><button id="close-equip" data-i18n="close" type="button">關閉</button></div>
@@ -109,14 +110,14 @@
                              <button id="stop-btn" data-i18n="stop" type="button" disabled>停止</button>
                              <button id="auto-spin-btn" data-i18n="autoSpin" type="button">自動旋轉</button>
                              <button id="flee-btn" data-i18n="flee" type="button">逃離</button>
-                             <button id="save-btn" data-i18n="save" type="button" style="background:#2ecc71;">💾 儲存</button>
-                             <button id="load-btn" data-i18n="load" type="button" style="background:#3498db;">📂 讀取</button>
+                             <button id="save-btn" type="button" style="background:#2ecc71;"><img class="ui-btn-icon" src="images/sprites/ui_02.png" alt=""> <span data-i18n="save">儲存</span></button>
+                             <button id="load-btn" type="button" style="background:#3498db;"><img class="ui-btn-icon" src="images/sprites/ui_03.png" alt=""> <span data-i18n="load">讀取</span></button>
                          </div>
                      </div>
                      <div id="enemy-status" class="status-box-side loadout-panel"></div>
                  </div>
                 
-                <div id="blackmarket-panel" style="display:none; border:1px solid #a33; padding:8px; background:#fff8f8; position:fixed; left:20px; top:100px; width:320px; z-index:9000;">
+                <div id="blackmarket-panel" class="egypt-modal-panel" style="display:none;">
                     <h3 data-i18n="blackMarket">黑市商人</h3>
                     <div id="blackmarket-desc" data-i18n="blackMarketDesc">黑市中可以以賭博方式購買裝備（普通～史詩），最多可購買兩件。請小心行事！</div>
                     <div id="blackmarket-items" style="margin-top:8px;"></div>
@@ -128,16 +129,16 @@
             <button id="submit-btn" data-i18n="submit" type="button">送出</button>
         </div>
     </div>
-    <script src="i18n.js?v=20261215-17"></script>
+    <script src="i18n.js?v=20261215-19"></script>
     <!-- Core modules -->
     <script src="js/ui/DOMRefs.js"></script>
-    <script src="js/core/App.js?v=20261215-14"></script>
+    <script src="js/core/App.js?v=20261215-19"></script>
     <script src="js/core/GameState.js?v=20261210-04"></script>
     <script src="js/core/Config.js"></script>
     <script src="js/data.js?v=20261210-07"></script>
     <script src="js/core/Utils.js"></script>
     <script src="js/audio/trackData.js"></script>
-    <script src="js/music.js?v=20261210-10"></script>
+    <script src="js/music.js?v=20261215-19"></script>
     <script src="js/enemyNames.js?v=20261215-08"></script>
     <!-- Event system - organized by domain -->
     <script src="js/events/helpers.js"></script>
@@ -151,7 +152,7 @@
     <script src="js/events/branchHandlers.js"></script>
     <!-- Game modules -->
     <script src="js/equipment.js?v=20261215-10"></script>
-    <script src="js/ui.js?v=20261215-18"></script>
+    <script src="js/ui.js?v=20261215-19"></script>
     <script src="js/combat/EnemyGenerator.js?v=20261215-13"></script>
     <script src="js/core/bloodline_data.js?v=20261210-09"></script>
     <script src="js/core/Bloodline.js?v=20261210-09"></script>

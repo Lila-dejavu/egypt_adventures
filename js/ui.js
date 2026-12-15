@@ -175,12 +175,20 @@ const UIMixin = {
 			const armSlotIcon = this._spriteIcon('item_12.png');
 			const amuSlotIcon = this._spriteIcon('item_01.png');
 
+			const _fmtDisplay = (s) => (typeof App !== 'undefined' && typeof App.replaceVisibleEmojis === 'function')
+				? App.replaceVisibleEmojis(s)
+				: s;
+			const comboDisplayHtml = _fmtDisplay(comboText);
+			const setBonusDisplayHtml = _fmtDisplay(setBonusHtml);
+			const playerBuffDisplayHtml = _fmtDisplay(playerBuffHtml || '');
+			const styleBadgeHtml = _fmtDisplay(styleBadge);
+
 			playerStatusEl.innerHTML = `
 				<div class="stat-label stat-header-row">
 					<span>${t('player')} Lv.${this.player.level}</span>
 					<span class="header-pills">
 						<span class="potion-pill${lowPotCls}" title="${t('potions')}">${potIcon}×${this.player.potions || 0}</span>
-						<span class="style-pill">${styleBadge}</span>
+						<span class="style-pill">${styleBadgeHtml}</span>
 					</span>
 				</div>
 				<div class="hp-row">${t('hp')}: <span class="hp-text">${this.player.hp}/${this.player.max_hp}</span></div>
@@ -199,8 +207,8 @@ const UIMixin = {
 					<div>${uiLabel('dodgeRate')}: ${dodgePct}%</div>
 				</div>
 				${debuffHtml}
-				${playerBuffHtml || ''}
-				<div class="combo-row ${(this.inBattle && (this.consecutivePrimaryCount||0) > 1) ? 'combo-active' : ''}">Combo: ${comboText}</div>
+				${playerBuffDisplayHtml}
+				<div class="combo-row ${(this.inBattle && (this.consecutivePrimaryCount||0) > 1) ? 'combo-active' : ''}">Combo: ${comboDisplayHtml}</div>
 			`;
 
 			// Right panel (#enemy-status repurposed as Gear & Bloodline Loadout)
@@ -232,9 +240,9 @@ const UIMixin = {
 							<button class="unequip-btn" data-slot="amulet">${t('unequip')}</button>
 						</div>
 					</div>
-					${setBonusHtml}
+					${setBonusDisplayHtml}
 					<div class="loadout-bloodline">
-						${bloodlineHtml || `<div class="bloodline-empty-hint">${uiLabel('noBloodline')}</div>`}
+						${_fmtDisplay(bloodlineHtml) || `<div class="bloodline-empty-hint">${uiLabel('noBloodline')}</div>`}
 					</div>
 				`;
 			}
@@ -286,7 +294,10 @@ const UIMixin = {
 
 				const urgentCls = (this.enemy.turnsToAttack <= 1) ? ' is-urgent' : '';
 				const stageLowPotCls = (this.player.potions || 0) <= 1 ? ' is-low' : '';
-				stageEnemyInfoEl.innerHTML = `
+				const _fmtStage = (s) => (typeof App !== 'undefined' && typeof App.replaceVisibleEmojis === 'function')
+					? App.replaceVisibleEmojis(s)
+					: s;
+				stageEnemyInfoEl.innerHTML = _fmtStage(`
 					<div class="stage-enemy-main">
 						<span class="stage-enemy-name">${this.enemy.name || t('enemy')}</span>
 						<span class="stage-enemy-hp">${t('hp')} ${Math.max(0, this.enemy.hp)}/${this.enemy.max_hp}</span>
@@ -297,7 +308,7 @@ const UIMixin = {
 						<span class="stage-enemy-atk${urgentCls}">${t('attackIn')}: ${this.enemy.turnsToAttack}</span>
 						${enemyTags.join('')}
 					</div>
-				`;
+				`);
 			} else {
 				stageEnemyInfoEl.innerHTML = '';
 			}
@@ -1121,11 +1132,14 @@ const UIMixin = {
 		const backdrop = document.createElement('div');
 		backdrop.id = 'bloodline-awaken-backdrop';
 		backdrop.className = 'bloodline-awaken-backdrop';
+		const _fmtBl = (s) => (typeof App !== 'undefined' && typeof App.replaceVisibleEmojis === 'function')
+			? App.replaceVisibleEmojis(s)
+			: s;
 		backdrop.innerHTML = `
 			<div class="bloodline-awaken-modal" role="dialog" aria-modal="true">
 				<div class="bloodline-awaken-header">
-					<h3 class="bloodline-awaken-title">${titleText}</h3>
-					${boostedPillHtml}
+					<h3 class="bloodline-awaken-title">${_fmtBl(titleText)}</h3>
+					${_fmtBl(boostedPillHtml)}
 				</div>
 				<p class="bloodline-awaken-subtitle">${subtitleText}</p>
 				${currentBadgeHtml}
@@ -1160,7 +1174,7 @@ const UIMixin = {
 				btn.type = 'button';
 				btn.className = 'bloodline-style-tab' + (s.id === activeCls ? ' is-active' : '');
 				const isWeaponMatch = weaponCls && weaponCls === s.id;
-				btn.textContent = s.label + (isWeaponMatch ? ' ★' : '');
+				btn.innerHTML = _fmtBl(s.label + (isWeaponMatch ? ' ⭐' : ''));
 				btn.addEventListener('click', () => {
 					if (activeCls === s.id) return;
 					activeCls = s.id;

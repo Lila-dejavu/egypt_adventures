@@ -894,10 +894,10 @@ const MusicSystem = {
 			const onLabel = (typeof t === 'function' && t('musicOn') !== 'musicOn') ? t('musicOn') : '音樂：開啟';
 			const offLabel = (typeof t === 'function' && t('musicOff') !== 'musicOff') ? t('musicOff') : '音樂：關閉';
 			if (this.isEnabled) {
-				toggleBtn.innerHTML = `🔊 <span data-i18n="musicOn">${onLabel}</span>`;
+				toggleBtn.innerHTML = `<img class="ui-btn-icon" src="images/sprites/ui_00.png" alt=""> <span data-i18n="musicOn">${onLabel}</span>`;
 				toggleBtn.style.background = '#d4edda';
 			} else {
-				toggleBtn.innerHTML = `🔇 <span data-i18n="musicOff">${offLabel}</span>`;
+				toggleBtn.innerHTML = `<img class="ui-btn-icon is-muted" src="images/sprites/ui_00.png" alt=""> <span data-i18n="musicOff">${offLabel}</span>`;
 				toggleBtn.style.background = '#f4e4c1';
 			}
 		}

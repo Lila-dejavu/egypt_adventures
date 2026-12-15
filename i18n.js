@@ -188,7 +188,12 @@ function updateUILanguage() {
 
 	document.querySelectorAll('[data-i18n]').forEach(el => {
 		const key = el.getAttribute('data-i18n');
-		if (key) el.textContent = t(key);
+		if (!key) return;
+		let val = t(key);
+		if (key === 'save' || key === 'load') {
+			val = val.replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]+\s*/u, '');
+		}
+		el.textContent = val;
 	});
 
 	document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {

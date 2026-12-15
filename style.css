@@ -5120,3 +5120,148 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
     min-width: 0;
     word-break: break-word;
 }
+
+/* ===================================================================
+   PHASE 5: VISIBLE PIXEL ICONS (1em LOG) & EGYPTIAN PAPYRUS BAG MODAL
+   =================================================================== */
+
+.ui-btn-icon {
+    width: 15px;
+    height: 15px;
+    vertical-align: -2px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    display: inline-block;
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+.ui-btn-icon.is-muted {
+    opacity: 0.45;
+    filter: grayscale(0.85);
+}
+
+.lang-globe-icon {
+    margin-right: 2px;
+}
+
+/* 1em inline icons inside combat/story log & summary bar — never distorts line height */
+.inline-log-icon {
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.15em;
+    object-fit: contain;
+    image-rendering: pixelated;
+    display: inline-block;
+    margin: 0 2px 0 0;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.inline-log-icon.is-bloodline {
+    filter: drop-shadow(0 0 1px rgba(40, 8, 44, 0.9));
+}
+
+/* Egyptian Papyrus Theme for Equipment/Inventory & Black Market Modals */
+#equipment-panel.egypt-modal-panel,
+#blackmarket-panel.egypt-modal-panel {
+    position: absolute;
+    left: 10px;
+    top: 60px;
+    width: 340px;
+    max-width: 92vw;
+    max-height: 82vh;
+    overflow-y: auto;
+    z-index: 9000;
+    padding: 14px 16px;
+    background:
+        radial-gradient(circle at top right, rgba(212, 175, 55, 0.2), transparent 55%),
+        linear-gradient(180deg, #fffaf0 0%, #f5e2bc 100%) !important;
+    border: 3px solid #9e7319 !important;
+    border-radius: 12px;
+    box-shadow:
+        0 16px 40px rgba(24, 14, 4, 0.55),
+        inset 0 0 0 2px rgba(212, 175, 55, 0.55);
+    color: #462b0b;
+    box-sizing: border-box;
+}
+
+#blackmarket-panel.egypt-modal-panel {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    border-color: #9e3a19 !important;
+}
+
+#equipment-panel.egypt-modal-panel h3,
+#blackmarket-panel.egypt-modal-panel h3 {
+    margin: 0 0 10px 0;
+    padding-bottom: 6px;
+    font-size: 1.15em;
+    color: #5c3308;
+    border-bottom: 2px solid rgba(184, 134, 11, 0.42);
+    letter-spacing: 0.5px;
+}
+
+#equipment-panel.egypt-modal-panel hr {
+    border: none;
+    border-top: 1.5px dashed rgba(158, 115, 25, 0.45);
+    margin: 10px 0;
+}
+
+#equipment-panel.egypt-modal-panel .equip-inv-item {
+    background: rgba(255, 253, 246, 0.88);
+    border: 1.5px solid #cfa554;
+    border-radius: 8px;
+    padding: 7px 9px;
+}
+
+#equipment-panel.egypt-modal-panel button,
+#blackmarket-panel.egypt-modal-panel button {
+    background: linear-gradient(180deg, #fff6df, #e8cc88);
+    border: 1.5px solid #9c6e12;
+    border-radius: 6px;
+    color: #4a2d0a;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(80, 48, 8, 0.18);
+}
+
+#equipment-panel.egypt-modal-panel button:hover:not(:disabled),
+#blackmarket-panel.egypt-modal-panel button:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffefc2, #ddb455);
+}
+
+#equipment-panel.egypt-modal-panel #close-equip,
+#blackmarket-panel.egypt-modal-panel #close-blackmarket {
+    background: linear-gradient(180deg, #d48c1c, #a9630c);
+    border-color: #7c4706;
+    color: #fffaf0;
+    padding: 6px 16px;
+}
+
+#equipment-panel.egypt-modal-panel > div:last-child,
+#blackmarket-panel.egypt-modal-panel > div:last-child {
+    background: transparent !important;
+    padding: 0 !important;
+}
+
+@media (max-width: 600px) {
+    .ui-btn-icon {
+        width: 13px;
+        height: 13px;
+    }
+
+    #equipment-panel.egypt-modal-panel {
+        padding: 12px 13px;
+        width: 344px;
+        max-width: 92vw;
+    }
+
+    #equipment-panel.egypt-modal-panel button {
+        min-height: 28px !important;
+        padding: 4px 10px !important;
+        font-size: 12px;
+    }
+}

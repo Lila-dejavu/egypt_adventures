@@ -2,9 +2,93 @@
 // Centralizes globals to reduce window pollution
 // Dependencies: DOMRefs (must be loaded first)
 
+const VISIBLE_ICON_MAP = {
+    '⚔️': 'slot_00.png',
+    '⚔':  'slot_00.png',
+    '⚡️': 'slot_01.png',
+    '⚡':  'slot_01.png',
+    '🛡️': 'slot_02.png',
+    '🛡':  'slot_02.png',
+    '💫': 'slot_03.png',
+    '💰': 'slot_04.png',
+    '🔊': 'ui_00.png',
+    '🔇': 'ui_00.png',
+    '🏆': 'ui_01.png',
+    '💾': 'ui_02.png',
+    '📂': 'ui_03.png',
+    '🌐': 'ui_04.png',
+    '⚙️': 'ui_05.png',
+    '🛠️': 'ui_05.png',
+    '🎒': 'ui_06.png',
+    '🏪': 'ui_07.png',
+    '⛺': 'ui_07.png',
+    '💎': 'ui_12.png',
+    '✨': 'ico1_02.png',
+    '🧪': 'ico1_05.png',
+    '🔋': 'ico1_05.png',
+    '🍀': 'ico1_07.png',
+    '🔮': 'ico1_08.png',
+    '🪄': 'ico1_08.png',
+    '🔨': 'ico1_09.png',
+    '🔥': 'ico1_10.png',
+    '❤️': 'ico1_11.png',
+    '❤':  'ico1_11.png',
+    '📖': 'ico1_13.png',
+    '⚠️': 'ico1_14.png',
+    '⚠':  'ico1_14.png',
+    '⚖️': 'ico1_15.png',
+    '🔺': 'ico2_00.png',
+    '💀': 'ico2_01.png',
+    '💪': 'ico2_02.png',
+    '🎁': 'ico2_03.png',
+    '💡': 'ico2_04.png',
+    '💚': 'ico2_05.png',
+    '🏹': 'ico2_06.png',
+    '🧭': 'ico2_07.png',
+    '⭐': 'ico2_08.png',
+    '🗺️': 'ico2_09.png',
+    '📜': 'ico2_09.png',
+    '📚': 'ico2_10.png',
+    '💥': 'ico2_11.png',
+    '🐪': 'ico2_12.png',
+    '🏜️': 'ico2_12.png',
+    '🌙': 'ico2_13.png',
+    '🔍': 'ico2_14.png',
+    '🪙': 'ico2_15.png',
+    '👑': 'ui_01.png',
+    '💧': 'ico1_05.png',
+    '🌴': 'ico2_12.png',
+    '🪨': 'ico2_09.png',
+    '🌬️': 'ico2_13.png',
+    '🏺': 'ico2_03.png'
+};
+
+const VISIBLE_EMOJI_KEYS = Object.keys(VISIBLE_ICON_MAP).sort((a, b) => b.length - a.length);
+const VISIBLE_EMOJI_RE = new RegExp(
+    VISIBLE_EMOJI_KEYS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'),
+    'g'
+);
+
 const App = {
     version: null,
     game: null,
+
+    /**
+     * Display-layer only emoji replacer (internal logic emojis untouched).
+     * Replaces emojis in text segments outside HTML tags with 1em pixel sprites.
+     */
+    replaceVisibleEmojis(html) {
+        if (!html || typeof html !== 'string') return html;
+        return html.replace(/(<[^>]+>)|([^<]+)/g, (match, tag, text) => {
+            if (tag) return tag;
+            return text.replace(VISIBLE_EMOJI_RE, (emoji) => {
+                const file = VISIBLE_ICON_MAP[emoji];
+                if (!file) return emoji;
+                const extraCls = emoji === '💫' ? ' is-bloodline' : '';
+                return `<img class="inline-log-icon${extraCls}" src="images/sprites/${file}" alt="${emoji}">`;
+            });
+        });
+    },
 
     // Initialize App
     init() {
@@ -56,7 +140,7 @@ const App = {
 
         const localized = (typeof localizeText === 'function') ? localizeText(msg) : msg;
         const node = document.createElement('div');
-        node.innerHTML = localized;
+        node.innerHTML = this.replaceVisibleEmojis(localized);
         output.appendChild(node);
 
         // Keep only last 20 messages
@@ -67,13 +151,14 @@ const App = {
         // Auto-scroll to bottom (never steals focus or Home key)
         output.scrollTop = output.scrollHeight;
 
-        // Update single-line summary bar with latest message
+        // Update single-line summary bar with latest message (1em inline pixel icons)
         const latestEl = document.getElementById('log-latest-text');
         if (latestEl) {
-            const plain = (node.textContent || '').replace(/\s+/g, ' ').trim();
+            const plain = (node.innerHTML || '').replace(/<br\s*\/?>/gi, ' ').replace(/\s+/g, ' ').trim();
+            const plainText = (node.textContent || '').replace(/\s+/g, ' ').trim();
             if (plain) {
-                latestEl.textContent = plain;
-                latestEl.title = plain;
+                latestEl.innerHTML = plain;
+                latestEl.title = plainText;
             }
         }
     },
