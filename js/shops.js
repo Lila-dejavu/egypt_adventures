@@ -45,8 +45,8 @@ const ShopsMixin = {
 		offers.forEach((it, idx) => {
 			if (discount < 1) it.price = Math.max(1, Math.floor(it.price * discount));
 			const el = document.createElement('div');
-			el.innerHTML = `<div style="margin-bottom:6px;"><strong>${it.name}</strong> (?) <br/>`+
-				`${t('price')}: ${it.price} ${t('gold')}${discount < 1 ? ' (8折)' : ''} <button class="bm-buy" data-idx="${idx}">${t('buy')}</button></div>`;
+			el.innerHTML = `<div style="margin-bottom:6px;"><strong>${typeof localizeTerm === 'function' ? localizeTerm(it.name) : it.name}</strong> (?) <br/>`+
+				`${t('price')}: ${it.price} ${t('gold')}${discount < 1 ? ' (-20%)' : ''} <button class="bm-buy" data-idx="${idx}">${t('buy')}</button></div>`;
 			itemsDiv.appendChild(el);
 		});
 		if (discount < 1) this.merchantDiscount = 1;
@@ -71,7 +71,7 @@ const ShopsMixin = {
 				// Deduct gold and add to inventory (no stat changes until equipped)
 				game.player.gold -= offer.price;
 				game.addItemToInventory(Object.assign({}, offer));
-				showMessage(`購買 ${offer.name}：金幣 -${offer.price}（目前 ${game.player.gold}）`);
+				showMessage(t('purchasedItemMsg', { name: typeof localizeTerm === 'function' ? localizeTerm(offer.name) : offer.name, price: offer.price, gold: game.player.gold }));
 
 				panel._purchased += 1;
 				b.textContent = t('purchased');
@@ -242,11 +242,11 @@ const ShopsMixin = {
 				html += `
 					<div style="display: flex; justify-content: space-between; align-items: center; padding: 6px; background: ${isEquipped ? '#e8f6e8' : '#f8f8f8'}; border-radius: 4px; margin-bottom: 5px; border-left: 3px solid ${rarityColor};">
 						<div style="flex: 1; min-width: 0;">
-							<div style="font-weight: bold; font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.name}${item.enhanceLevel ? ' +' + item.enhanceLevel : ''}${equippedBadge}</div>
+							<div style="font-weight: bold; font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${typeof localizeTerm === 'function' ? localizeTerm(item.name) : item.name}${item.enhanceLevel ? ' +' + item.enhanceLevel : ''}${equippedBadge}</div>
 							<div style="font-size: 0.75em; color: #666;">${rarityText}${item.isPyramid ? ' 🔺' : ''}</div>
 						</div>
 						<div style="display:flex; gap:6px; align-items:center;">
-							<button class="tp-enhance-btn" ${dataAttr} style="padding: 5px 10px; background: #f39c12; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; white-space: nowrap; touch-action: manipulation;" title="${nextEnhanceRate}%">${t('enhanceBtn')} (${nextEnhanceCost}，${nextEnhanceRate}%)</button>
+							<button class="tp-enhance-btn" ${dataAttr} style="padding: 5px 10px; background: #f39c12; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; white-space: nowrap; touch-action: manipulation;" title="${nextEnhanceRate}%">${t('enhanceBtn')} (${nextEnhanceCost}, ${nextEnhanceRate}%)</button>
 							${isEquipped ? '' : `<button class="tp-sell-btn" data-idx="${entry.idx}" data-price="${basePrice}" style="padding: 5px 10px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; white-space: nowrap; touch-action: manipulation;">${t('sellBtn')} ${basePrice}</button>`}
 						</div>
 					</div>
@@ -264,7 +264,7 @@ const ShopsMixin = {
 					if (item) {
 						game.player.inventory.splice(idx, 1);
 						game.player.gold += price;
-						showMessage(`${t('soldItem')} ${item.name}, ${t('obtainedGold')} ${price} ${t('gold')}.`);
+						showMessage(`${t('soldItem')} ${typeof localizeTerm === 'function' ? localizeTerm(item.name) : item.name}, ${t('obtainedGold')} ${price} ${t('gold')}.`);
 						document.getElementById('tp-gold').textContent = game.player.gold;
 						updateInventory();
 						game.updateStatus();
@@ -318,12 +318,12 @@ const ShopsMixin = {
 						item.enhanceLevel = targetLevel;
 						item.atk = (item._enhance_base_atk || 0) + item.enhanceLevel * atkPer;
 						item.def = (item._enhance_base_def || 0) + item.enhanceLevel * defPer;
-						showMessage(`✨ ${t('enhanceSuccess')} ${item.name} +1（目前 +${item.enhanceLevel}）：金幣 -${cost}（目前 ${game.player.gold}）`);
+						showMessage(t('enhanceSuccessMsg', { name: typeof localizeTerm === 'function' ? localizeTerm(item.name) : item.name, level: item.enhanceLevel, cost, gold: game.player.gold }));
 					} else {
 						item.enhanceLevel = Math.max(0, currentLevel - 1);
 						item.atk = (item._enhance_base_atk || 0) + item.enhanceLevel * atkPer;
 						item.def = (item._enhance_base_def || 0) + item.enhanceLevel * defPer;
-						showMessage(`💥 ${t('enhanceFailed')} ${item.name} -1（目前 +${item.enhanceLevel}）：金幣 -${cost}（目前 ${game.player.gold}）`);
+						showMessage(t('enhanceFailedMsg', { name: typeof localizeTerm === 'function' ? localizeTerm(item.name) : item.name, level: item.enhanceLevel, cost, gold: game.player.gold }));
 					}
 
 					updateInventory();
@@ -345,18 +345,18 @@ const ShopsMixin = {
 
 					if (item === 'potion') {
 						game.player.potions += 1;
-						showMessage(`${t('boughtPotion')}：金幣 -${price}（目前 ${game.player.gold}）`);
+						showMessage(t('boughtSupplyMsg', { label: t('boughtPotion'), price, gold: game.player.gold }));
 					} else if (item === 'food') {
 						const mapMultiplier = Math.pow(2, game.difficulty - 1);
 						const hpGain = Math.floor(30 * mapMultiplier);
 						const staminaGain = Math.floor(15 * mapMultiplier);
 						game.player.hp = Math.min(game.player.max_hp, game.player.hp + hpGain);
 						game.player.stamina = Math.min(game.player.max_stamina, game.player.stamina + staminaGain);
-						showMessage(`🍖 ${t('boughtFood')}（HP +${hpGain}、${t('stamina')} +${staminaGain}）：金幣 -${price}（目前 ${game.player.gold}）`);
+						showMessage(t('boughtFoodMsg', { label: t('boughtFood'), hp: hpGain, stamina: staminaGain, price, gold: game.player.gold }));
 					} else if (item === 'fullheal') {
 						game.player.hp = game.player.max_hp;
 						game.player.stamina = game.player.max_stamina;
-						showMessage(`${t('fullRestore')}：金幣 -${price}（目前 ${game.player.gold}）`);
+						showMessage(t('boughtSupplyMsg', { label: t('fullRestore'), price, gold: game.player.gold }));
 					}
 
 					document.getElementById('tp-gold').textContent = game.player.gold;

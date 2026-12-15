@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <title>Egypt Adventures</title>
-    <link rel="stylesheet" href="style.css?v=20261215-31">
+    <link rel="stylesheet" href="style.css?v=20261215-34">
 </head>
 <body>
     <div id="game-container">
         <div id="header-area">
             <div class="header-title-group">
                 <h1>Egypt Adventures</h1>
-                <div id="version-display">Version 1.1.53</div>
+                <div id="version-display">Version 1.1.54</div>
             </div>
             <div class="header-controls-group">
                 <div id="language-selector">
@@ -29,7 +29,7 @@
                     <input type="range" id="volume-slider" min="0" max="100" value="50">
                     <span id="volume-display">50%</span>
                 </div>
-                <button id="stats-summary-btn" type="button" title="冒險戰績卡"><img class="ui-btn-icon" src="images/sprites/ui_01.png" alt=""> <span data-i18n="runSummaryBtn">戰績</span></button>
+                <button id="stats-summary-btn" type="button" title="冒險戰績卡" data-i18n-title="runSummaryTitle"><img class="ui-btn-icon" src="images/sprites/ui_01.png" alt=""> <span data-i18n="runSummaryBtn">戰績</span></button>
             </div>
             <aside id="sidebar">
                 <h2 data-i18n="symbolGuide">符號說明</h2>
@@ -47,7 +47,7 @@
                 <div id="explore-map-col">
                     <div id="board-map-wrap" class="board-map-wrap">
                         <div class="board-map-frame">
-                            <div id="board-loading-hint" class="board-loading-hint" aria-live="polite">地圖載入中…</div>
+                            <div id="board-loading-hint" class="board-loading-hint" aria-live="polite" data-i18n="mapLoading">地圖載入中…</div>
                             <svg id="route-svg" class="route-svg" viewBox="0 0 150 100" preserveAspectRatio="none" aria-hidden="true"></svg>
                             <div class="board-cursor-layer" aria-hidden="true">
                                 <div id="board-cursor" class="board-cursor">
@@ -129,50 +129,50 @@
             <button id="submit-btn" data-i18n="submit" type="button">送出</button>
         </div>
     </div>
-    <script src="i18n.js?v=20261215-32"></script>
+    <script src="i18n.js?v=20261215-34"></script>
     <!-- Core modules -->
-    <script src="js/ui/DOMRefs.js?v=20261215-22"></script>
-    <script src="js/core/App.js?v=20261215-32"></script>
-    <script src="js/core/GameState.js?v=20261215-32"></script>
-    <script src="js/core/Config.js?v=20261215-32"></script>
-    <script src="js/data.js?v=20261210-07"></script>
+    <script src="js/ui/DOMRefs.js?v=20261215-34"></script>
+    <script src="js/core/App.js?v=20261215-34"></script>
+    <script src="js/core/GameState.js?v=20261215-34"></script>
+    <script src="js/core/Config.js?v=20261215-34"></script>
+    <script src="js/data.js?v=20261215-34"></script>
     <script src="js/core/Utils.js"></script>
     <script src="js/audio/trackData.js"></script>
-    <script src="js/music.js?v=20261215-19"></script>
-    <script src="js/enemyNames.js?v=20261215-08"></script>
+    <script src="js/music.js?v=20261215-34"></script>
+    <script src="js/enemyNames.js?v=20261215-34"></script>
     <!-- Event system - organized by domain -->
     <script src="js/events/helpers.js"></script>
-    <script src="js/events/registry.js?v=20261215-32"></script>
+    <script src="js/events/registry.js?v=20261215-34"></script>
     <script src="js/events/travel.js"></script>
-    <script src="js/events/commerce.js?v=20261215-32"></script>
-    <script src="js/events/exploration.js?v=20261215-25"></script>
-    <script src="js/events/story.js?v=20261215-32"></script>
-    <script src="js/events/choices.js?v=20261215-32"></script>
-    <script src="js/events/immersive.js?v=20261215-32"></script>
-    <script src="js/events/branchHandlers.js?v=20261215-32"></script>
+    <script src="js/events/commerce.js?v=20261215-34"></script>
+    <script src="js/events/exploration.js?v=20261215-34"></script>
+    <script src="js/events/story.js?v=20261215-34"></script>
+    <script src="js/events/choices.js?v=20261215-34"></script>
+    <script src="js/events/immersive.js?v=20261215-34"></script>
+    <script src="js/events/branchHandlers.js?v=20261215-34"></script>
     <!-- Game modules -->
-    <script src="js/equipment.js?v=20261215-33"></script>
-    <script src="js/ui.js?v=20261215-32"></script>
-    <script src="js/combat/EnemyGenerator.js?v=20261215-31"></script>
-    <script src="js/core/bloodline_data.js?v=20261210-09"></script>
-    <script src="js/core/Bloodline.js?v=20261210-09"></script>
-    <script src="js/core/mage_skills.js?v=20261210-07"></script>
-    <script src="js/core/warrior_skills.js?v=20261210-07"></script>
-    <script src="js/core/archer_skills.js?v=20261210-07"></script>
-    <script src="js/core/desert_mage_skills.js?v=20261210-07"></script>
-    <script src="js/battleStage.js?v=20261215-33"></script>
-    <script src="js/battle.js?v=20261215-32"></script>
-    <script src="js/shops.js?v=20261215-32"></script>
-    <script src="js/slotMachine.js?v=20261215-31"></script>
-    <script src="js/boardMap.js?v=20261215-32"></script>
+    <script src="js/equipment.js?v=20261215-34"></script>
+    <script src="js/ui.js?v=20261215-34"></script>
+    <script src="js/combat/EnemyGenerator.js?v=20261215-34"></script>
+    <script src="js/core/bloodline_data.js?v=20261215-34"></script>
+    <script src="js/core/Bloodline.js?v=20261215-34"></script>
+    <script src="js/core/mage_skills.js?v=20261215-34"></script>
+    <script src="js/core/warrior_skills.js?v=20261215-34"></script>
+    <script src="js/core/archer_skills.js?v=20261215-34"></script>
+    <script src="js/core/desert_mage_skills.js?v=20261215-34"></script>
+    <script src="js/battleStage.js?v=20261215-34"></script>
+    <script src="js/battle.js?v=20261215-34"></script>
+    <script src="js/shops.js?v=20261215-34"></script>
+    <script src="js/slotMachine.js?v=20261215-34"></script>
+    <script src="js/boardMap.js?v=20261215-34"></script>
     <!-- Mixins -->
-    <script src="js/mixins/PersistenceMixin.js?v=20261215-24"></script>
-    <script src="js/mixins/DungeonMixin.js?v=20261215-13"></script>
-    <script src="js/mixins/NavigationMixin.js?v=20261215-32"></script>
+    <script src="js/mixins/PersistenceMixin.js?v=20261215-34"></script>
+    <script src="js/mixins/DungeonMixin.js?v=20261215-34"></script>
+    <script src="js/mixins/NavigationMixin.js?v=20261215-34"></script>
     <script src="js/mixins/XPMixin.js"></script>
-    <script src="js/mixins/DebugMixin.js?v=20261215-26"></script>
-    <script src="js/mixins/BloodlineMixin.js?v=20261210-08"></script>
+    <script src="js/mixins/DebugMixin.js?v=20261215-34"></script>
+    <script src="js/mixins/BloodlineMixin.js?v=20261215-34"></script>
     <script src="js/mixins/NewGamePlusMixin.js"></script>
-    <script src="main.js?v=20261215-31"></script>
+    <script src="main.js?v=20261215-34"></script>
 </body>
 </html>

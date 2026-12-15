@@ -450,7 +450,6 @@
                     'fr': '👑 Vous entrez dans la chambre du Trône — le Pharaon Ultime s\'éveille !'
                 });
                 if (typeof showMessage === 'function') showMessage(msg);
-                if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') App.setStoryHeadline(msg);
             } else {
                 const msg = L({
                     'zh-TW': '👑 你踏上了終點站大金字塔，最終法老降臨迎戰！',
@@ -458,7 +457,6 @@
                     'fr': '👑 Vous atteignez la Grande Pyramide ! Le Pharaon Ultime vous défie !'
                 });
                 if (typeof showMessage === 'function') showMessage(msg);
-                if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') App.setStoryHeadline(msg);
             }
             game.battle('boss');
         },
@@ -485,7 +483,6 @@
                             'fr': '✨ Un obélisque antique surgit des dunes — des runes divines résonnent !'
                         });
                         if (typeof showMessage === 'function') showMessage(msg);
-                        if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') App.setStoryHeadline(msg);
                         game.showBloodlineAwakeningModal({
                             source: 'obelisk',
                             boosted: false,

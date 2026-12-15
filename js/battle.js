@@ -1390,13 +1390,10 @@ const BattleMixin = {
 				this.player.stamina = this.player.max_stamina;
 				const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
 				const leftCount = this.player.potions;
-				const reviveMsg = lang === 'en' ? `Your potion took effect! You revived with full stamina! (${leftCount} potion(s) left)`
-					: lang === 'fr' ? `La potion a agi ! Vous êtes ressuscité avec toute votre endurance ! (${leftCount} potion(s) restante(s))`
-					: `藥水發揮作用，你復活了，體力全滿！（藥水剩 ${leftCount} 瓶）`;
+				const reviveMsg = lang === 'en' ? `Your potion took effect! You are back at full health! (${leftCount} potion(s) left)`
+					: lang === 'fr' ? `La potion a agi ! Vous voilà de retour avec tous vos points de vie ! (${leftCount} potion(s) restante(s))`
+					: `藥水發揮作用，你滿血復活了！（藥水剩 ${leftCount} 瓶）`;
 				showMessage(reviveMsg);
-				if (typeof App !== 'undefined' && typeof App.setStoryHeadline === 'function') {
-					App.setStoryHeadline(reviveMsg);
-				}
 				if (typeof BattleStage !== 'undefined') {
 					BattleStage.playRevive();
 				}

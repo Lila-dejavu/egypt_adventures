@@ -428,6 +428,11 @@ function updateUILanguage() {
 		el.textContent = val;
 	});
 
+	document.querySelectorAll('[data-i18n-title]').forEach(el => {
+		const key = el.getAttribute('data-i18n-title');
+		if (key) el.title = t(key);
+	});
+
 	document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
 		const key = el.getAttribute('data-i18n-placeholder');
 		if (key) el.placeholder = t(key);
@@ -506,7 +511,7 @@ function updateMapInfoText() {
 			const scriptSrc = (document.currentScript && document.currentScript.src) || window.location.href;
 			const scriptUrl = new URL(scriptSrc, window.location.href);
 			const base = new URL('.', scriptUrl.href).href;
-			const vParam = scriptUrl.searchParams.get('v') || '20261215-30';
+			const vParam = scriptUrl.searchParams.get('v') || '20261215-34';
 			const fetchJson = async (relPath) => {
 				const url = new URL(relPath, base);
 				url.searchParams.set('v', vParam);

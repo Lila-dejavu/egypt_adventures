@@ -68,7 +68,29 @@ const VISIBLE_ICON_MAP = {
     '🗡️': 'slot_00.png',
     '🗡':  'slot_00.png',
     '👁️': 'ico1_03.png',
-    '⏳': 'ico2_13.png'
+    '⏳': 'ico2_13.png',
+    '🦁': 'ico1_12.png', '🏮': 'ico2_04.png', '🕯️': 'ico1_10.png', '🕯': 'ico1_10.png',
+    '👹': 'ico2_01.png', '😈': 'ico2_01.png', '🌑': 'ico2_01.png', '🍖': 'ico1_11.png', '💊': 'ico1_05.png',
+    '💼': 'ui_06.png', '🔒': 'ico1_14.png', '🔓': 'ico1_12.png', '🚶': 'ico2_07.png',
+    '🔰': 'ico2_08.png', '🐺': 'ico1_00.png', '🏃': 'ico2_07.png', '💨': 'ico1_03.png',
+    '🌪️': 'ico1_03.png', '🌪': 'ico1_03.png', '💔': 'ico1_11.png', '💓': 'ico1_11.png',
+    '❌': 'ico1_14.png', '✕': 'ico1_14.png', '🌊': 'ico1_05.png', '🔄': 'ico1_08.png',
+    '🟢': 'ico2_05.png', '💸': 'ico2_15.png', '🗝️': 'ico1_09.png', '🩸': 'ico1_03.png',
+    '☀️': 'ico2_08.png', '☀': 'ico2_08.png', '🦂': 'ico2_01.png', '🎉': 'ico1_02.png',
+    '😔': 'ico1_14.png', '😰': 'ico1_14.png', '😓': 'ico1_14.png', '😣': 'ico1_14.png',
+    '😌': 'ico2_05.png', '😊': 'ico2_05.png', '😵': 'ico2_11.png', '😕': 'ico1_14.png',
+    '😨': 'ico1_14.png', '😱': 'ico1_14.png', '😴': 'ico2_13.png', '😎': 'ico1_12.png',
+    '🙏': 'ico1_02.png', '🪲': 'item_01.png', '👤': 'ico1_12.png', '👥': 'ico1_12.png',
+    '🧩': 'ico1_08.png', '🚪': 'ico2_09.png', '🎲': 'ico1_07.png', '📍': 'ico2_07.png',
+    '🌅': 'ico2_08.png', '💤': 'ico2_13.png', '🕊️': 'ico2_05.png', '🏕️': 'ui_07.png',
+    '🏔️': 'ico2_09.png', '⚱️': 'ico2_03.png', '✅': 'ico2_05.png', '🗑️': 'ico1_14.png',
+    '🔻': 'ico1_14.png', '🛒': 'ui_07.png', '🧙': 'ico1_08.png', '👴': 'ico1_13.png',
+    '✋': 'ico2_02.png', '🌀': 'ico1_08.png', '🤝': 'ico2_05.png', '🧘': 'ico2_05.png',
+    '🐾': 'ico2_12.png', '🍞': 'ico1_11.png', '❄️': 'ico1_02.png', '❄': 'ico1_02.png',
+    '💭': 'ico1_08.png', '👻': 'ico2_01.png', '🧨': 'ico2_11.png', '🎯': 'ico2_06.png',
+    '➡️': 'ico2_07.png', '➤': 'ico2_07.png', '🌠': 'ico1_02.png', '🕰️': 'ico2_13.png',
+    '🧞': 'ico1_08.png', '🥋': 'ico2_02.png', '🔎': 'ico2_14.png', '🪶': 'ico2_05.png',
+    '⛲': 'ico1_05.png', '⚰️': 'ico2_01.png', '🐉': 'ico2_01.png', '🌌': 'ico2_13.png'
 };
 
 const VISIBLE_EMOJI_KEYS = Object.keys(VISIBLE_ICON_MAP).sort((a, b) => b.length - a.length);
@@ -100,7 +122,7 @@ const App = {
 
     // Initialize App
     init() {
-        this.version = DOMRefs.versionDisplay ? DOMRefs.versionDisplay.textContent.trim() : 'Version 1.1.53';
+        this.version = DOMRefs.versionDisplay ? DOMRefs.versionDisplay.textContent.trim() : 'Version 1.1.54';
         console.log('App Version:', this.version);
         this.initLogToggle();
     },
@@ -179,9 +201,9 @@ const App = {
     // Exact potion description text (Phase 4)
     getPotionDescription() {
         const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
-        if (lang === 'en') return 'Potion: Automatically revives you with full stamina upon death. No need to use manually.';
-        if (lang === 'fr') return 'Potion : Vous ressuscite automatiquement avec toute votre endurance en cas de mort. Inutile de l\'utiliser manuellement.';
-        return '藥水：死亡時自動復活並回復全部體力，平常不需要使用。';
+        if (lang === 'en') return 'Potion: Automatically revives you at full health when you fall. You never need to use it manually.';
+        if (lang === 'fr') return 'Potion : elle vous ressuscite automatiquement avec tous vos points de vie quand vous tombez. Vous n\'avez jamais besoin de l\'utiliser vous-même.';
+        return '藥水：倒下時自動消耗一瓶，滿血復活，平常不需要自己使用。';
     },
 
     // Show potion info ONCE at the clicked element (no duplicate banner/summary/log)

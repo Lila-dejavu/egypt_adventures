@@ -190,7 +190,7 @@ const UIMixin = {
 
 			const potionDescText = (typeof App !== 'undefined' && typeof App.getPotionDescription === 'function')
 				? App.getPotionDescription()
-				: '藥水：死亡時自動復活並回復全部體力，平常不需要使用。';
+				: '藥水：倒下時自動消耗一瓶，滿血復活，平常不需要自己使用。';
 
 			const langStatus = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
 			const heroLvPrefix = langStatus === 'en' ? 'Hero Lv.' : (langStatus === 'fr' ? 'Héros Nv.' : '角色 Lv.');
@@ -422,7 +422,7 @@ const UIMixin = {
 
 		const bagPotionDesc = (typeof App !== 'undefined' && typeof App.getPotionDescription === 'function')
 			? App.getPotionDescription()
-			: '藥水：死亡時自動復活並回復全部體力，平常不需要使用。';
+			: '藥水：倒下時自動消耗一瓶，滿血復活，平常不需要自己使用。';
 		html += `<hr/><div class="equip-section-head">${this._spriteIcon('item_09.png')}<strong>${t('inventory')}</strong> <span class="equip-bag-resources"><span data-potion-info="1" role="button" tabindex="0" title="${bagPotionDesc}">${this._spriteIcon('item_07.png')}×${this.player.potions || 0}</span> &nbsp;${this._spriteIcon('item_15.png')}${this.player.gold || 0}</span></div>`;
 		let shown = 0;
 
@@ -446,7 +446,8 @@ const UIMixin = {
 		}
 
 		if (shown === 0) html += `<div>${t('noMatchingItems')}</div>`;
-		content.innerHTML = html;
+		content.innerHTML = (typeof App !== 'undefined' && typeof App.replaceVisibleEmojis === 'function')
+			? App.replaceVisibleEmojis(html) : html;
 		let backdrop = document.getElementById('equipment-modal-backdrop');
 		if (!backdrop) {
 			backdrop = document.createElement('div');
@@ -650,17 +651,18 @@ const UIMixin = {
 		panel.id = 'encounter-choice-panel';
 		panel.className = 'story-card-panel story-outcome-panel';
 
+		const loc = (txt) => (typeof localizeText === 'function' && typeof txt === 'string') ? localizeText(txt) : (txt || '');
 		const effects = Array.isArray(config.effects) ? config.effects : [];
 		const effectsHtml = effects.length ? `
 			<div class="story-effect-pills">
-				${effects.map(e => `<span class="story-effect-pill tone-${e.tone || 'neutral'}">${e.text}</span>`).join('')}
+				${effects.map(e => `<span class="story-effect-pill tone-${e.tone || 'neutral'}">${loc(e.text)}</span>`).join('')}
 			</div>
 		` : '';
 
 		const defaultBtn = (typeof currentLanguage !== 'undefined' && currentLanguage === 'en')
 			? 'Continue Journey'
 			: ((typeof currentLanguage !== 'undefined' && currentLanguage === 'fr') ? 'Poursuivre le voyage' : '繼續旅程');
-		const btnLabel = config.buttonLabel || defaultBtn;
+		const btnLabel = config.buttonLabel ? loc(config.buttonLabel) : defaultBtn;
 
 		const outcomeScenery = this._resolveEventScenery(config.title, config.badge, config.icon, config.scenery);
 		const _fmtOutcome = (s) => (typeof App !== 'undefined' && typeof App.replaceVisibleEmojis === 'function')
@@ -668,10 +670,10 @@ const UIMixin = {
 			: s;
 		panel.innerHTML = _fmtOutcome(`
 			<div class="story-card-ornament">𓂀 ──── ☥ ──── 𓂀</div>
-			${config.badge ? `<div class="story-card-badge">${config.badge}</div>` : ''}
+			${config.badge ? `<div class="story-card-badge">${loc(config.badge)}</div>` : ''}
 			<div class="event-scenery-banner"><img class="event-scenery-img" src="${outcomeScenery}" alt=""></div>
-			<h2 class="story-card-title">${config.title || ''}</h2>
-			<div class="story-card-narrative">${(config.narrative || '').replace(/\n/g, '<br>')}</div>
+			<h2 class="story-card-title">${loc(config.title || '')}</h2>
+			<div class="story-card-narrative">${loc(config.narrative || '').replace(/\n/g, '<br>')}</div>
 			${effectsHtml}
 			<div class="story-outcome-actions">
 				<button type="button" class="story-continue-btn">${btnLabel}</button>
@@ -732,7 +734,8 @@ const UIMixin = {
 			text-align: center;
 		`;
 
-		panel.innerHTML = `
+		const _fmtPyr = (x) => (typeof App !== 'undefined' && typeof App.replaceVisibleEmojis === 'function') ? App.replaceVisibleEmojis(x) : x;
+		panel.innerHTML = _fmtPyr(`
 			<div class="event-scenery-banner"><img class="event-scenery-img" src="images/sprites/scenery_00.png" alt=""></div>
 			<h2 style="color: #8b4513; margin-top: 0;">${t('pyramidExploration')}</h2>
 			<p style="font-size: 1.1em; line-height: 1.6;">
@@ -741,7 +744,7 @@ const UIMixin = {
 			<div style="background: #fff; padding: 12px; border-radius: 6px; margin: 12px 0; border: 1px solid #ddd;">
 				<strong>${t('pyramidInfo').split(':')[0]}:</strong><br>
 				✦ 8 ${t('steps')}<br>
-				✦ ${t('hp')} x${(3 + this.difficulty * 0.5).toFixed(1)}, ${t('atkShort')} x${(2.5 + this.difficulty * 0.3).toFixed(1)}<br>
+				✦ ${t('hp')} x${(3 + this.difficulty * 0.5).toFixed(1)}, ${t('attack')} x${(2.5 + this.difficulty * 0.3).toFixed(1)}<br>
 				${(() => {
 					// Compute dynamic multipliers shown to the player
 					// Only show pyramid-specific bonus multipliers (not map multiplier)
@@ -778,7 +781,7 @@ const UIMixin = {
 					box-shadow: 0 2px 6px rgba(0,0,0,0.2);
 				">🚶 ${t('close')}</button>
 			</div>
-		`;
+		`);
 
 		document.body.appendChild(panel);
 
@@ -835,7 +838,8 @@ const UIMixin = {
 			</div>
 		` : '';
 
-		panel.innerHTML = `
+		const _fmtCls = (x) => (typeof App !== 'undefined' && typeof App.replaceVisibleEmojis === 'function') ? App.replaceVisibleEmojis(x) : x;
+		panel.innerHTML = _fmtCls(`
 			<div style="background:#fff;padding:18px;border-radius:10px;min-width:280px;max-width:90vw;box-shadow:0 8px 30px rgba(0,0,0,0.3);overflow-x:hidden;">
 				<h2 style="margin-top:0;font-size:1.3em;">🔰 ${t('choose_class_title')}</h2>
 				${pts > 0 ? `<div class="small" style="margin-bottom:8px;color:#666;">${t('level_detection_ng', { pts })}</div>` : `<div class="small" style="margin-bottom:10px;color:#8b6914;">${t('ngplusBannerNote')}</div>`}
@@ -843,7 +847,7 @@ const UIMixin = {
 				<div id="class-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;max-width:100%;"></div>
 				<div style="text-align:center;margin-top:12px;"><button id="bloodline-start-close" style="padding:8px 16px">${t('cancel')}</button></div>
 			</div>
-		`;
+		`);
 
 		document.body.appendChild(panel);
 
@@ -869,7 +873,7 @@ const UIMixin = {
 					? `<span style="display:inline-block;background:rgba(90,70,40,0.85);color:#fff;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:normal;">🔒 ${t('notUnlocked')}</span>`
 					: '';
 
-				card.innerHTML = `
+				card.innerHTML = _fmtCls(`
 					<div>
 						<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
 							<span style="font-weight:700;font-size:0.95em;">${c.name}</span>
@@ -879,7 +883,7 @@ const UIMixin = {
 						<div style="font-size:11px;color:#666;line-height:1.25;margin-top:4px;">${c.ngBonus || ''}</div>
 					</div>
 					<div style="text-align:center;margin-top:10px"><button class="choose-class" data-class="${c.id}" style="padding:6px 12px;font-size:0.9em;"${allowed ? '' : ' disabled'}>${t('select_button')}</button></div>
-				`;
+				`);
 				grid.appendChild(card);
 			});
 		};
@@ -955,10 +959,10 @@ const UIMixin = {
 				card.innerHTML = `
 					<div class='bloodline-header'>
 						<span class='bloodline-star'>★</span>
-						<div class='bloodline-name'>${o.name}</div>
+						<div class='bloodline-name'>${(typeof Bloodline !== 'undefined' && Bloodline.getName) ? Bloodline.getName(o) : o.name}</div>
 						<div style='margin-left:auto'><span class='bloodline-tier tier-${o.tier}'>${tierText}</span></div>
 					</div>
-					<div class="small" style='margin:8px 0'>${o.description}</div>
+					<div class="small" style='margin:8px 0'>${(typeof Bloodline !== 'undefined' && Bloodline.getDesc) ? Bloodline.getDesc(o) : o.description}</div>
 					<div style="text-align:center;margin-top:8px"><button class="choose-bl">${t('select_button')}</button></div>`;
 				card.querySelector('.choose-bl').addEventListener('click', () => {
 					try { 
