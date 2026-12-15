@@ -4333,11 +4333,11 @@ body {
 
 #explore-map-col .board-map-frame {
     aspect-ratio: auto;
-    height: 168px;
+    height: 210px;
 }
 
 body.is-in-battle #explore-map-col .board-map-frame {
-    height: 128px;
+    height: 160px;
 }
 
 #explore-map-col .board-progress-footer {
@@ -4457,12 +4457,12 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
 }
 
 .battle-stage-wrap {
-    max-width: 330px;
+    max-width: 460px;
     padding: 3px;
 }
 
 #battle-stage-canvas {
-    max-height: 116px;
+    max-height: none;
     object-fit: contain;
 }
 
@@ -4639,7 +4639,7 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
     }
 
     body.is-in-battle #explore-map-col .board-map-frame {
-        height: 80px;
+        height: 110px;
     }
 
     #explore-map-col .board-progress-footer {
@@ -4723,14 +4723,14 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
     }
 
     .battle-stage-wrap {
-        max-width: 264px;
+        max-width: 340px;
         margin: 0 auto 1px auto;
         padding: 2px;
         border-radius: 6px;
     }
 
     #battle-stage-canvas {
-        max-height: 82px;
+        max-height: 160px;
         object-fit: contain;
     }
 
@@ -5044,18 +5044,18 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
     filter: drop-shadow(0 0 1px rgba(40, 8, 44, 0.9));
 }
 
-/* Desktop reels: exact 1-symbol window (inner height = 82px) */
+/* Desktop reels: exact 1-symbol window (inner height = 66px) */
 .reel {
-    width: 88px;
-    height: 88px;
+    width: 72px;
+    height: 72px;
     border: 3px solid #d4af37;
     box-sizing: border-box;
     background: #ffffff;
 }
 
 .symbol {
-    height: 82px;
-    line-height: 82px;
+    height: 66px;
+    line-height: 66px;
     width: 100%;
     background: #ffffff;
     display: flex;
