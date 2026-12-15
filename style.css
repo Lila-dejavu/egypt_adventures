@@ -4840,58 +4840,57 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
     gap: 0;
 }
 
-/* Unopened tiles: warm semi-opaque sand veil concealing painted landmarks underneath */
+/* Unopened tiles: 45% dark translucent mist — terrain dimly visible, landmarks blurred/concealed */
 .board-cell.is-unopened {
-    background: linear-gradient(180deg, rgba(224, 198, 152, 0.93) 0%, rgba(200, 170, 120, 0.96) 100%);
-    border: 1px solid rgba(124, 88, 38, 0.38);
-    border-radius: 2px;
-    box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.35);
-    backdrop-filter: blur(2.5px);
-    -webkit-backdrop-filter: blur(2.5px);
+    background: rgba(20, 12, 5, 0.45);
+    border: 0.5px solid rgba(255, 240, 200, 0.22);
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: blur(3.5px);
+    -webkit-backdrop-filter: blur(3.5px);
 }
 
 .board-cell.is-unopened.is-reachable {
-    background: linear-gradient(180deg, rgba(238, 216, 172, 0.88) 0%, rgba(218, 190, 138, 0.92) 100%);
-    border: 1px dashed rgba(46, 196, 108, 0.72);
-    box-shadow: inset 0 0 6px rgba(46, 245, 124, 0.22);
+    background: rgba(20, 12, 5, 0.36);
+    border: 1px dashed rgba(86, 245, 148, 0.68);
+    box-shadow: inset 0 0 6px rgba(46, 245, 124, 0.18);
 }
 
 .board-cell.is-unopened.is-reachable:hover {
-    background: linear-gradient(180deg, rgba(246, 232, 192, 0.86) 0%, rgba(226, 202, 148, 0.90) 100%);
+    background: rgba(20, 12, 5, 0.26);
     border-color: #2ef57c;
 }
 
 .board-map-wrap.is-pyramid-mode .board-cell.is-unopened {
-    background: linear-gradient(180deg, rgba(64, 42, 22, 0.94) 0%, rgba(42, 26, 12, 0.97) 100%);
-    border-color: rgba(168, 114, 48, 0.38);
-    box-shadow: inset 0 1px 0 rgba(255, 210, 140, 0.14);
+    background: rgba(12, 7, 3, 0.50);
+    border: 0.5px solid rgba(255, 224, 160, 0.18);
+    box-shadow: none;
+    backdrop-filter: blur(3.5px);
+    -webkit-backdrop-filter: blur(3.5px);
 }
 
 .board-map-wrap.is-pyramid-mode .board-cell.is-unopened.is-reachable {
-    background: linear-gradient(180deg, rgba(84, 56, 30, 0.90) 0%, rgba(58, 36, 18, 0.94) 100%);
-    border-color: rgba(46, 245, 124, 0.7);
+    background: rgba(12, 7, 3, 0.38);
+    border-color: rgba(86, 245, 148, 0.68);
 }
 
-/* Opened tiles: bright lit sandstone road slabs connecting seamlessly */
+/* Opened tiles: mist cleared completely, full-brightness underlying map revealed */
 .board-cell.is-opened {
-    background:
-        repeating-linear-gradient(90deg, transparent 0px, transparent 10px, rgba(165, 116, 42, 0.08) 10px, rgba(165, 116, 42, 0.08) 11px),
-        linear-gradient(180deg, #fff2cc 0%, #ebd08c 55%, #d6ad5c 100%);
-    border: 1.5px solid #8a5c1b;
-    border-radius: 3px;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 252, 238, 0.92),
-        inset 0 -1.5px 0 rgba(128, 82, 22, 0.42),
-        0 0 5px rgba(255, 226, 142, 0.32);
+    background: rgba(255, 244, 208, 0.06);
+    border: 1px solid rgba(232, 184, 74, 0.72);
+    border-radius: 2px;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: inset 0 0 6px rgba(255, 236, 168, 0.28);
     z-index: 2;
 }
 
 .board-map-wrap.is-pyramid-mode .board-cell.is-opened {
-    background: linear-gradient(180deg, #e5be82 0%, #c6914c 58%, #a67234 100%);
-    border-color: #6b4116;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 232, 186, 0.55),
-        inset 0 -1.5px 0 rgba(68, 38, 12, 0.52);
+    background: rgba(255, 214, 140, 0.08);
+    border-color: rgba(240, 168, 56, 0.72);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: inset 0 0 6px rgba(255, 196, 90, 0.25);
 }
 
 .board-cell.is-opened.conn-up    { border-top-color: transparent; border-top-left-radius: 0; border-top-right-radius: 0; }
@@ -4900,14 +4899,15 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
 .board-cell.is-opened.conn-right { border-right-color: transparent; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 
 .board-cell.is-current .board-cell-icon {
-    opacity: 0.42;
+    opacity: 0.35;
 }
 
-/* Active green highlight frame + hero mini-icon */
+/* Active green highlight frame + enlarged 80% hero mini-icon */
 .board-cursor {
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow: visible;
     border: 2.5px solid #2ef57c;
     background: rgba(46, 245, 124, 0.14);
     box-shadow:
@@ -4917,13 +4917,13 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
 }
 
 .board-cursor-hero {
-    height: 92%;
-    width: auto;
-    max-width: 88%;
+    width: 80%;
+    height: 80%;
     object-fit: contain;
+    transform: scale(1.25);
     pointer-events: none;
     image-rendering: pixelated;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 3px rgba(46, 245, 124, 0.65));
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 4px rgba(46, 245, 124, 0.7));
 }
 
 /* ===================================================================
