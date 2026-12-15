@@ -56,27 +56,24 @@
     };
 
     // Per-weapon right-hand overlay calibration table (128x128 weapon sprites)
-    // dx, dy: palm anchor relative to (player.x, player.y)
-    // scale: uniform render scale on 320x160 canvas
-    // rot: radians clockwise around palm anchor
-    // gripX, gripY: grip pixel in raw 128x128 weapon PNG placed at hero's palm
+    // Calibrated for hero target height = 64px (40% of 160px canvas) so grip sits cleanly on hand & never covers face
     const WEAPON_OFFSET = {
-        0:  { dx: 30, dy: -46, scale: 0.34, rot: Math.PI, gripX: 94, gripY: 34 }, // 短劍
-        1:  { dx: 30, dy: -46, scale: 0.36, rot: 0,       gripX: 30, gripY: 96 }, // 彎刀
-        2:  { dx: 29, dy: -42, scale: 0.42, rot: -0.20,   gripX: 50, gripY: 74 }, // 黃金權杖
-        3:  { dx: 29, dy: -44, scale: 0.46, rot: 0.12,    gripX: 48, gripY: 80 }, // 長矛
-        4:  { dx: 26, dy: -48, scale: 0.62, rot: 2.02,    gripX: 46, gripY: 46 }, // 弓箭 (longbow two-hand draw)
-        5:  { dx: 29, dy: -42, scale: 0.44, rot: -0.22,   gripX: 50, gripY: 74 }, // 法杖
-        6:  { dx: 30, dy: -46, scale: 0.32, rot: Math.PI, gripX: 82, gripY: 46 }, // 匕首
-        7:  { dx: 30, dy: -45, scale: 0.40, rot: -0.10,   gripX: 36, gripY: 94 }, // 戰斧
-        8:  { dx: 29, dy: -46, scale: 0.38, rot: 0.25,    gripX: 48, gripY: 96 }, // 雙刀
-        9:  { dx: 30, dy: -46, scale: 0.44, rot: 0,       gripX: 28, gripY: 98 }, // 火焰劍
-        10: { dx: 30, dy: -46, scale: 0.44, rot: 0,       gripX: 28, gripY: 98 }, // 冰霜劍
-        11: { dx: 30, dy: -46, scale: 0.44, rot: 0,       gripX: 28, gripY: 98 }, // 雷電劍
-        12: { dx: 28, dy: -44, scale: 0.34, rot: 0,       gripX: 64, gripY: 64 }, // 聖甲蟲盾
-        13: { dx: 29, dy: -45, scale: 0.36, rot: 0.22,    gripX: 64, gripY: 96 }, // 安卡法器
-        14: { dx: 30, dy: -52, scale: 0.30, rot: 0,       gripX: 64, gripY: 64 }, // 荷魯斯之眼
-        15: { dx: 30, dy: -46, scale: 0.46, rot: 0,       gripX: 28, gripY: 98 }  // 最終神劍
+        0:  { dx: 23, dy: -33, scale: 0.27, rot: Math.PI, gripX: 94, gripY: 34 }, // 短劍
+        1:  { dx: 23, dy: -33, scale: 0.28, rot: 0.08,    gripX: 30, gripY: 96 }, // 彎刀
+        2:  { dx: 24, dy: -31, scale: 0.32, rot: 0.16,    gripX: 44, gripY: 82 }, // 黃金權杖
+        3:  { dx: 24, dy: -32, scale: 0.35, rot: 0.20,    gripX: 48, gripY: 80 }, // 長矛
+        4:  { dx: 21, dy: -35, scale: 0.46, rot: 2.02,    gripX: 46, gripY: 46 }, // 弓箭
+        5:  { dx: 24, dy: -31, scale: 0.33, rot: 0.18,    gripX: 44, gripY: 84 }, // 法杖 (星辰法杖)
+        6:  { dx: 23, dy: -33, scale: 0.25, rot: Math.PI, gripX: 82, gripY: 46 }, // 匕首
+        7:  { dx: 23, dy: -33, scale: 0.31, rot: 0.06,    gripX: 36, gripY: 94 }, // 戰斧
+        8:  { dx: 23, dy: -33, scale: 0.29, rot: 0.25,    gripX: 48, gripY: 96 }, // 雙刀
+        9:  { dx: 23, dy: -33, scale: 0.33, rot: 0.06,    gripX: 28, gripY: 98 }, // 火焰劍
+        10: { dx: 23, dy: -33, scale: 0.33, rot: 0.06,    gripX: 28, gripY: 98 }, // 冰霜劍
+        11: { dx: 23, dy: -33, scale: 0.33, rot: 0.06,    gripX: 28, gripY: 98 }, // 雷電劍
+        12: { dx: 22, dy: -32, scale: 0.27, rot: 0,       gripX: 64, gripY: 64 }, // 聖甲蟲盾
+        13: { dx: 24, dy: -32, scale: 0.29, rot: 0.24,    gripX: 64, gripY: 96 }, // 安卡法器
+        14: { dx: 24, dy: -37, scale: 0.24, rot: 0,       gripX: 64, gripY: 64 }, // 荷魯斯之眼
+        15: { dx: 23, dy: -33, scale: 0.35, rot: 0.06,    gripX: 28, gripY: 98 }  // 最終神劍
     };
 
     function resolveWeaponSpriteIndex(weapon) {
@@ -91,7 +88,7 @@
         if (type === 'bow') return 4;
 
         if (type === 'staff') {
-            if (name.includes('星辰')) return 14;
+            if (name.includes('星辰')) return 5; // 法杖（非荷魯斯之眼）
             if (name.includes('伊西斯')) return 13;
             if (name.includes('賢者') || name.includes('托特')) return 2;
             return 5;
@@ -1400,34 +1397,42 @@
             }
 
             // Resolve player & enemy sprites/bounds before drawing shadows so shadows align dead-center under feet
+            // Phase 4 proportions: Hero = 70-75% of normal enemy, Mini-Boss/Boss = 1.4-1.6x Hero, shared GROUND_Y & scaled shadows
             const pEntry = getPlayerSprite(this.state.playerClass);
             const pSprite = pEntry.img;
             const pIsAi = (pSprite instanceof HTMLImageElement);
             const pBounds = pEntry.key ? AI_SPRITE_BOUNDS[pEntry.key] : null;
-            const pTargetH = Math.round(H * 0.55); // ~55% of canvas height (88px)
+            const pTargetH = Math.round(H * 0.40); // 64px hero height
             const pScale = pIsAi
                 ? (pTargetH / ((pBounds && pBounds.visH) || pSprite.naturalHeight || 256))
-                : 2;
+                : 1.6;
             const pBottomPad = (pIsAi && pBounds) ? (pBounds.bottomPad * pScale) : 0;
 
             const eEntry = getEnemySprite(this.state.enemyType, this.state.enemySpriteIndex);
             const eSprite = eEntry.img;
             const eIsAi = (eSprite instanceof HTMLImageElement);
             const eBounds = eEntry.key ? AI_SPRITE_BOUNDS[eEntry.key] : null;
-            const eTargetH = Math.round(H * 0.50); // ~50% of canvas height (80px)
+            const enemyTier = this.state.enemyType || 'monster';
+            const eRatio = enemyTier === 'boss' ? 1.58
+                : enemyTier === 'mini_boss' ? 1.48
+                : enemyTier === 'elite' ? 1.40
+                : 1.36; // hero = 64/87 ≈ 73.5% of normal enemy
+            const eTargetH = Math.round(pTargetH * eRatio);
             const eScale = eIsAi
                 ? (eTargetH / ((eBounds && eBounds.visH) || eSprite.naturalHeight || 128))
-                : (this.state.enemyType === 'boss' ? 2.2 : 2);
+                : (enemyTier === 'boss' ? 2.5 : enemyTier === 'mini_boss' ? 2.3 : 2.1);
             const eBottomPad = (eIsAi && eBounds) ? (eBounds.bottomPad * eScale) : 0;
 
-            // 2. Ground shadows (semi-transparent black ovals dead-center under feet, shrink with jump height)
+            // 2. Ground shadows (semi-transparent black ovals dead-center under feet, scale with entity size & jump height)
             const pShadowX = this.player.x + (pIsAi && pBounds ? pBounds.footOffsetX * pScale : 0);
-            const pShadowRx = (pIsAi && pBounds) ? Math.max(18, Math.round(pBounds.footHalfW * pScale * 1.02)) : 24;
-            this._drawShadow(ctx, pShadowX, Math.max(0, GROUND_Y - this.player.y), pShadowRx, 4.5, this.player.alpha);
+            const pShadowRx = (pIsAi && pBounds) ? Math.max(14, Math.round(pBounds.footHalfW * pScale * 1.02)) : 18;
+            const pShadowRy = Math.max(3, Math.round(pTargetH * 0.055));
+            this._drawShadow(ctx, pShadowX, Math.max(0, GROUND_Y - this.player.y), pShadowRx, pShadowRy, this.player.alpha);
 
             const eShadowX = this.enemy.x + (eIsAi && eBounds ? eBounds.footOffsetX * eScale : 0);
-            const eShadowRx = (eIsAi && eBounds) ? Math.max(18, Math.round(eBounds.footHalfW * eScale * 1.02)) : 24;
-            this._drawShadow(ctx, eShadowX, Math.max(0, GROUND_Y - this.enemy.y), eShadowRx, 4.5, this.enemy.alpha);
+            const eShadowRx = (eIsAi && eBounds) ? Math.max(16, Math.round(eBounds.footHalfW * eScale * 1.02)) : 24;
+            const eShadowRy = Math.max(3.5, Math.round(eTargetH * 0.055));
+            this._drawShadow(ctx, eShadowX, Math.max(0, GROUND_Y - this.enemy.y), eShadowRx, eShadowRy, this.enemy.alpha);
 
             // 3. Light pillars behind entities
             for (const pil of this.pillars) {

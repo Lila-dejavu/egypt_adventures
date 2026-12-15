@@ -364,9 +364,9 @@ const UIMixin = {
 		const armText = this.player.equipment.armor ? this.formatItem(this.player.equipment.armor) : noneText;
 		const amuText = this.player.equipment.amulet ? this.formatItem(this.player.equipment.amulet) : noneText;
 
-		html += `<div class="equip-slot-line">${this._spriteIcon('item_11.png')}${t('weapon')}: ${weapText} <button class="unequip-inline" data-slot="weapon">${t('unequip')}</button> <button class="open-equip-inline" data-slot="weapon">${t('equip')}</button></div>`;
-		html += `<div class="equip-slot-line">${this._spriteIcon('item_12.png')}${t('armor')}: ${armText} <button class="unequip-inline" data-slot="armor">${t('unequip')}</button> <button class="open-equip-inline" data-slot="armor">${t('equip')}</button></div>`;
-		html += `<div class="equip-slot-line">${this._spriteIcon('item_01.png')}${t('amulet')}: ${amuText} <button class="unequip-inline" data-slot="amulet">${t('unequip')}</button> <button class="open-equip-inline" data-slot="amulet">${t('equip')}</button></div>`;
+		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_11.png')}${t('weapon')}: ${weapText}</span><span class="equip-slot-actions"><button class="unequip-inline" data-slot="weapon">${t('unequip')}</button><button class="open-equip-inline" data-slot="weapon">${t('equip')}</button></span></div>`;
+		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_12.png')}${t('armor')}: ${armText}</span><span class="equip-slot-actions"><button class="unequip-inline" data-slot="armor">${t('unequip')}</button><button class="open-equip-inline" data-slot="armor">${t('equip')}</button></span></div>`;
+		html += `<div class="equip-slot-line"><span class="equip-slot-text">${this._spriteIcon('item_01.png')}${t('amulet')}: ${amuText}</span><span class="equip-slot-actions"><button class="unequip-inline" data-slot="amulet">${t('unequip')}</button><button class="open-equip-inline" data-slot="amulet">${t('equip')}</button></span></div>`;
 
 		// Show set bonus (2pc = 50%, 3pc = 100%, any rarity)
 		const setBonus = this.getActiveSetBonus();

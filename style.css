@@ -5043,3 +5043,80 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
         border-width: 2px;
     }
 }
+
+/* ===================================================================
+   PHASE 4: STABLE EQUIP ROWS (NO WRAP DRIFT) & HORIZONTAL BAG BUTTONS
+   =================================================================== */
+
+/* Loadout panel: keep each equip row single-line so equipping never shifts height */
+.loadout-panel .equip-row {
+    min-width: 0;
+}
+
+.loadout-panel .equip-label {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.4;
+    min-height: 1.4em;
+    max-width: 100%;
+}
+
+.loadout-panel .equip-buttons {
+    flex-wrap: nowrap;
+}
+
+.loadout-panel .equip-buttons button {
+    white-space: nowrap;
+    word-break: keep-all;
+    flex-shrink: 0;
+}
+
+/* Equipment / Inventory modal: prevent vertical button text stacking */
+#equipment-panel .equip-slot-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+
+#equipment-panel .equip-slot-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#equipment-panel .equip-slot-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+#equipment-panel .equip-slot-line button,
+#equipment-panel .equip-inv-top button,
+#equipment-panel #close-equip {
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+    writing-mode: horizontal-tb !important;
+    flex-shrink: 0 !important;
+    min-width: 48px;
+    padding: 4px 10px;
+}
+
+#equipment-panel .equip-inv-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#equipment-panel .equip-inv-top > span {
+    flex: 1 1 auto;
+    min-width: 0;
+    word-break: break-word;
+}
