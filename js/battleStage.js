@@ -40,7 +40,7 @@
         enemy_01:      'images/sprites/enemy_01.png', // 法老衛士
         enemy_02:      'images/sprites/enemy_02.png', // 木乃伊
         enemy_03:      'images/sprites/enemy_03.png', // 巨蠍
-        enemy_04:      'images/sprites/enemy_04.png', // 眼鏡蛇
+        enemy_04:      'images/sprites/enemy_04.png?v=20261216-42', // 眼鏡蛇
         enemy_05:      'images/sprites/enemy_05.png', // 骷髏將軍
         enemy_06:      'images/sprites/enemy_06.png', // 阿努比斯
         enemy_07:      'images/sprites/enemy_07.png', // 法老幽靈

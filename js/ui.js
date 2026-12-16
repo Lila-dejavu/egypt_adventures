@@ -682,6 +682,7 @@ const UIMixin = {
 
 		backdrop.appendChild(panel);
 		document.body.appendChild(backdrop);
+		panel.scrollTop = 0;
 
 		// Bind choice button events
 		const choiceBtns = panel.querySelectorAll('.story-choice-btn');
@@ -784,6 +785,7 @@ const UIMixin = {
 
 		backdrop.appendChild(panel);
 		document.body.appendChild(backdrop);
+		panel.scrollTop = 0;
 
 		const btn = panel.querySelector('.story-continue-btn');
 		btn.addEventListener('click', () => {
