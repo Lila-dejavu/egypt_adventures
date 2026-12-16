@@ -37,21 +37,21 @@
         amulet_pendant_05: 'images/sprites/amulet_pendant_05.png', // 力量
         amulet_pendant_06: 'images/sprites/amulet_pendant_06.png', // 守護
         enemy_00:      'images/sprites/enemy_00.png', // 荷魯斯裁決者 (mini_boss)
-        enemy_01:      'images/sprites/enemy_01.png', // 法老衛士
-        enemy_02:      'images/sprites/enemy_02.png', // 木乃伊
+        enemy_01:      'images/sprites/enemy_01.png?v=20261216-43', // 法老衛士
+        enemy_02:      'images/sprites/enemy_02.png?v=20261216-43', // 木乃伊
         enemy_03:      'images/sprites/enemy_03.png', // 巨蠍
         enemy_04:      'images/sprites/enemy_04.png?v=20261216-42', // 眼鏡蛇
-        enemy_05:      'images/sprites/enemy_05.png', // 骷髏將軍
-        enemy_06:      'images/sprites/enemy_06.png', // 阿努比斯
-        enemy_07:      'images/sprites/enemy_07.png', // 法老幽靈
-        enemy_08:      'images/sprites/enemy_08.png', // 石像守衛
-        enemy_09:      'images/sprites/enemy_09.png', // 盜墓賊首領
-        enemy_10:      'images/sprites/enemy_10.png', // 火元素
+        enemy_05:      'images/sprites/enemy_05.png?v=20261216-43', // 骷髏將軍
+        enemy_06:      'images/sprites/enemy_06.png?v=20261216-43', // 阿努比斯
+        enemy_07:      'images/sprites/enemy_07.png?v=20261216-43', // 法老幽靈
+        enemy_08:      'images/sprites/enemy_08.png?v=20261216-43', // 石像守衛
+        enemy_09:      'images/sprites/enemy_09.png?v=20261216-43', // 盜墓賊首領
+        enemy_10:      'images/sprites/enemy_10.png?v=20261216-43', // 火元素
         enemy_11:      'images/sprites/enemy_11.png', // 暗影祭司
-        enemy_12:      'images/sprites/enemy_12.png', // 獅身獸
-        enemy_13:      'images/sprites/enemy_13.png', // 鱷魚神
-        enemy_14:      'images/sprites/enemy_14.png', // 暗影翼魔
-        enemy_15:      'images/sprites/enemy_15.png', // 最終法老 (boss)
+        enemy_12:      'images/sprites/enemy_12.png?v=20261216-43', // 獅身獸
+        enemy_13:      'images/sprites/enemy_13.png?v=20261216-43', // 鱷魚神
+        enemy_14:      'images/sprites/enemy_14.png?v=20261216-43', // 暗影翼魔
+        enemy_15:      'images/sprites/enemy_15.png?v=20261216-43', // 最終法老 (boss)
         weapon_00:     'images/sprites/weapon_00.png', // 短劍
         weapon_01:     'images/sprites/weapon_01.png', // 彎刀
         weapon_02:     'images/sprites/weapon_02.png', // 黃金權杖
