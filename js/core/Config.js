@@ -74,14 +74,7 @@ const Config = {
         BLACK_MARKET_PRICE_RANGE: 880,  // max = min + range
         BLACK_MARKET_ITEMS_COUNT: 3,
 
-        // Rarity weights for black market
-        RARITY_WEIGHTS: [
-            { r: 'common', w: 40 },
-            { r: 'rare', w: 30 },
-            { r: 'excellent', w: 20 },
-            { r: 'epic', w: 8 },
-            { r: 'legendary', w: 2 }
-        ]
+        // Rarity weights: EquipmentSystem.DROP_WEIGHTS (single authority)
     },
 
     // XP and leveling constants (from GameState.js)

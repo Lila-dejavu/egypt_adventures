@@ -117,6 +117,10 @@
         if (typeof weapon.spriteIndex === 'number' && weapon.spriteIndex >= 0 && weapon.spriteIndex <= 23) {
             return weapon.spriteIndex;
         }
+        if (weapon.spriteKey) {
+            const m = /^weapon_(\d+)$/.exec(weapon.spriteKey);
+            if (m) return parseInt(m[1], 10);
+        }
         const type = weapon.type;
         const name = weapon.name || '';
 
@@ -153,12 +157,14 @@
 
     function resolveArmorSpriteIndex(armor) {
         if (!armor) return null;
+        if (armor.spriteKey) { const m = /^armor_(\d+)$/.exec(armor.spriteKey); if (m) return parseInt(m[1], 10); }
         const idx = ARMOR_SPRITE_INDEX[armor.name || ''];
         return (typeof idx === 'number') ? idx : null;
     }
 
     function resolveAmuletPendantIndex(amulet) {
         if (!amulet) return null;
+        if (amulet.spriteKey) { const m = /^amulet_pendant_(\d+)$/.exec(amulet.spriteKey); if (m) return parseInt(m[1], 10); }
         const idx = AMULET_PENDANT_INDEX[amulet.name || ''];
         return (typeof idx === 'number') ? idx : null;
     }

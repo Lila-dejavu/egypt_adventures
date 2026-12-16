@@ -47,8 +47,7 @@ const StoryEvents = {
                     this.player.potions += 2;
                     showMessage(t('strangerGiftPotions'));
                 } else {
-                    const item = ITEMS[Math.floor(Math.random() * ITEMS.length)];
-                    const newItem = Object.assign({}, item, { rarity: 'rare' });
+                    const newItem = generateItem('fine', this.difficulty);
                     this.player.inventory.push(newItem);
                     showMessage(`${t('strangerGiftItem')} ${this.formatItem(newItem)} ${t('strangerSmoke')}`);
                 }
@@ -140,7 +139,7 @@ const StoryEvents = {
                 this.player.gold += goldReward;
 
                 if (Math.random() < 0.7) {
-                    const quality = Math.random() < 0.3 ? 'epic' : 'rare';
+                    const quality = Math.random() < 0.3 ? 'epic' : 'fine';
                     const item = generateItem(quality, this.difficulty);
                     this.player.inventory.push(item);
                     showMessage(`✨ 獲得 ${goldReward} 金幣 和 ${item.name}（${(typeof this._getRarityText === 'function') ? this._getRarityText(item.rarity) : item.rarity}）！`);
@@ -305,7 +304,7 @@ const StoryEvents = {
                 const goldReward = Math.floor(250 * this.difficulty * (1 + Math.random()));
                 this.player.gold += goldReward;
 
-                const quality = Math.random() < 0.4 ? 'epic' : 'excellent';
+                const quality = Math.random() < 0.4 ? 'epic' : 'rare';
                 const item = generateItem(quality, this.difficulty);
                 this.player.inventory.push(item);
 
@@ -352,7 +351,7 @@ const StoryEvents = {
                             
                             const itemCount = 2 + Math.floor(Math.random() * 2);
                             for (let i = 0; i < itemCount; i++) {
-                                const rarity = Math.random() < 0.4 ? 'epic' : 'excellent';
+                                const rarity = Math.random() < 0.4 ? 'epic' : 'rare';
                                 const item = generateItem(rarity, this.difficulty);
                                 this.player.inventory.push(item);
                                 showMessage(`⚔️ 獲得：${this.formatItem(item)}！`);
@@ -369,7 +368,7 @@ const StoryEvents = {
                             this.player.gold += gold;
                             showMessage(`💰 獲得 ${gold} 金幣。`);
                             
-                            const item = generateItem('rare', this.difficulty);
+                            const item = generateItem('fine', this.difficulty);
                             this.player.inventory.push(item);
                             showMessage(`⚔️ 獲得：${this.formatItem(item)}`);
                         } else {
@@ -392,7 +391,7 @@ const StoryEvents = {
                             showMessage(`📖 從墓碑銘文中學到了知識：經驗值 +${xp}！`);
                             
                             if (Math.random() < 0.5) {
-                                const item = generateItem('rare', this.difficulty);
+                                const item = generateItem('fine', this.difficulty);
                                 this.player.inventory.push(item);
                                 showMessage(`🎁 亡靈感激地回贈：${this.formatItem(item)}`);
                             }
@@ -479,7 +478,7 @@ const StoryEvents = {
                                 showMessage('🍀 財運大增：金幣幸運 +3！');
                             } else if (wishResult < 0.7) {
                                 showMessage('⚔️ 古井認可了你的誠意！');
-                                const item = generateItem(Math.random() < 0.4 ? 'epic' : 'excellent', this.difficulty);
+                                const item = generateItem(Math.random() < 0.4 ? 'epic' : 'rare', this.difficulty);
                                 this.player.inventory.push(item);
                                 showMessage(`從井底浮現了寶物：${this.formatItem(item)}！`);
                                 
@@ -516,7 +515,7 @@ const StoryEvents = {
                             
                             const itemCount = 2;
                             for (let i = 0; i < itemCount; i++) {
-                                const item = generateItem(Math.random() < 0.3 ? 'epic' : 'excellent', this.difficulty);
+                                const item = generateItem(Math.random() < 0.3 ? 'epic' : 'rare', this.difficulty);
                                 this.player.inventory.push(item);
                                 showMessage(`⚔️ 發現古代寶物：${this.formatItem(item)}！`);
                             }
@@ -567,13 +566,9 @@ const StoryEvents = {
                         const findRoll = Math.random();
                         if (findRoll < 0.4) {
                             showMessage('⚔️ 你找到了一件保存完好的傳奇武器！');
-                            const weaponPool = (typeof ITEMS !== 'undefined') ? ITEMS.filter(it => it.slot === 'weapon') : [];
-                            const baseW = weaponPool.length ? weaponPool[Math.floor(Math.random() * weaponPool.length)] : null;
                             const rarityW = Math.random() < 0.3 ? 'legendary' : 'epic';
-                            const weapon = (baseW && typeof cloneItem === 'function')
-                                ? cloneItem(baseW, rarityW)
-                                : generateItem(rarityW, this.difficulty);
-                            weapon.slot = 'weapon';
+                            const weapon = generateItem(rarityW, this.difficulty, false,
+                                { slot: 'weapon', bandBonus: 1 });
                             this.player.inventory.push(weapon);
                             showMessage(`獲得：${this.formatItem(weapon)}！`);
                             
@@ -582,7 +577,7 @@ const StoryEvents = {
                             showMessage('🛡️ 你找到了一些還能使用的裝備...');
                             const itemCount = 1 + Math.floor(Math.random() * 2);
                             for (let i = 0; i < itemCount; i++) {
-                                const item = generateItem(Math.random() < 0.5 ? 'rare' : 'excellent', this.difficulty);
+                                const item = generateItem(Math.random() < 0.5 ? 'fine' : 'rare', this.difficulty);
                                 this.player.inventory.push(item);
                                 showMessage(`獲得：${this.formatItem(item)}`);
                             }
@@ -612,7 +607,7 @@ const StoryEvents = {
                         showMessage(`📖 從英靈的記憶中學習：經驗值 +${xp}！`);
                         
                         if (Math.random() < 0.5) {
-                            const item = generateItem(Math.random() < 0.4 ? 'epic' : 'excellent', this.difficulty);
+                            const item = generateItem(Math.random() < 0.4 ? 'epic' : 'rare', this.difficulty);
                             this.player.inventory.push(item);
                             showMessage(`🎁 英靈贈予了遺物：${this.formatItem(item)}！`);
                         }
@@ -741,7 +736,7 @@ const StoryEvents = {
                             this.player.gold += gold;
                             showMessage(`💰 夢中預見了寶藏位置：獲得 ${gold} 金幣！`);
                             
-                            const item = generateItem(Math.random() < 0.5 ? 'excellent' : 'rare', this.difficulty);
+                            const item = generateItem(Math.random() < 0.5 ? 'rare' : 'fine', this.difficulty);
                             this.player.inventory.push(item);
                             showMessage(`⚔️ 醒來時發現身邊出現了：${this.formatItem(item)}！`);
                         } else {

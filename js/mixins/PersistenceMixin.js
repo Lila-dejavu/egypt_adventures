@@ -92,7 +92,7 @@ const PersistenceMixin = {
 		const enemyCopy = JSON.parse(JSON.stringify(this.enemy || {}));
 
 		return {
-			saveVersion: 2,
+			saveVersion: 3,
 			player: playerCopy,
 			enemy: enemyCopy,
 			inBattle: !!this.inBattle,
@@ -108,6 +108,8 @@ const PersistenceMixin = {
 			pyramidMaxSteps: this.pyramidMaxSteps || 8,
 			normalMapSteps: desertStep,
 			hasEncounteredCaravanRest: !!this.hasEncounteredCaravanRest,
+			pyramidSeenThisMap: !!this.pyramidSeenThisMap,
+			pyramidDeadlineStep: this.pyramidDeadlineStep || 38,
 			// Persist NG+ / clear flags so UI can reflect unlocks on new game
 			cleared: this.cleared || false,
 			clearedRuns: this.clearedRuns || 0,
@@ -166,6 +168,12 @@ const PersistenceMixin = {
 		this.pyramidSteps = this.inPyramid ? restoredPyrStep : 0;
 		this.normalMapSteps = restoredStation;
 		this.hasEncounteredCaravanRest = !!data.hasEncounteredCaravanRest;
+		this.pyramidSeenThisMap = !!data.pyramidSeenThisMap;
+		this.pyramidDeadlineStep = (typeof data.pyramidDeadlineStep === 'number' && data.pyramidDeadlineStep >= 12)
+			? Math.min(38, Math.floor(data.pyramidDeadlineStep)) : 38;
+		// Equipment rebuild migration: totals preserved, rarity by strength
+		this._migratedItemCount = (typeof EquipmentSystem !== 'undefined')
+			? EquipmentSystem.migratePlayer(this.player) : 0;
 
 		// Restore NG+ / clear flags if present
 		this.cleared = data.cleared || false;
@@ -276,6 +284,15 @@ const PersistenceMixin = {
 
 			// Update UI (stats, equipment, bloodline, battle stage, progress)
 			this.updateStatus();
+			if (this._migratedItemCount > 0) {
+				const lang0 = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+				showMessage(lang0 === 'en'
+					? '🛠️ Equipment updated: rarity colours are back to the usual order (green below blue). Your gear keeps its strength.'
+					: lang0 === 'fr'
+					? '🛠️ Équipement mis à jour : les couleurs de rareté reviennent à l\'ordre habituel (vert sous bleu). Votre équipement garde sa puissance.'
+					: '🛠️ 裝備系統更新：稀有度顏色回到慣例（綠低於藍），你的裝備強度不變。');
+				this._migratedItemCount = 0;
+			}
 			const saveDate = new Date(data.timestamp || Date.now());
 			const loc = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
 			showMessage(t('loadSuccess', { time: saveDate.toLocaleString(loc) }));

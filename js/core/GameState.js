@@ -69,7 +69,13 @@ const GameState = {
             inBattle: false,
             inPyramid: false,
             inShop: false,
-            hasEncounteredCaravanRest: false
+            hasEncounteredCaravanRest: false,
+            // Pyramid entrance guarantee: weight unchanged, but if the
+            // entrance has not appeared by pyramidDeadlineStep (<=38) it is
+            // forced on all directions that step, so every map sees it
+            // before step 39. Reset per map.
+            pyramidSeenThisMap: false,
+            pyramidDeadlineStep: 28 + Math.floor(Math.random() * 11) // 28-38
             ,
             // New: new-game+ / playthrough tracking
             cleared: false,       // whether player has completed at least one full run

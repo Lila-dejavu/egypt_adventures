@@ -4,7 +4,7 @@
 /**
  * Shops mixin - methods to be attached to Game prototype
  * Dependencies: showMessage (global), t (global - i18n),
- *               ITEMS, QUALITY_BONUS, PYRAMID_AFFIXES (from data.js),
+ *               EquipmentSystem,
  *               cloneItem (from EnemyGenerator.js), Utils (from Utils.js),
  *               Config (from Config.js), DOMRefs (from DOMRefs.js)
  */
@@ -27,11 +27,13 @@ const ShopsMixin = {
 		// Generate random offerings using centralized config
 		const offers = [];
 		for (let i = 0; i < Config.SHOP.BLACK_MARKET_ITEMS_COUNT; i++) {
-			const base = ITEMS[Math.floor(Math.random()*ITEMS.length)];
-			const r = Utils.pickWeightedRarity(Config.SHOP.RARITY_WEIGHTS);
-			const o = cloneItem(base, r);
-			// Randomize price: completely random, doesn't reveal quality
-			o.price = Config.SHOP.BLACK_MARKET_PRICE_MIN + Math.floor(Math.random() * Config.SHOP.BLACK_MARKET_PRICE_RANGE);
+			const r = EquipmentSystem.pickRarity(EquipmentSystem.DROP_WEIGHTS.blackMarket);
+			const o = EquipmentSystem.generate(r, {
+				difficulty: this.difficulty || 1, mapSteps: this.map_steps || 0,
+				player: this.player, origin: 'black_market' });
+			// Blind price inside the valuation band (0.85x-1.75x); trading-post
+			// sell is 0.75x valuation, so buy->sell can never profit.
+			o.price = EquipmentSystem.blackMarketPrice(o);
 			offers.push(o);
 		}
 
@@ -70,7 +72,8 @@ const ShopsMixin = {
 
 				// Deduct gold and add to inventory (no stat changes until equipped)
 				game.player.gold -= offer.price;
-				game.addItemToInventory(Object.assign({}, offer));
+				const bought = Object.assign({}, offer); delete bought.price;
+				game.addItemToInventory(bought);
 				showMessage(t('purchasedItemMsg', { name: typeof localizeTerm === 'function' ? localizeTerm(offer.name) : offer.name, price: offer.price, gold: game.player.gold }));
 
 				panel._purchased += 1;
@@ -211,32 +214,17 @@ const ShopsMixin = {
 				const item = entry.item;
 				const isEquipped = entry.isEquipped;
 
-				// Calculate sell price based on rarity
-				let basePrice = 20;
-				if (item.rarity === 'rare') basePrice = 80;
-				else if (item.rarity === 'excellent') basePrice = 130;
-				else if (item.rarity === 'epic') basePrice = 200;
-				else if (item.rarity === 'legendary') basePrice = 500;
-
-				// Adjust price based on attributes
-				if (item.atk) basePrice += item.atk * 5;
-				if (item.def) basePrice += item.def * 5;
-				if (item.max_hp_bonus) basePrice += item.max_hp_bonus * 2;
-
-				const rarityColor = item.rarity === 'legendary' ? '#e67e22' :
-					(item.rarity === 'epic' ? '#9b59b6' :
-					(item.rarity === 'excellent' ? '#2ecc71' :
-					(item.rarity === 'rare' ? '#3498db' : '#95a5a6')));
-
+				const basePrice = EquipmentSystem.sellPrice(item);
+				const rarityColor = EquipmentSystem.rarityColor(item.rarity);
 				// Equipped indicator
 				const equippedBadge = isEquipped ?
 					`<span style="background: #27ae60; color: white; padding: 1px 5px; border-radius: 3px; font-size: 0.7em; margin-left: 5px;">${t('equipped')}</span>` : '';
 
 				// Data attribute: use slot for equipped, idx for inventory
 				const dataAttr = isEquipped ? `data-slot="${entry.slot}"` : `data-idx="${entry.idx}"`;
-				const nextEnhanceCost = Math.floor(100 * Math.pow(1.6, item.enhanceLevel || 0));
+				const nextEnhanceCost = EquipmentSystem.enhanceCost(item.enhanceLevel || 0);
 				const nextEnhanceTarget = (item.enhanceLevel || 0) + 1;
-				const nextEnhanceRate = nextEnhanceTarget <= 3 ? 100 : Math.round(Math.max(0.05, 1 - (nextEnhanceTarget - 3) * 0.12) * 100);
+				const nextEnhanceRate = Math.round(EquipmentSystem.enhanceRate(nextEnhanceTarget) * 100);
 				const rarityText = (typeof game._getRarityText === 'function') ? game._getRarityText(item.rarity) : item.rarity;
 
 				html += `
@@ -285,47 +273,37 @@ const ShopsMixin = {
 					}
 					if (!item) return;
 
-					// Set base attributes for enhancement calculation
-					if (typeof item._enhance_base_atk === 'undefined') item._enhance_base_atk = item.atk || 0;
-					if (typeof item._enhance_base_def === 'undefined') item._enhance_base_def = item.def || 0;
-
 					const currentLevel = item.enhanceLevel || 0;
 					const targetLevel = currentLevel + 1;
-
-					// Calculate cost (grows with level)
-					const cost = Math.floor(100 * Math.pow(1.6, currentLevel));
+					const cost = EquipmentSystem.enhanceCost(currentLevel);
 					if (game.player.gold < cost) {
 						showMessage(`❌ ${t('notEnoughGold')}（${t('enhanceBtn')} ${cost} ${t('gold')}）`);
 						return;
 					}
-
 					game.player.gold -= cost;
 					document.getElementById('tp-gold').textContent = game.player.gold;
-
-					// Success rate: 1-3 guaranteed; 4-12 decreasing (min 5%)
-					let success = false;
-					if (targetLevel <= 3) {
-						success = true;
-					} else {
-						const prob = Math.max(0.05, 1 - (targetLevel - 3) * 0.12);
-						success = Math.random() < prob;
+					const success = Math.random() < EquipmentSystem.enhanceRate(targetLevel);
+					// Stateful stats before, so an equipped amulet's luck/hp delta
+					// is synced to the player exactly once.
+					const stateful = ['luck_gold','luck_combat','max_hp_bonus','stamina_bonus','mana_bonus'];
+					const before = {}; stateful.forEach(k => { before[k] = Number(item[k]) || 0; });
+					item.enhanceLevel = success ? targetLevel : Math.max(0, currentLevel - 1);
+					EquipmentSystem.syncItemStats(item); // main stat only, no cross-slot stats
+					if (slot && item._appliedStats) {
+						stateful.forEach(k => {
+							const d = (Number(item[k]) || 0) - before[k];
+							if (!d) return;
+							item._appliedStats[k] = (item._appliedStats[k] || 0) + d;
+							if (k === 'luck_gold') game.player.luck_gold = Math.max(0, (game.player.luck_gold || 0) + d);
+							if (k === 'luck_combat') game.player.luck_combat = Math.max(0, (game.player.luck_combat || 0) + d);
+							if (k === 'max_hp_bonus') { game.player.max_hp = Math.max(1, (game.player.max_hp || 100) + d); game.player.hp = Math.min(game.player.max_hp, game.player.hp); }
+							if (k === 'stamina_bonus') { game.player.max_stamina = Math.max(1, (game.player.max_stamina || 50) + d); game.player.stamina = Math.min(game.player.max_stamina, game.player.stamina); }
+							if (k === 'mana_bonus') { game.player.max_mana = Math.max(0, (game.player.max_mana || 0) + d); game.player.mana = Math.min(game.player.max_mana, game.player.mana || 0); }
+						});
 					}
-
-					const atkPer = 2;
-					const defPer = 1;
-
-					if (success) {
-						item.enhanceLevel = targetLevel;
-						item.atk = (item._enhance_base_atk || 0) + item.enhanceLevel * atkPer;
-						item.def = (item._enhance_base_def || 0) + item.enhanceLevel * defPer;
-						showMessage(t('enhanceSuccessMsg', { name: typeof localizeTerm === 'function' ? localizeTerm(item.name) : item.name, level: item.enhanceLevel, cost, gold: game.player.gold }));
-					} else {
-						item.enhanceLevel = Math.max(0, currentLevel - 1);
-						item.atk = (item._enhance_base_atk || 0) + item.enhanceLevel * atkPer;
-						item.def = (item._enhance_base_def || 0) + item.enhanceLevel * defPer;
-						showMessage(t('enhanceFailedMsg', { name: typeof localizeTerm === 'function' ? localizeTerm(item.name) : item.name, level: item.enhanceLevel, cost, gold: game.player.gold }));
-					}
-
+					showMessage(t(success ? 'enhanceSuccessMsg' : 'enhanceFailedMsg',
+						{ name: typeof localizeTerm === 'function' ? localizeTerm(item.name) : item.name,
+						  level: item.enhanceLevel, cost, gold: game.player.gold }));
 					updateInventory();
 					game.updateStatus();
 				});

@@ -4,7 +4,7 @@
 /**
  * Battle mixin - methods to be attached to Game prototype
  * Dependencies: showMessage (global), MusicSystem (global), App (global),
- *               SYMBOLS, ITEMS, QUALITY_BONUS, PYRAMID_AFFIXES (from data.js),
+ *               SYMBOLS, EquipmentSystem,
  *               genEnemyName (from enemyNames.js)
  */
 const BattleMixin = {
@@ -1201,91 +1201,58 @@ const BattleMixin = {
 	 * @private
 	 */
 	_handleLootDrop(pyramidMultiplier, enemyTypeMultiplier) {
-		let dropped = null;
-		// Record every dropped item for the map-end summary (boss drops included)
 		const recordDrop = (item) => {
 			if (!item || !item.name) return;
 			this._mapSummary = this._mapSummary || { battlesWon: 0, goldEarned: 0, expEarned: 0, droppedItems: [] };
 			this._mapSummary.droppedItems.push(item.name);
 		};
+		const ctx = {
+			difficulty: this.difficulty || 1,
+			mapSteps: this.inPyramid ? (this.normalMapSteps || 0) : (this.map_steps || 0),
+			player: this.player, origin: this.inPyramid ? 'pyramid' : 'battle'
+		};
+		const drop = (weights, opts) => {
+			const rarity = EquipmentSystem.pickRarity(weights);
+			if (rarity === 'common' && !(opts && opts.allowCommon)) return null;
+			const item = EquipmentSystem.generate(rarity, Object.assign({}, ctx, opts || {}));
+			this.addItemToInventory(item); recordDrop(item);
+			return item;
+		};
+		const W = EquipmentSystem.DROP_WEIGHTS;
 
 		if (this.inPyramid) {
-			// Pyramid rewards: guaranteed drop on elite/mini_boss/boss, 75% on normal pyramid enemies
 			const isToughPyramid = enemyTypeMultiplier >= 2;
+			const isBoss = enemyTypeMultiplier >= 5;
 			const dropCount = isToughPyramid ? 1 : (Math.random() < 0.75 ? 1 : 0);
-			if (dropCount > 0) {
-				showMessage(`🔺 金字塔寶藏！掉落 ${dropCount} 件套裝裝備`);
-			} else {
-				showMessage(`🔺 金字塔寶藏...但這次沒有額外掉落`);
-			}
+			showMessage(dropCount > 0
+				? `🔺 金字塔寶藏！掉落 ${dropCount} 件套裝裝備`
+				: `🔺 金字塔寶藏...但這次沒有額外掉落`);
 			for (let i = 0; i < dropCount; i++) {
-				// Weights correspond to [common, rare, excellent, epic, legendary]
-				const pyramidWeights = isToughPyramid ? [0, 15, 25, 35, 25] : [10, 30, 25, 25, 10];
-				let targetRarity = Utils.pickWeightedRarity(pyramidWeights);
-				const candidateItems = ITEMS.filter(it => it.slot);
-				if (candidateItems.length > 0) {
-					const baseItem = candidateItems[Math.floor(Math.random() * candidateItems.length)];
-					dropped = cloneItem(baseItem, targetRarity, true);
-					this.addItemToInventory(dropped); recordDrop(dropped);
-				}
+				// Set drops target incomplete sets/slots (collection goal);
+				// the pyramid boss guarantees the closest-to-complete set.
+				drop(isToughPyramid ? W.pyramidTough : W.pyramid,
+					{ isPyramid: true, bandBonus: 1, bossDrop: isBoss, allowCommon: true });
+			}
+			return;
+		}
+		if (enemyTypeMultiplier === 5) {
+			const dropCount = 2 + Math.floor(Math.random() * 3);
+			showMessage(`👑 終極頭目掉落 ${dropCount} 件裝備！`);
+			for (let i = 0; i < dropCount; i++) drop(W.boss, { bandBonus: 1 });
+		} else if (enemyTypeMultiplier === 3) {
+			const dropCount = 1 + Math.floor(Math.random() * 2);
+			showMessage(`💎 小頭目掉落 ${dropCount} 件裝備！`);
+			for (let i = 0; i < dropCount; i++) drop(W.mini_boss, { allowCommon: true });
+		} else if (enemyTypeMultiplier === 2) {
+			if (Math.random() * 100 < 85) {
+				const dropCount = 1 + Math.floor(Math.random() * 2);
+				showMessage(`⚔️ 精英掉落 ${dropCount} 件裝備！`);
+				for (let i = 0; i < dropCount; i++) drop(W.elite, { allowCommon: true });
 			}
 		} else {
-			// Normal map drops (uses pickWeightedRarity from EnemyGenerator.js)
-			// Boss drops (very generous)
-			if (enemyTypeMultiplier === 5) {
-				const dropCount = 2 + Math.floor(Math.random() * 3); // 2-4 items
-				showMessage(`👑 終極頭目掉落 ${dropCount} 件裝備！`);
-				for (let i = 0; i < dropCount; i++) {
-					// Favor high rarities
-					const weights = [0,5,10,40,45];
-					const rarity = Utils.pickWeightedRarity(weights);
-					const baseItem = ITEMS[Math.floor(Math.random() * ITEMS.length)];
-					dropped = cloneItem(baseItem, rarity);
-					this.addItemToInventory(dropped); recordDrop(dropped);
-				}
-				return;
-			}
-			if (enemyTypeMultiplier === 3) { // mini_boss
-				const weights = [10,50,10,25,5];
-				const dropCount = 1 + Math.floor(Math.random() * 2);
-				showMessage(`💎 小頭目掉落 ${dropCount} 件裝備！`);
-				for (let i = 0; i < dropCount; i++) {
-					const rarity = Utils.pickWeightedRarity(weights);
-					const baseItem = ITEMS[Math.floor(Math.random() * ITEMS.length)];
-					dropped = cloneItem(baseItem, rarity);
-					this.addItemToInventory(dropped); recordDrop(dropped);
-				}
-			} else if (enemyTypeMultiplier === 2) { // elite
-				const weights = [15,40,15,20,10];
-				const dropCount = 1 + Math.floor(Math.random() * 2);
-				const dropRoll = Math.random() * 100;
-				const dropChance = 85;
-				console.log(`Elite drop check: roll=${dropRoll}, chance=${dropChance}, count=${dropCount}`);
-				if (dropRoll < dropChance) {
-					showMessage(`⚔️ 精英掉落 ${dropCount} 件裝備！`);
-					for (let i = 0; i < dropCount; i++) {
-						const rarity = Utils.pickWeightedRarity(weights);
-						const baseItem = ITEMS[Math.floor(Math.random() * ITEMS.length)];
-						dropped = cloneItem(baseItem, rarity);
-						this.addItemToInventory(dropped); recordDrop(dropped);
-						console.log(`Elite dropped item ${i+1}:`, dropped.name, rarity);
-					}
-				} else {
-					console.log('Elite drop failed:', dropRoll, '>=', dropChance);
-				}
-			} else {
-				// Normal enemy drops
-				const weights = [70,20,6,3,1];
-				const rollRarity = Utils.pickWeightedRarity(weights);
-				if (rollRarity !== 'common') {
-					const baseItem = ITEMS[Math.floor(Math.random()*ITEMS.length)];
-					dropped = cloneItem(baseItem, rollRarity);
-					this.addItemToInventory(dropped); recordDrop(dropped);
-				}
-			}
+			drop(W.normal);
 		}
 	},
-
 	/**
 	 * End battle and restore UI state
 	 * @private

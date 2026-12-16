@@ -84,7 +84,7 @@ const BranchHandlers = {
     },
 
     rare_item() {
-        const item = generateItem('rare', this.difficulty);
+        const item = generateItem('fine', this.difficulty);
         this.player.inventory.push(item);
         const itemDesc = (typeof this.formatItem === 'function') ? this.formatItem(item) : item.name;
         showMessage(`${t('branchRareItem')} 獲得：${itemDesc}（已放入背包）`);
@@ -100,7 +100,7 @@ const BranchHandlers = {
     hidden_treasure() {
         const goldGain = 100 * this.difficulty;
         this.player.gold += goldGain;
-        const treasure = generateItem('rare', this.difficulty);
+        const treasure = generateItem('fine', this.difficulty);
         this.player.inventory.push(treasure);
         const itemDesc = (typeof this.formatItem === 'function') ? this.formatItem(treasure) : treasure.name;
         showMessage(`${t('branchHiddenTreasure')} 金幣 +${goldGain}（目前 ${this.player.gold}），獲得：${itemDesc}`);
@@ -123,7 +123,7 @@ const BranchHandlers = {
     },
 
     divine_trial() {
-        const item = generateItem('excellent', this.difficulty);
+        const item = generateItem('rare', this.difficulty);
         this.player.inventory.push(item);
         const itemDesc = (typeof this.formatItem === 'function') ? this.formatItem(item) : item.name;
         showMessage(`${t('branchDivineTrial')} 獲得：${itemDesc}（已放入背包）`);

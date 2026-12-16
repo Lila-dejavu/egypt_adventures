@@ -88,6 +88,21 @@ const NavigationMixin = {
 			});
 		}
 
+		// Pyramid guarantee (weight 6/397 unchanged): if the entrance has
+		// not appeared yet and the deadline step is next, force it on all
+		// directions so the player cannot miss it by blind choice. Runs
+		// last so trading-post/bandit overrides cannot eat the guarantee;
+		// first-10-steps exclusion above still applies (deadline >= 28).
+		if (!this.inPyramid && !this.pyramidSeenThisMap) {
+			if (!this.pyramidDeadlineStep) this.pyramidDeadlineStep = 28 + Math.floor(Math.random() * 11);
+			const nextStep = (this.map_steps || 0) + 1;
+			if (nextStep >= Math.min(this.pyramidDeadlineStep, 38) && nextStep <= 39) {
+				Object.keys(directions).forEach(dir => {
+					directions[dir] = { main: 'pyramid', branches: [] };
+				});
+			}
+		}
+
 		this.currentDirections = directions;
 		return directions;
 	},
@@ -387,6 +402,8 @@ const NavigationMixin = {
 	
 	// Reset caravan rest tracking and per-map chain-event completion for new map
 	this.hasEncounteredCaravanRest = false;
+	this.pyramidSeenThisMap = false;
+	this.pyramidDeadlineStep = 28 + Math.floor(Math.random() * 11);
 	this._lastNonCombatEvent = null;
 	if (this.player && !this.player.bloodline) {
 		this.player._bloodlineObeliskTriggered = false;
@@ -423,6 +440,9 @@ const NavigationMixin = {
 			AdventureSystem.markCompleted(this, event);
 		}
 
+		if (event === 'pyramid') {
+			this.pyramidSeenThisMap = true;
+		}
 		// Special case: trading_post sets the guaranteed-shop flag
 		if (event === 'trading_post') {
 			this.hasEncounteredCaravanRest = true;

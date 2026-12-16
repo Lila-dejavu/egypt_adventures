@@ -56,24 +56,13 @@ const ExplorationEvents = {
             const result = Utils.pickWeightedOutcome(outcomes);
 
             if (result.type === 'equipment') {
-                const item = ITEMS[Math.floor(Math.random() * ITEMS.length)];
-                const rarities = ['common', 'rare', 'excellent', 'epic', 'legendary'];
-                const rarityWeights = [70, 20, 6, 3, 1];
-                let totalW = rarityWeights.reduce((s,w) => s + w, 0);
-                let rr = Math.random() * totalW;
-                let acc = 0;
-                let rarity = 'common';
-                for (let i = 0; i < rarities.length; i++) {
-                    acc += rarityWeights[i];
-                    if (rr < acc) { rarity = rarities[i]; break; }
-                }
-                const newItem = Object.assign({}, item, { rarity });
+                const rarity = EquipmentSystem.pickRarity(EquipmentSystem.DROP_WEIGHTS.normal);
+                const newItem = generateItem(rarity, this.difficulty);
                 this.addItemToInventory(newItem);
             } else if (result.type === 'gold_and_item') {
                 const gold = 50 + Math.floor(Math.random() * 100);
                 this.player.gold += gold;
-                const item = ITEMS[Math.floor(Math.random() * ITEMS.length)];
-                const newItem = Object.assign({}, item, { rarity: 'common' });
+                const newItem = generateItem('common', this.difficulty);
                 showMessage(`💰 你找到了 ${gold} 金幣。`);
                 this.addItemToInventory(newItem);
             } else if (result.type === 'gold') {
@@ -173,12 +162,11 @@ const ExplorationEvents = {
             const result = Utils.pickWeightedOutcome(outcomes);
 
             if (result.type === 'artifact') {
-                const item = ITEMS[Math.floor(Math.random() * ITEMS.length)];
                 const rarityRoll = Math.random();
                 let rarity = 'common';
                 if (rarityRoll < 0.15) rarity = 'epic';
-                else if (rarityRoll < 0.45) rarity = 'rare';
-                const newItem = Object.assign({}, item, { rarity });
+                else if (rarityRoll < 0.45) rarity = 'fine';
+                const newItem = generateItem(rarity, this.difficulty);
                 this.addItemToInventory(newItem);
             } else if (result.type === 'inscription') {
                 const mapMultiplier = Utils.getMapMultiplier(this.difficulty);
@@ -219,8 +207,7 @@ const ExplorationEvents = {
                 this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina + staminaGain);
                 showMessage(`HP +${hpGain}，體力 +${staminaGain}`);
             } else if (result.type === 'trade_items') {
-                const item = ITEMS[Math.floor(Math.random() * ITEMS.length)];
-                const newItem = Object.assign({}, item, { rarity: 'common' });
+                const newItem = generateItem('common', this.difficulty);
                 this.addItemToInventory(newItem);
             } else if (result.type === 'quest') {
                 const mapMultiplier = Utils.getMapMultiplier(this.difficulty);

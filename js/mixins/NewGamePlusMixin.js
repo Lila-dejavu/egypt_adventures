@@ -189,8 +189,7 @@ const NewGamePlusMixin = {
 
 		try {
 			const item = JSON.parse(carryoverData);
-			
-			// Add to inventory
+			if (typeof EquipmentSystem !== 'undefined') EquipmentSystem.migrateItem(item);
 			this.player.inventory.push(item);
 			
 			showMessage(t('ngPlusCarryoverReward', { item: this.formatItem(item) }));

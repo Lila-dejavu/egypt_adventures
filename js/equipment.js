@@ -19,9 +19,10 @@ const EquipmentMixin = {
 
 		for (const slot of slots) {
 			const it = this.player.equipment[slot];
-			if (it && it.isPyramid && it.affix) {
-				counts[it.affix] = (counts[it.affix] || 0) + 1;
-				if (!names[it.affix] && it.affixName) names[it.affix] = it.affixName;
+			const setId = it && (it.setId || (it.isPyramid ? it.affix : null));
+			if (setId) {
+				counts[setId] = (counts[setId] || 0) + 1;
+				if (!names[setId]) names[setId] = EquipmentSystem.setDisplayName(setId, 'zh-TW');
 			}
 		}
 
@@ -35,7 +36,7 @@ const EquipmentMixin = {
 		}
 		if (!bestAffix) return null;
 
-		const setBonus = SET_BONUSES[bestAffix];
+		const setBonus = EquipmentSystem.SET_BY_ID[bestAffix] && { name: EquipmentSystem.SET_BY_ID[bestAffix].setName['zh-TW'], names: EquipmentSystem.SET_BY_ID[bestAffix].setName, effects: EquipmentSystem.SET_BY_ID[bestAffix].effects };
 		if (!setBonus || !setBonus.effects) return null;
 
 		const mult = bestCount >= 3 ? 1.0 : 0.5;
@@ -154,6 +155,7 @@ const EquipmentMixin = {
 	 */
 	getItemSpritePath(it) {
 		if (!it) return 'images/sprites/item_09.png';
+		if (it.spriteKey) return `images/sprites/${it.spriteKey}.png`;
 		const n = it.name || '';
 		if (it.slot === 'weapon') {
 			if (typeof BattleStage !== 'undefined' && typeof BattleStage.resolveWeaponSpriteIndex === 'function') {
@@ -230,27 +232,18 @@ const EquipmentMixin = {
 		const colon = lang === 'zh-TW' ? '：' : ': ';
 		const attr = parts.length ? `${colon}${parts.join(sep)}` : '';
 
-		// Set color based on rarity
-		let color = '#333'; // common
-		if (it.rarity === 'legendary') color = '#e67e22';
-		else if (it.rarity === 'epic') color = '#9b59b6';
-		else if (it.rarity === 'excellent') color = '#2ecc71';
-		else if (it.rarity === 'rare') color = '#3498db';
-
-		// Display localized item name and pyramid affix
-		const locName = (typeof localizeTerm === 'function') ? localizeTerm(it.name) : it.name;
-		let displayName = locName;
-		if (it.isPyramid && it.affixName) {
-			const locAffix = (typeof localizeTerm === 'function') ? localizeTerm(it.affixName) : it.affixName;
-			displayName = `<span style="color: ${it.affixColor};">${locAffix}</span>${locName}`;
-		}
+		const color = EquipmentSystem.rarityColor(it.rarity);
+		const lang2 = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+		const displayName = EquipmentSystem.displayName(it, lang2,
+			(typeof localizeTerm === 'function') ? localizeTerm : null);
 
 		const iconPath = this.getItemSpritePath(it);
 		const iconFallback = it.slot === 'armor' ? 'images/sprites/item_12.png'
 			: it.slot === 'amulet' ? 'images/sprites/item_01.png'
 			: 'images/sprites/item_11.png';
 		const iconHtml = `<img class="item-sprite-icon" src="${iconPath}" alt="" onerror="this.onerror=null;this.src='${iconFallback}'">`;
-		return `${iconHtml}<span style="color: ${color}; font-weight: bold;">${displayName}</span>${attr}`;
+		const power = (typeof it.powerScore === 'number') ? ` <small style="color:#888;">⚡${Math.round(it.powerScore)}</small>` : '';
+		return `${iconHtml}<span style="color: ${color}; font-weight: bold;">${displayName}</span>${power}${attr}`;
 	},
 
 	/**
@@ -311,9 +304,8 @@ const EquipmentMixin = {
 		if (!opts.silent) {
 			const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
 			const locName = (typeof localizeTerm === 'function') ? localizeTerm(item.name) : (item.name || '');
-			const fullName = (item.isPyramid && item.affixName)
-				? `${typeof localizeTerm === 'function' ? localizeTerm(item.affixName) : item.affixName}${locName}`
-				: locName;
+			const fullName = EquipmentSystem.displayName(item, lang,
+				(typeof localizeTerm === 'function') ? localizeTerm : null);
 			const msg = lang === 'en' ? `Obtained ${fullName}, added to bag.`
 				: lang === 'fr' ? `Obtenu : ${fullName}, ajouté au sac.`
 				: `獲得${fullName}，已放入背包。`;

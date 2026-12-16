@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 	window.showMessage = showMessage;
 
 	// SYMBOLS, SYMBOL_WEIGHTS, pickWeightedSymbol, getSymbolHeight, getHighlightTop 已移至 js/data.js
-	// ITEMS, QUALITY_BONUS, PYRAMID_AFFIXES, SET_BONUSES 已移至 js/data.js
+	// ITEMS in js/data.js; equipment authority in js/equipmentSystem.js
 	// genEnemyName 已移至 js/enemyNames.js
 
 	// populateReels moved to js/slotMachine.js - module initialized above

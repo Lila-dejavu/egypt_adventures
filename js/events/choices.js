@@ -49,7 +49,7 @@ const ChoiceEvents = {
                             this.player.gold += gold;
                             showMessage(`💰 在廢墟中搜尋時，你發現了 ${gold} 金幣！`);
                             if (Math.random() < 0.6) {
-                                const item = generateItem(Math.random() < 0.3 ? 'rare' : 'common', this.difficulty);
+                                const item = generateItem(Math.random() < 0.3 ? 'fine' : 'common', this.difficulty);
                                 this.player.inventory.push(item);
                                 showMessage(`⚔️ 還找到了 ${this.formatItem(item)}！`);
                             }
@@ -214,7 +214,7 @@ const ChoiceEvents = {
                             showMessage(t('evt_js_events_choices_js_289'));
                             const giftRoll = Math.random();
                             if (giftRoll < 0.4) {
-                                const item = generateItem(Math.random() < 0.4 ? 'rare' : 'common', this.difficulty);
+                                const item = generateItem(Math.random() < 0.4 ? 'fine' : 'common', this.difficulty);
                                 this.player.inventory.push(item);
                                 showMessage(t('evt_js_events_choices_js_294').replace('${this.formatItem(item)}', this.formatItem(item)));
                             } else {
@@ -284,7 +284,7 @@ const ChoiceEvents = {
                                 this.player.gold += goldReturn;
                                 showMessage(`💎 月神慷慨地回饋你 ${goldReturn} 金幣！`);
                             } else if (rewardType < 0.7) {
-                                const item = generateItem(Math.random() < 0.5 ? 'epic' : 'rare', this.difficulty);
+                                const item = generateItem(Math.random() < 0.5 ? 'epic' : 'fine', this.difficulty);
                                 this.player.inventory.push(item);
                                 showMessage(`⚔️ 月神賜予你一件珍貴的裝備：${this.formatItem(item)}！`);
                             } else {
@@ -300,7 +300,7 @@ const ChoiceEvents = {
                         const takeRoll = Math.random();
                         if (takeRoll < 0.3) {
                             showMessage('🎉 沒有觸發任何機關！');
-                            const item = generateItem(Math.random() < 0.6 ? 'rare' : 'epic', this.difficulty);
+                            const item = generateItem(Math.random() < 0.6 ? 'fine' : 'epic', this.difficulty);
                             this.player.inventory.push(item);
                             const gold = 80 + Math.floor(Math.random() * 120);
                             this.player.gold += gold;
@@ -309,7 +309,7 @@ const ChoiceEvents = {
                             this.generateDirectionHints();
                         } else if (takeRoll < 0.6) {
                             showMessage('⚠️ 祭壇的守護魔法觸發了！');
-                            const item = generateItem('rare', this.difficulty);
+                            const item = generateItem('fine', this.difficulty);
                             this.player.inventory.push(item);
                             showMessage(`⚔️ 你拿到了 ${this.formatItem(item)}`);
                             const curse = 20 + Math.floor(Math.random() * 15);
@@ -354,7 +354,7 @@ const ChoiceEvents = {
 
                         const itemCount = 1 + (Math.random() < 0.5 ? 1 : 0);
                         for (let i = 0; i < itemCount; i++) {
-                            const rarity = Math.random() < 0.3 ? 'rare' : 'common';
+                            const rarity = Math.random() < 0.3 ? 'fine' : 'common';
                             const item = generateItem(rarity, this.difficulty);
                             this.player.inventory.push(item);
                             showMessage(`⚔️ 找到了 ${this.formatItem(item)}！`);
@@ -403,7 +403,7 @@ const ChoiceEvents = {
                             const gold = 150;
                             this.player.gold += gold;
                             showMessage(`💰 倖存者感激地給了你 ${gold} 金幣作為酬謝。`);
-                            const item = generateItem(Math.random() < 0.5 ? 'rare' : 'excellent', this.difficulty);
+                            const item = generateItem(Math.random() < 0.5 ? 'fine' : 'rare', this.difficulty);
                             this.player.inventory.push(item);
                             showMessage(`🎁 還送給你一件珍貴物品：${this.formatItem(item)}！`);
                             const xp = 80 + Math.floor(Math.random() * 40);
@@ -468,12 +468,12 @@ const ChoiceEvents = {
                             this.player.max_stamina += 30;
                             this.player.stamina = Math.min(this.player.max_stamina, this.player.stamina + 30);
                             showMessage('💪 力量湧入身體：最大體力 +30！');
-                            const item = generateItem(Math.random() < 0.6 ? 'rare' : 'epic', this.difficulty);
+                            const item = generateItem(Math.random() < 0.6 ? 'fine' : 'epic', this.difficulty);
                             if (item.slot === 'weapon') {
                                 this.player.inventory.push(item);
                                 showMessage(`⚔️ 獲得武器：${this.formatItem(item)}！`);
                             } else {
-                                const weapon = generateItem('rare', this.difficulty);
+                                const weapon = generateItem('fine', this.difficulty);
                                 weapon.slot = 'weapon';
                                 this.player.inventory.push(weapon);
                                 showMessage(`⚔️ 獲得武器：${this.formatItem(weapon)}！`);
@@ -514,7 +514,7 @@ const ChoiceEvents = {
                         
                         const moonRoll = Math.random();
                         if (moonRoll < 0.5) {
-                            const item = generateItem(Math.random() < 0.4 ? 'epic' : 'excellent', this.difficulty);
+                            const item = generateItem(Math.random() < 0.4 ? 'epic' : 'rare', this.difficulty);
                             this.player.inventory.push(item);
                             showMessage(`🎁 月神贈予：${this.formatItem(item)}！`);
                         }
@@ -540,7 +540,7 @@ const ChoiceEvents = {
                             
                             const itemCount = 2 + Math.floor(Math.random() * 2);
                             for (let i = 0; i < itemCount; i++) {
-                                const rarity = Math.random() < 0.3 ? 'epic' : (Math.random() < 0.6 ? 'excellent' : 'rare');
+                                const rarity = Math.random() < 0.3 ? 'epic' : (Math.random() < 0.6 ? 'rare' : 'fine');
                                 const item = generateItem(rarity, this.difficulty);
                                 this.player.inventory.push(item);
                                 showMessage(`⚔️ 獲得：${this.formatItem(item)}！`);
@@ -558,7 +558,7 @@ const ChoiceEvents = {
                             this.player.gold += gold;
                             showMessage(`💰 獲得 ${gold} 金幣！`);
                             
-                            const item = generateItem(Math.random() < 0.5 ? 'excellent' : 'rare', this.difficulty);
+                            const item = generateItem(Math.random() < 0.5 ? 'rare' : 'fine', this.difficulty);
                             this.player.inventory.push(item);
                             showMessage(`⚔️ 獲得：${this.formatItem(item)}！`);
                             
@@ -647,7 +647,7 @@ const ChoiceEvents = {
                         this.player.luck_combat += 2;
                         showMessage('⏰ 時間祝福：戰鬥幸運 +2！');
                         
-                        const item = generateItem(Math.random() < 0.5 ? 'excellent' : 'rare', this.difficulty);
+                        const item = generateItem(Math.random() < 0.5 ? 'rare' : 'fine', this.difficulty);
                         this.player.inventory.push(item);
                         showMessage(`⚔️ 獲得：${this.formatItem(item)}！`);
                         
@@ -734,7 +734,7 @@ const ChoiceEvents = {
                             this.player.luck_combat += 2;
                             showMessage('⚡ 精靈之力：戰鬥幸運 +2！');
                             
-                            const item = generateItem(Math.random() < 0.4 ? 'epic' : 'excellent', this.difficulty);
+                            const item = generateItem(Math.random() < 0.4 ? 'epic' : 'rare', this.difficulty);
                             this.player.inventory.push(item);
                             showMessage(`⚔️ 精靈還贈予了一件寶物：${this.formatItem(item)}！`);
                         } else {
@@ -766,7 +766,7 @@ const ChoiceEvents = {
                             
                             const itemCount = 1;
                             for (let i = 0; i < itemCount; i++) {
-                                const item = generateItem(Math.random() < 0.4 ? 'excellent' : 'rare', this.difficulty);
+                                const item = generateItem(Math.random() < 0.4 ? 'rare' : 'fine', this.difficulty);
                                 this.player.inventory.push(item);
                                 showMessage(`⚔️ 獲得：${this.formatItem(item)}！`);
                             }
@@ -807,7 +807,7 @@ const ChoiceEvents = {
                         
                         const wisdomRoll = Math.random();
                         if (wisdomRoll < 0.6) {
-                            const item = generateItem(Math.random() < 0.3 ? 'epic' : 'excellent', this.difficulty);
+                            const item = generateItem(Math.random() < 0.3 ? 'epic' : 'rare', this.difficulty);
                             this.player.inventory.push(item);
                             showMessage(`🎁 精靈額外贈予：${this.formatItem(item)}！`);
                         }
@@ -853,7 +853,7 @@ const ChoiceEvents = {
                         showMessage('🥋 武術精通：戰鬥幸運 +2！');
                         
                         if (Math.random() < 0.5) {
-                            const weapon = generateItem(Math.random() < 0.4 ? 'epic' : 'excellent', this.difficulty);
+                            const weapon = generateItem(Math.random() < 0.4 ? 'epic' : 'rare', this.difficulty);
                             weapon.slot = 'weapon';
                             this.player.inventory.push(weapon);
                             showMessage(`⚔️ 在典籍中找到了古代武器：${this.formatItem(weapon)}！`);
@@ -881,7 +881,7 @@ const ChoiceEvents = {
                         showMessage('🛡️ 學會了魔法護盾：獲得 40 點護盾！');
                         
                         if (Math.random() < 0.6) {
-                            const item = generateItem(Math.random() < 0.3 ? 'epic' : 'excellent', this.difficulty);
+                            const item = generateItem(Math.random() < 0.3 ? 'epic' : 'rare', this.difficulty);
                             this.player.inventory.push(item);
                             showMessage(`🎁 卷軸中藏著寶物：${this.formatItem(item)}！`);
                         }
@@ -906,7 +906,7 @@ const ChoiceEvents = {
                         
                         const itemCount = 1 + Math.floor(Math.random() * 2);
                         for (let i = 0; i < itemCount; i++) {
-                            const rarity = Math.random() < 0.3 ? 'epic' : (Math.random() < 0.6 ? 'excellent' : 'rare');
+                            const rarity = Math.random() < 0.3 ? 'epic' : (Math.random() < 0.6 ? 'rare' : 'fine');
                             const item = generateItem(rarity, this.difficulty);
                             this.player.inventory.push(item);
                             showMessage(`⚔️ 尋獲古代遺物：${this.formatItem(item)}！`);

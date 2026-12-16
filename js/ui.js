@@ -373,14 +373,27 @@ const UIMixin = {
 	 * @returns {string} Localized rarity name
 	 */
 	_getRarityText(rarity) {
-		const rarityKeys = {
-			'common': { 'zh-TW': '普通', 'en': 'Common', 'fr': 'Commun' },
-			'rare': { 'zh-TW': '稀有', 'en': 'Rare', 'fr': 'Rare' },
-			'excellent': { 'zh-TW': '優秀', 'en': 'Excellent', 'fr': 'Excellent' },
-			'epic': { 'zh-TW': '史詩', 'en': 'Epic', 'fr': 'Épique' },
-			'legendary': { 'zh-TW': '傳說', 'en': 'Legendary', 'fr': 'Légendaire' }
-		};
-		return rarityKeys[rarity]?.[currentLanguage] || rarityKeys[rarity]?.['zh-TW'] || rarity;
+		return EquipmentSystem.rarityName(rarity,
+			(typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW');
+	},
+	// Pyramid set collection progress (collection goal): distinct slots owned
+	// per god set, missing slots named. Shown in bag + pyramid entrance.
+	_formatSetProgress() {
+		const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+		const title = lang === 'en' ? 'Pyramid set collection'
+			: lang === 'fr' ? 'Collection des ensembles de la pyramide' : '金字塔套裝收集';
+		const slotName = (k) => t(k) !== k ? t(k) : k;
+		const rows = EquipmentSystem.setProgress(this.player).map(p => {
+			const name = EquipmentSystem.setDisplayName(p.setId, lang);
+			const missing = p.missing.length
+				? ` (${lang === 'en' ? 'missing' : lang === 'fr' ? 'manque' : '缺'}: ${p.missing.map(slotName).join(lang === 'zh-TW' ? '、' : ', ')})`
+				: ` ✓`;
+			return `<div style="display:flex;justify-content:space-between;gap:8px;">
+				<span style="color:${p.set.color};font-weight:bold;">${name}</span>
+				<span>${p.count}/3${missing}</span></div>`;
+		}).join('');
+		return `<div style="background:#fff8e6;border:1px solid #d4a855;border-radius:6px;padding:8px;margin:8px 0;">
+			<strong>🔺 ${title}</strong>${rows}</div>`;
 	},
 
 	/**
@@ -420,6 +433,7 @@ const UIMixin = {
 			html += `<hr/><div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 10px; border-radius: 6px; color: white; margin: 8px 0;"><strong>⚡ ${t('setBonus')} (${setBonus.pieces}/3): ${bonusTitle}</strong><br/>${statsSummary}</div>`;
 		}
 
+		html += this._formatSetProgress();
 		const bagPotionDesc = (typeof App !== 'undefined' && typeof App.getPotionDescription === 'function')
 			? App.getPotionDescription()
 			: '藥水：倒下時自動消耗一瓶，滿血復活，平常不需要自己使用。';
@@ -771,6 +785,7 @@ const UIMixin = {
 					return `✦ ${t('xp')} x${xpMult.toFixed(1)}<br>✦ ${t('gold')} x${goldMult.toFixed(1)}<br>`;
 				})()}
 			</div>
+			${this._formatSetProgress()}
 			<div style="display: flex; gap: 12px; justify-content: center; margin-top: 20px;">
 				<button id="pyramid-enter-btn" style="
 					padding: 12px 24px;

@@ -403,7 +403,7 @@
 
 							if (rewardId === 'treasure') {
 								game.player.gold += goldReward;
-								const rarity = Math.random() < 0.35 ? 'epic' : 'rare';
+								const rarity = Math.random() < 0.35 ? 'epic' : 'fine';
 								const dropped = AdventureSystem.grantItem(game, rarity);
 								effects.push({ text: `💰 +${goldReward}`, tone: 'gold' });
 								effects.push({ text: `⚔️ ${dropped.label}`, tone: 'mystic' });
@@ -850,7 +850,7 @@
 								game.addXP(xp);
 								game.player.max_hp += 12;
 								game.player.hp = game.player.max_hp;
-								const dropped = AdventureSystem.grantItem(game, karma >= 2 ? 'epic' : 'rare');
+								const dropped = AdventureSystem.grantItem(game, karma >= 2 ? 'epic' : 'fine');
 								AdventureSystem.addKarma(game, 1);
 								effects.push({ text: L({ 'zh-TW': '❤️ 最大生命 +12 並全滿', 'en': '❤️ +12 Max HP & Full Heal', 'fr': '❤️ +12 PV max & Soin complet' }), tone: 'good' });
 								effects.push({ text: `⭐ +${xp} XP`, tone: 'gold' });
@@ -1054,7 +1054,7 @@
 						if (Math.random() * 100 < luckPct) {
 							const gold = 130 + Math.floor((game.difficulty || 1) * 40);
 							game.player.gold += gold;
-							const dropped = AdventureSystem.grantItem(game, 'rare');
+							const dropped = AdventureSystem.grantItem(game, 'fine');
 							showMessage(`🕯️ ${L({ 'zh-TW': `青藍燈籠引領你找到了 ${gold} 金幣與秘寶！`, 'en': `The blue lantern led you to ${gold} Gold and a relic!`, 'fr': `La lanterne bleue vous a mené à ${gold} Or et une relique !` })}`);
 							game.showStoryOutcome({
 								icon: '✨',
@@ -1162,7 +1162,7 @@
 									'fr': 'L\'ombre des ailes d\'Horus traverse le miroir d\'eau tandis qu\'une ardeur guerrière vous envahit !'
 								});
 							} else {
-								const rarity = Math.random() < 0.4 ? 'epic' : 'rare';
+								const rarity = Math.random() < 0.4 ? 'epic' : 'fine';
 								const dropped = AdventureSystem.grantItem(game, rarity);
 								AdventureSystem.addKarma(game, 1);
 								AdventureSystem.scheduleFollowup(game, 'followup_oracle_miracle', 5);
@@ -1257,7 +1257,7 @@
 								'fr': '✨ La prêtresse s\'incline : « Une âme en harmonie avec les astres : l\'oracle s\'ouvre gratuitement à vous ! »'
 							}));
 						} else if (choiceId === 'warrior_challenge') {
-							const dropped = AdventureSystem.grantItem(game, 'rare');
+							const dropped = AdventureSystem.grantItem(game, 'fine');
 							game.player.shield = (game.player.shield || 0) + 30;
 							showMessage(`⚔️ ${L({ 'zh-TW': `戰士試煉開始！你先獲得 ${dropped.label} 與 +30 護盾！`, 'en': `Warrior trial begins! Claimed ${dropped.label} & +30 Shield!`, 'fr': `Épreuve du Guerrier ! Reçu ${dropped.label} & +30 Bouclier !` })}`);
 							game.showStoryOutcome({
@@ -1312,7 +1312,7 @@
 			const gold = 180 + Math.floor((game.difficulty || 1) * 50);
 			game.player.gold += gold;
 			game.player.potions = (game.player.potions || 0) + 2;
-			const dropped = AdventureSystem.grantItem(game, Math.random() < 0.45 ? 'epic' : 'rare');
+			const dropped = AdventureSystem.grantItem(game, Math.random() < 0.45 ? 'epic' : 'fine');
 
 			showMessage(`🐪 ${L({ 'zh-TW': '【命運迴響】曾被你救助的努比亞商隊追上來重謝你！', 'en': '[Fate Echo] The Nubian caravan you aided catches up with generous gifts!', 'fr': '[Écho du destin] La caravane nubienne que vous avez aidée vous rattrape !' })}`);
 			game.showStoryOutcome({

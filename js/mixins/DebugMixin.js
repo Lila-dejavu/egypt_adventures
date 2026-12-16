@@ -1,6 +1,6 @@
 // ===== Debug Module =====
 // Handles debug panel and cheat functions
-// Dependencies: showMessage (global), DOMRefs (global), ITEMS (from data.js), QUALITY_BONUS (from data.js)
+// Dependencies: showMessage (global), DOMRefs (global), ITEMS (from data.js), EquipmentSystem
 
 /**
  * Debug system - provides debug panel and cheat functions
@@ -443,33 +443,13 @@ const DebugSystem = {
 		});
 
 		document.getElementById('debug-add-item').addEventListener('click', () => {
-			const item = ITEMS[Math.floor(Math.random() * ITEMS.length)];
-			const rarities = ['common', 'rare', 'excellent', 'epic', 'legendary'];
+			const rarities = EquipmentSystem.RARITY_ORDER;
 			const rarity = rarities[Math.floor(Math.random() * rarities.length)];
-
-			// Add extra attributes based on rarity
-			const bonusPool = QUALITY_BONUS[item.slot]?.[rarity] || [];
-			const extraAttributes = {};
-			if (bonusPool.length > 0) {
-				const bonusCount = rarity === 'rare' ? 2 : rarity === 'epic' ? 2 : rarity === 'legendary' ? 4 : 0;
-				const usedIndices = new Set();
-				for (let i = 0; i < bonusCount; i++) {
-					let bonus;
-					do {
-						const randomIndex = Math.floor(Math.random() * bonusPool.length);
-						if (!usedIndices.has(randomIndex)) {
-							bonus = bonusPool[randomIndex];
-							usedIndices.add(randomIndex);
-						}
-					} while (!bonus);
-					Object.assign(extraAttributes, bonus);
-				}
-			}
-
-			// Add enhancement level
-			const enhanceLevel = Math.floor(Math.random() * 10) + 1;
-
-			const newItem = Object.assign({}, item, { rarity, enhanceLevel }, extraAttributes);
+			const newItem = EquipmentSystem.generate(rarity, {
+				difficulty: game.difficulty || 1, mapSteps: game.map_steps || 0,
+				player: game.player, origin: 'debug', bandBonus: 3 });
+			newItem.enhanceLevel = Math.floor(Math.random() * 10) + 1;
+			EquipmentSystem.syncItemStats(newItem);
 			game.addItemToInventory(newItem);
 			game.updateStatus();
 		});
@@ -521,7 +501,11 @@ const DebugSystem = {
 
 		const equipDebugWeapon = (itemDef) => {
 			if (!game.player || typeof game.equipItem !== 'function') return;
-			game.player.inventory.push(Object.assign({}, itemDef));
+			const tpl = EquipmentSystem.templateByName(itemDef.name);
+			const item = tpl ? EquipmentSystem.generateFromTemplate(tpl, itemDef.rarity || 'common',
+				{ difficulty: game.difficulty || 1, player: game.player, origin: 'debug' })
+				: EquipmentSystem.migrateItem(Object.assign({}, itemDef)).item;
+			game.player.inventory.push(item);
 			const idx = game.player.inventory.length - 1;
 			game.equipItem(idx);
 			self.debugMode = false;
@@ -548,17 +532,12 @@ const DebugSystem = {
 			if (!game.player) return;
 			// Ensure baseline crit is 20% (base 8% + equipped amulet +12%) if no amulet equipped yet
 			if (!game.player.equipment.amulet) {
-				game.player.equipment.amulet = { name: '鷹眼護符', slot: 'amulet', crit_rate: 12, rarity: 'rare' };
+				game.player.equipment.amulet = EquipmentSystem.migrateItem(
+					{ name: '鷹眼護符', slot: 'amulet', crit_rate: 12, rarity: 'fine' }).item;
 			}
-			game.addItemToInventory({
-				name: '鋼鐵劍',
-				slot: 'weapon',
-				type: 'melee',
-				atk: 13,
-				stamina_bonus: 25,
-				crit_rate: 15,
-				rarity: 'epic'
-			});
+			game.addItemToInventory(EquipmentSystem.generateFromTemplate(
+				EquipmentSystem.templateByName('鋼鐵劍'), 'epic',
+				{ difficulty: game.difficulty || 1, player: game.player, origin: 'debug' }));
 			self.debugMode = false;
 			self.debugPanel.style.display = 'none';
 			game.updateStatus();
@@ -580,11 +559,11 @@ const DebugSystem = {
 		const openBagBtn = document.getElementById('debug-open-bag');
 		if (openBagBtn) openBagBtn.addEventListener('click', () => {
 			if (game.player && Array.isArray(game.player.inventory) && game.player.inventory.length < 3) {
-				game.player.inventory.push(
-					{ name: '法老彎刀', slot: 'weapon', type: 'melee', atk: 8, rarity: 'rare' },
-					{ name: '黃金戰甲', slot: 'armor', def: 12, rarity: 'epic' },
-					{ name: '聖甲蟲墜飾', slot: 'amulet', luck_gold: 2, rarity: 'excellent' }
-				);
+				[['法老彎刀','fine'],['黃金戰甲','epic'],['聖甲蟲墜飾','rare']].forEach(([n,r]) => {
+					game.player.inventory.push(EquipmentSystem.generateFromTemplate(
+						EquipmentSystem.templateByName(n), r,
+						{ difficulty: game.difficulty || 1, player: game.player, origin: 'debug' }));
+				});
 			}
 			self.debugMode = false;
 			self.debugPanel.style.display = 'none';

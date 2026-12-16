@@ -29,17 +29,12 @@ const Utils = {
 
     /**
      * Pick a rarity based on weighted probabilities
-     * @param {number[]} weights - Array of 5 weights for [common, rare, excellent, epic, legendary]
+     * @param {number[]} weights - Array of 5 weights for [common, fine, rare, epic, legendary]
      * @returns {string} Selected rarity
      */
     pickWeightedRarity(weights) {
-        const total = weights.reduce((s, w) => s + w, 0);
-        let r = Math.random() * total;
-        let acc = 0;
-        for (let i = 0; i < weights.length; i++) {
-            acc += weights[i];
-            if (r < acc) return RARITIES[i];
-        }
+        const arr = (weights || []).map(w => (typeof w === 'number' ? w : (w && w.w) || 0));
+        if (typeof EquipmentSystem !== 'undefined') return EquipmentSystem.pickRarity(arr);
         return 'common';
     },
 
