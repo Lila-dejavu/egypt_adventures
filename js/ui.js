@@ -264,8 +264,24 @@ const UIMixin = {
 			}
 		}
 
-		// Update compact enemy info bar inside the Battle Stage (visible only during battle)
+		// Update compact battle-stage info: player resources on the left,
+		// enemy information on the right (visible only during battle).
+		const stagePlayerInfoEl = document.getElementById('battle-stage-player-info');
 		const stageEnemyInfoEl = document.getElementById('battle-stage-enemy-info');
+		if (stagePlayerInfoEl) {
+			if (this.inBattle && this.enemy) {
+				const stageLowPotCls = (this.player.potions || 0) <= 1 ? ' is-low' : '';
+				const stagePotionDesc = (typeof App !== 'undefined' && typeof App.getPotionDescription === 'function')
+					? App.getPotionDescription()
+					: '藥水：倒下時自動消耗一瓶，滿血復活，平常不需要自己使用。';
+				const stagePotionHtml = `<span class="stage-potion-pill${stageLowPotCls}" data-potion-info="1" role="button" tabindex="0" title="${stagePotionDesc}">${this._spriteIcon('item_07.png')} ${t('potions')} ×${this.player.potions || 0}</span>`;
+				stagePlayerInfoEl.innerHTML = (typeof App !== 'undefined' && typeof App.replaceVisibleEmojis === 'function')
+					? App.replaceVisibleEmojis(stagePotionHtml)
+					: stagePotionHtml;
+			} else {
+				stagePlayerInfoEl.innerHTML = '';
+			}
+		}
 		if (stageEnemyInfoEl) {
 			if (this.inBattle && this.enemy) {
 				let enemyTags = [];
@@ -309,7 +325,6 @@ const UIMixin = {
 				} catch (e) { console.warn('enemy debuff render failed', e); }
 
 				const urgentCls = (this.enemy.turnsToAttack <= 1) ? ' is-urgent' : '';
-				const stageLowPotCls = (this.player.potions || 0) <= 1 ? ' is-low' : '';
 				const _fmtStage = (s) => (typeof App !== 'undefined' && typeof App.replaceVisibleEmojis === 'function')
 					? App.replaceVisibleEmojis(s)
 					: s;
@@ -324,7 +339,6 @@ const UIMixin = {
 						<span class="stage-enemy-hp">${t('hp')} ${Math.max(0, this.enemy.hp)}/${this.enemy.max_hp}</span>
 					</div>
 					<div class="stage-enemy-meta">
-						<span class="stage-potion-pill${stageLowPotCls}" data-potion-info="1" role="button" tabindex="0">${this._spriteIcon('item_07.png')} ${t('potions')} ×${this.player.potions || 0}</span>
 						<span>${strengthLabel}</span>
 						<span class="stage-enemy-atk${urgentCls}">${t('attackIn')}: ${this.enemy.turnsToAttack}</span>
 						${enemyTags.join('')}
