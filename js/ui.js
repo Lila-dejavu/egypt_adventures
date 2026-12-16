@@ -198,6 +198,47 @@ const UIMixin = {
 				? `<div>${t('mana') || '魔力'}: ${this.player.mana || 0}/${this.player.max_mana || 0}</div>`
 				: '';
 
+			// Sekhmet's Forge cube entry (1.1.60): fills the empty space under
+			// the hero info instead of hiding inside the bag panel. The badge
+			// lights up only when the bag actually holds fuse/inherit material.
+			const forgeInv = Array.isArray(this.player.inventory) ? this.player.inventory : [];
+			const rarityCounts = {};
+			const inheritCounts = {};
+			forgeInv.forEach(it => {
+				if (!it) return;
+				if (it.rarity) rarityCounts[it.rarity] = (rarityCounts[it.rarity] || 0) + 1;
+				const slot = (typeof this._inferSlot === 'function') ? this._inferSlot(it) : it.slot;
+				if (slot) {
+					const key = slot === 'weapon' ? `weapon:${it.type || 'melee'}` : slot;
+					inheritCounts[key] = (inheritCounts[key] || 0) + 1;
+				}
+			});
+			const forgeReady = Object.values(rarityCounts).some(n => n >= 3)
+				|| Object.values(inheritCounts).some(n => n >= 2);
+			const forgeNow = Date.now();
+			const forgeSpinDelay = (-(forgeNow % 9000) / 1000).toFixed(3);
+			const forgeFloatDelay = (-(forgeNow % 3600) / 1000).toFixed(3);
+			const forgeCta = this.inBattle ? t('forgeEntryBattle')
+				: (forgeReady ? t('forgeEntryReady') : t('forgeEntryOpen'));
+			const forgeEntryHtml = `
+				<button class="forge-cube-entry${forgeReady && !this.inBattle ? ' is-ready' : ''}${this.inBattle ? ' is-disabled' : ''}" type="button" ${this.inBattle ? 'disabled' : ''} aria-label="${t('forgeName')} — ${t('forgeEntrySub')}">
+					<span class="forge-cube-scene" aria-hidden="true">
+						<span class="forge-cube" style="animation-delay:${forgeFloatDelay}s">
+							<span class="forge-cube-inner" style="animation-delay:${forgeSpinDelay}s">
+								<span class="forge-cube-face forge-cube-front"></span>
+								<span class="forge-cube-face forge-cube-back"></span>
+								<span class="forge-cube-face forge-cube-right"></span>
+								<span class="forge-cube-face forge-cube-left"></span>
+								<span class="forge-cube-face forge-cube-top"></span>
+								<span class="forge-cube-face forge-cube-bottom"></span>
+							</span>
+						</span>
+					</span>
+					<span class="forge-cube-name">${t('forgeName')}</span>
+					<span class="forge-cube-sub">${t('forgeEntrySub')}</span>
+					<span class="forge-cube-cta">${forgeCta}</span>
+				</button>`;
+
 			playerStatusEl.innerHTML = `
 				<div class="stat-label stat-header-row">
 					<span>${heroLvPrefix}${this.player.level}</span>
@@ -224,7 +265,17 @@ const UIMixin = {
 				${debuffHtml}
 				${playerBuffDisplayHtml}
 				<div class="combo-row ${(this.inBattle && (this.consecutivePrimaryCount||0) > 1) ? 'combo-active' : ''}">${t('attrCombo')}: ${comboDisplayHtml}</div>
+				${forgeEntryHtml}
 			`;
+			const forgeEntryBtn = playerStatusEl.querySelector('.forge-cube-entry');
+			if (forgeEntryBtn && !this.inBattle) {
+				const gameRef = this;
+				forgeEntryBtn.addEventListener('click', () => {
+					if (typeof Forge !== 'undefined' && typeof Forge.open === 'function') {
+						Forge.open(gameRef, { returnToBag: false });
+					}
+				});
+			}
 
 			// Right panel (#enemy-status repurposed as Gear & Bloodline Loadout)
 			if (enemyStatusEl) {
@@ -448,8 +499,8 @@ const UIMixin = {
 		}
 
 		html += this._formatSetProgress();
-		// Sekhmet's Forge entry (1.1.58): bag panel only, disabled in battle
-		html += `<div class="forge-entry-row"><button class="open-forge-btn" type="button"${this.inBattle ? ' disabled' : ''}>🔥 ${t('forgeName')}</button>${this.inBattle ? `<span class="forge-entry-hint">${t('forgeErrBattle')}</span>` : ''}</div>`;
+		// Sekhmet's Forge entry lives under the hero info (1.1.60 rotating
+		// cube); no duplicate button inside the bag panel.
 		const bagPotionDesc = (typeof App !== 'undefined' && typeof App.getPotionDescription === 'function')
 			? App.getPotionDescription()
 			: '藥水：倒下時自動消耗一瓶，滿血復活，平常不需要自己使用。';
@@ -510,14 +561,6 @@ const UIMixin = {
 				game.showEquipmentPanel(filterSlot);
 			});
 		});
-
-		// Forge entry button
-		const forgeBtn = content.querySelector('.open-forge-btn');
-		if (forgeBtn) {
-			forgeBtn.addEventListener('click', () => {
-				if (typeof Forge !== 'undefined' && typeof Forge.open === 'function') Forge.open(game);
-			});
-		}
 
 		// Inline unequip/equip buttons
 		Array.from(content.querySelectorAll('.unequip-inline')).forEach(b => {

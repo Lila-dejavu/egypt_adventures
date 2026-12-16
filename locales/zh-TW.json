@@ -2,6 +2,10 @@
   "zh-TW": {
     "runSummaryBtn": "戰績",
     "forgeName": "塞赫麥特熔爐",
+    "forgeEntrySub": "合成・傳承・拆解・重鑄",
+    "forgeEntryOpen": "點我開啟",
+    "forgeEntryReady": "有材料可合成",
+    "forgeEntryBattle": "戰鬥中不能使用",
     "forgeTabFuse": "三合一升階",
     "forgeTabInherit": "二合一傳承",
     "forgeTabDismantle": "拆解",

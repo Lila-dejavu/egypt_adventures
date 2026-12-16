@@ -5798,9 +5798,6 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
 #pyramid-choice-panel,#trading-post-panel{z-index:9500!important;box-shadow:0 0 0 100vmax rgba(15,10,5,.55),0 8px 24px rgba(0,0,0,.3)!important}
 
 /* ===== Sekhmet's Forge (1.1.58) ===== */
-.forge-entry-row{display:flex;align-items:center;gap:8px;margin:8px 0}
-#equipment-panel .open-forge-btn{flex:1;min-height:44px;font-size:1.02em}
-.forge-entry-hint{font-size:.85em;color:#8a5a12}
 .forge-backdrop{position:fixed;inset:0;background:rgba(15,10,5,.88);z-index:9600;display:flex;align-items:center;justify-content:center}
 .forge-panel{width:min(560px,92vw);max-width:min(560px,92vw);max-height:min(85vh,720px);display:flex;flex-direction:column;box-sizing:border-box;padding:14px 16px;background:radial-gradient(circle at top right,rgba(212,175,55,.2),transparent 55%),linear-gradient(180deg,#fffaf0 0%,#f5e2bc 100%);border:3px solid #9e7319;border-radius:12px;box-shadow:0 16px 40px rgba(24,14,4,.55),inset 0 0 0 2px rgba(212,175,55,.55);color:#462b0b;overflow:hidden}
 .forge-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:2px solid rgba(184,134,11,.42);padding-bottom:6px}
@@ -5885,4 +5882,148 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
   .battle-stage-info-row{gap:5px;margin-top:2px}
   .battle-stage-player-info{font-size:9.5px;padding-top:1px}
   .battle-stage-enemy-info{flex-basis:min(72%,260px)}
+}
+
+/* ===== Sekhmet forge rotating-cube entry (1.1.60) ===== */
+/* Fills the empty space under the hero info; the whole tile is the button. */
+.forge-cube-entry{
+  margin-top:auto;
+  width:100%;
+  min-height:168px;
+  border:2px solid #d48c1c;
+  border-radius:12px;
+  padding:10px 8px 11px;
+  background:
+    radial-gradient(circle at 50% 30%,rgba(255,190,64,.42),transparent 58%),
+    linear-gradient(180deg,#3a2108,#1d1005);
+  color:#ffe9b0;
+  cursor:pointer;
+  text-align:center;
+  box-shadow:0 0 0 1px rgba(255,216,107,.35) inset,0 6px 16px rgba(58,36,8,.28);
+  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+  font:inherit;
+}
+.forge-cube-entry:hover:not(:disabled),
+.forge-cube-entry:focus-visible{
+  transform:translateY(-1px);
+  box-shadow:0 0 0 1px rgba(255,216,107,.6) inset,0 8px 22px rgba(212,140,28,.42);
+  outline:none;
+}
+.forge-cube-entry:active:not(:disabled){transform:scale(.985)}
+.forge-cube-entry.is-ready{
+  border-color:#ffd86b;
+  animation:forgeEntryGlow 2.4s ease-in-out infinite;
+}
+.forge-cube-entry.is-disabled,
+.forge-cube-entry:disabled{
+  cursor:not-allowed;
+  filter:grayscale(.55) brightness(.72);
+}
+.forge-cube-entry.is-disabled .forge-cube,
+.forge-cube-entry.is-disabled .forge-cube-inner,
+.forge-cube-entry:disabled .forge-cube,
+.forge-cube-entry:disabled .forge-cube-inner{animation-play-state:paused}
+@keyframes forgeEntryGlow{
+  0%,100%{box-shadow:0 0 0 1px rgba(255,216,107,.45) inset,0 6px 16px rgba(212,140,28,.30)}
+  50%{box-shadow:0 0 0 1px rgba(255,216,107,.85) inset,0 8px 26px rgba(255,170,40,.55)}
+}
+.forge-cube-scene{
+  height:82px;
+  display:grid;
+  place-items:center;
+  perspective:520px;
+  position:relative;
+}
+.forge-cube-scene:before{
+  content:"";
+  position:absolute;
+  width:82px;
+  height:18px;
+  border-radius:50%;
+  background:radial-gradient(ellipse,rgba(255,170,40,.55),transparent 70%);
+  bottom:4px;
+  filter:blur(1px);
+}
+.forge-cube{
+  width:52px;
+  height:52px;
+  position:relative;
+  transform-style:preserve-3d;
+  animation:forgeCubeFloat 3.6s ease-in-out infinite;
+}
+.forge-cube-inner{
+  position:absolute;
+  inset:0;
+  transform-style:preserve-3d;
+  animation:forgeCubeSpin 9s linear infinite;
+}
+.forge-cube-face{
+  position:absolute;
+  inset:0;
+  border:2px solid #ffd86b;
+  background:linear-gradient(145deg,rgba(255,205,82,.96),rgba(154,82,10,.96));
+  box-shadow:inset 0 0 14px rgba(255,244,190,.75);
+  display:grid;
+  place-items:center;
+}
+.forge-cube-face:before{
+  content:"";
+  width:23px;
+  height:23px;
+  border:2px solid rgba(74,36,3,.72);
+  transform:rotate(45deg);
+  background:rgba(255,248,220,.28);
+}
+.forge-cube-front{transform:translateZ(26px)}
+.forge-cube-back{transform:rotateY(180deg) translateZ(26px)}
+.forge-cube-right{transform:rotateY(90deg) translateZ(26px)}
+.forge-cube-left{transform:rotateY(-90deg) translateZ(26px)}
+.forge-cube-top{transform:rotateX(90deg) translateZ(26px)}
+.forge-cube-bottom{transform:rotateX(-90deg) translateZ(26px)}
+@keyframes forgeCubeSpin{
+  from{transform:rotateX(-18deg) rotateY(0deg)}
+  to{transform:rotateX(-18deg) rotateY(360deg)}
+}
+@keyframes forgeCubeFloat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-6px)}
+}
+.forge-cube-name{
+  display:block;
+  font-size:16px;
+  line-height:1.25;
+  font-weight:900;
+  letter-spacing:.04em;
+}
+.forge-cube-sub{
+  display:block;
+  margin-top:3px;
+  font-size:12px;
+  line-height:1.35;
+  color:#f4d58a;
+  overflow-wrap:anywhere;
+}
+.forge-cube-cta{
+  display:inline-block;
+  margin-top:7px;
+  padding:3px 10px;
+  border-radius:999px;
+  background:#d48c1c;
+  color:#fffaf0;
+  font-size:12px;
+  line-height:1.35;
+  font-weight:800;
+}
+.forge-cube-entry.is-ready .forge-cube-cta{background:#e67e22}
+@media (max-width:600px){
+  .forge-cube-entry{min-height:158px;padding:8px 5px 9px;border-radius:10px}
+  .forge-cube-scene{height:74px}
+  .forge-cube-name{font-size:15px}
+  .forge-cube-sub{font-size:11px}
+  .forge-cube-cta{font-size:11px;padding:2px 8px}
+}
+@media (prefers-reduced-motion:reduce){
+  .forge-cube-entry.is-ready,
+  .forge-cube,
+  .forge-cube-inner{animation:none}
 }

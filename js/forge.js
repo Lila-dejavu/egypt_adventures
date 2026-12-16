@@ -291,7 +291,8 @@
     ];
 
     let game = null, tab = 'fuse', selected = [], chosenAffixes = [],
-        lockKey = null, confirming = false, result = null;
+        lockKey = null, confirming = false, result = null,
+        returnToBagOnClose = false;
 
     function lang() { return (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW'; }
     function ctx() { return { difficulty: game.difficulty || 1, mapSteps: game.map_steps || 0 }; }
@@ -613,16 +614,19 @@
     }
 
     function closeForge(returnToBag) {
+        const shouldReturn = (typeof returnToBag === 'boolean')
+            ? returnToBag : returnToBagOnClose;
         const backdrop = document.getElementById('forge-backdrop');
         if (backdrop) backdrop.remove();
         result = null; resetSelection();
-        if (returnToBag && game && typeof game.showEquipmentPanel === 'function') {
+        if (shouldReturn && game && typeof game.showEquipmentPanel === 'function') {
             game.showEquipmentPanel();
         }
     }
 
-    function open(g) {
+    function open(g, opts) {
         game = g;
+        returnToBagOnClose = !!(opts && opts.returnToBag);
         if (!game || !game.player) return;
         if (game.inBattle) { showMessage(t('forgeErrBattle')); return; }
         const story = document.getElementById('story-modal-backdrop');
@@ -634,7 +638,8 @@
             showMessage(t('forgeErrBusy'));
             return;
         }
-        // Hide the bag panel; closing the forge returns to it.
+        // Hide the bag panel if it was open; closing returns to the bag
+        // only when the caller asked for that (main cube entry does not).
         const equipPanel = document.getElementById('equipment-panel');
         if (equipPanel) equipPanel.style.display = 'none';
         const equipBackdrop = document.getElementById('equipment-modal-backdrop');
@@ -648,7 +653,7 @@
         backdrop.innerHTML = '<div id="forge-panel" class="forge-panel" role="dialog" aria-modal="true"></div>';
         document.body.appendChild(backdrop);
         backdrop.addEventListener('click', e => {
-            if (e.target === backdrop) closeForge(true);
+            if (e.target === backdrop) closeForge();
         });
         backdrop.addEventListener('click', e => {
             const tabBtn = e.target.closest('[data-forge-tab]');
@@ -667,7 +672,7 @@
             const actionBtn = e.target.closest('[data-forge-action]');
             if (!actionBtn || actionBtn.disabled) return;
             const action = actionBtn.getAttribute('data-forge-action');
-            if (action === 'close') closeForge(true);
+            if (action === 'close') closeForge();
             else if (action === 'confirm') { confirming = true; render(); }
             else if (action === 'cancel-confirm') { confirming = false; render(); }
             else if (action === 'execute') execute();

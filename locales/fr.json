@@ -2,6 +2,10 @@
   "fr": {
     "runSummaryBtn": "Bilan",
     "forgeName": "Forge de Sekhmet",
+    "forgeEntrySub": "Fusion・Héritage・Démantèlement・Reforge",
+    "forgeEntryOpen": "Touchez pour ouvrir",
+    "forgeEntryReady": "Matériaux prêts",
+    "forgeEntryBattle": "Indisponible en combat",
     "forgeTabFuse": "Fusion 3 → 1",
     "forgeTabInherit": "Héritage 2 → 1",
     "forgeTabDismantle": "Démanteler",
