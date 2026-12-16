@@ -5796,3 +5796,51 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
 }
 /* Pyramid/shop panels must sit above save/load buttons */
 #pyramid-choice-panel,#trading-post-panel{z-index:9500!important;box-shadow:0 0 0 100vmax rgba(15,10,5,.55),0 8px 24px rgba(0,0,0,.3)!important}
+
+/* ===== Sekhmet's Forge (1.1.58) ===== */
+.forge-entry-row{display:flex;align-items:center;gap:8px;margin:8px 0}
+#equipment-panel .open-forge-btn{flex:1;min-height:44px;font-size:1.02em}
+.forge-entry-hint{font-size:.85em;color:#8a5a12}
+.forge-backdrop{position:fixed;inset:0;background:rgba(15,10,5,.88);z-index:9600;display:flex;align-items:center;justify-content:center}
+.forge-panel{width:min(560px,92vw);max-width:min(560px,92vw);max-height:min(85vh,720px);display:flex;flex-direction:column;box-sizing:border-box;padding:14px 16px;background:radial-gradient(circle at top right,rgba(212,175,55,.2),transparent 55%),linear-gradient(180deg,#fffaf0 0%,#f5e2bc 100%);border:3px solid #9e7319;border-radius:12px;box-shadow:0 16px 40px rgba(24,14,4,.55),inset 0 0 0 2px rgba(212,175,55,.55);color:#462b0b;overflow:hidden}
+.forge-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:2px solid rgba(184,134,11,.42);padding-bottom:6px}
+.forge-head h3{margin:0;font-size:clamp(20px,2.5vw,26px);color:#5c3308}
+.forge-gold{font-weight:700;white-space:nowrap}
+.forge-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.forge-tab{min-height:44px;flex:1 1 22%;padding:6px 4px;background:linear-gradient(180deg,#fff6df,#e8cc88);border:1.5px solid #9c6e12;border-radius:6px;color:#4a2d0a;font-weight:700;cursor:pointer}
+.forge-tab.is-active{background:linear-gradient(180deg,#d48c1c,#a9630c);color:#fffaf0;border-color:#7c4706}
+.forge-hint{font-size:.92em;line-height:1.45;margin:4px 0}
+.forge-equipped-hint{font-size:.85em;color:#8a5a12;margin:2px 0 6px}
+.forge-slots{display:flex;flex-wrap:wrap;gap:6px;min-height:32px;align-items:center;padding:6px 8px;background:rgba(255,253,246,.7);border:1.5px dashed #cfa554;border-radius:8px;margin-bottom:8px}
+.forge-slot-chip{background:#f7e3b0;border:1px solid #9c6e12;border-radius:999px;padding:3px 10px;font-weight:700;font-size:.9em}
+.forge-slot-empty{color:#8a5a12;font-size:.9em}
+.forge-picker{padding:8px;background:rgba(255,253,246,.88);border:1.5px solid #cfa554;border-radius:8px;margin-bottom:8px}
+.forge-picker-title{font-weight:700;margin-bottom:6px}
+.forge-check{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.forge-check input{width:20px;height:20px;flex:none}
+.forge-check.is-disabled{opacity:.45;cursor:not-allowed}
+.forge-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+.forge-item{display:block;width:100%;min-height:44px;text-align:left;padding:8px 10px;background:rgba(255,253,246,.88);border:1.5px solid #cfa554;border-radius:8px;color:#462b0b;cursor:pointer;box-sizing:border-box}
+.forge-item.is-selected{border-color:#a9630c;box-shadow:0 0 0 2px #d48c1c inset;background:#fff3d6}
+.forge-item:disabled{opacity:.45;cursor:not-allowed}
+.forge-item-main{display:block;line-height:1.4}
+.forge-item-extra{display:block;font-size:.88em;margin-top:3px}
+.forge-item-reason{display:block;font-size:.85em;color:#a03a12;margin-top:3px}
+.forge-warn{color:#a03a12}
+.forge-empty{padding:16px;text-align:center;color:#8a5a12}
+.forge-footer{flex:none;border-top:1.5px dashed rgba(158,115,25,.45);margin-top:10px;padding-top:8px;background:transparent}
+.forge-preview{font-size:.94em;line-height:1.5;margin-bottom:8px}
+.forge-confirm-text{font-weight:700;line-height:1.5;margin-bottom:8px}
+.forge-footer-btns{display:flex;gap:8px}
+.forge-btn{min-height:44px;flex:1;padding:8px 12px;background:linear-gradient(180deg,#fff6df,#e8cc88);border:1.5px solid #9c6e12;border-radius:6px;color:#4a2d0a;font-weight:700;cursor:pointer}
+.forge-btn-main{background:linear-gradient(180deg,#d48c1c,#a9630c);border-color:#7c4706;color:#fffaf0}
+.forge-btn:disabled{opacity:.45;cursor:not-allowed}
+.forge-body{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.forge-result h4{margin:10px 0 8px;font-size:1.1em;color:#5c3308}
+.forge-result-item{background:rgba(255,253,246,.88);border:1.5px solid #cfa554;border-radius:8px;padding:10px;line-height:1.45}
+.forge-result-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+@media (max-width:600px){
+  .forge-panel{padding:12px 13px}
+  .forge-tab{flex:1 1 45%}
+  .forge-footer-btns{flex-direction:row}
+}

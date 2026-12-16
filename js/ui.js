@@ -434,6 +434,8 @@ const UIMixin = {
 		}
 
 		html += this._formatSetProgress();
+		// Sekhmet's Forge entry (1.1.58): bag panel only, disabled in battle
+		html += `<div class="forge-entry-row"><button class="open-forge-btn" type="button"${this.inBattle ? ' disabled' : ''}>🔥 ${t('forgeName')}</button>${this.inBattle ? `<span class="forge-entry-hint">${t('forgeErrBattle')}</span>` : ''}</div>`;
 		const bagPotionDesc = (typeof App !== 'undefined' && typeof App.getPotionDescription === 'function')
 			? App.getPotionDescription()
 			: '藥水：倒下時自動消耗一瓶，滿血復活，平常不需要自己使用。';
@@ -494,6 +496,14 @@ const UIMixin = {
 				game.showEquipmentPanel(filterSlot);
 			});
 		});
+
+		// Forge entry button
+		const forgeBtn = content.querySelector('.open-forge-btn');
+		if (forgeBtn) {
+			forgeBtn.addEventListener('click', () => {
+				if (typeof Forge !== 'undefined' && typeof Forge.open === 'function') Forge.open(game);
+			});
+		}
 
 		// Inline unequip/equip buttons
 		Array.from(content.querySelectorAll('.unequip-inline')).forEach(b => {
