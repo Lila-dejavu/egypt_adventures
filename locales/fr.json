@@ -167,6 +167,7 @@
     "xp": "XP",
     "scorpionAvoided": "🏃 Vous avez soigneusement évité les scorpions, échappant au danger avec succès !",
     "enemySymbolAttack": "Attaque ennemie x{count} : {raw} dégâts bruts, {absorbed} absorbés, -{actual} PV.",
+    "eliteRageSkull": "Le monstre élite entre en rage ! Attaque +50 % pendant 3 tours.",
     "ruinsKnowledge": "📜 Vous avez étudié les inscriptions sur les ruines, gagnant des connaissances anciennes.",
     "hintOnlyDesert": "seulement le désert",
     "poisonDamage": "Dégâts de poison subis",

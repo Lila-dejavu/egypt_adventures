@@ -167,6 +167,7 @@
     "xp": "XP",
     "scorpionAvoided": "You avoided the stingers.",
     "enemySymbolAttack": "Enemy attacks x{count}: {raw} raw dmg, {absorbed} absorbed by shield, -{actual} HP.",
+    "eliteRageSkull": "The elite monster enters a rage! Attack +50% for 3 turns.",
     "ruinsKnowledge": "Deciphered ancient texts.",
     "hintOnlyDesert": "Only desert",
     "poisonDamage": "Poison damage",

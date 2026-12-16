@@ -11,6 +11,7 @@ const TRANSLATIONS = {
 		defense: '防禦',
 		bloodlinePower: '血脈力量',
 		gold: '金幣',
+		enemyAttack: '敵人主動攻擊',
 		mana: '魔力',
 		remainingSteps: '探索進度',
 		musicOn: '音樂：開啟',
@@ -99,6 +100,7 @@ const TRANSLATIONS = {
 		defense: 'Defend',
 		bloodlinePower: 'Bloodline Power',
 		gold: 'Gold',
+		enemyAttack: 'Enemy Attack',
 		mana: 'Mana',
 		remainingSteps: 'Progress',
 		musicOn: 'Music ON',
@@ -187,6 +189,7 @@ const TRANSLATIONS = {
 		defense: 'Défense',
 		bloodlinePower: 'Pouvoir de Lignée',
 		gold: 'Or',
+		enemyAttack: 'Attaque ennemie',
 		mana: 'Mana',
 		remainingSteps: 'Progression',
 		musicOn: 'Musique: ON',
@@ -448,12 +451,13 @@ function updateUILanguage() {
 
 	// Keep Symbol Guide synced with actual slot symbols (Phase 3: egypt-slot-icons pixel sprites)
 	const symbolList = document.querySelectorAll('#sidebar ul li');
-	if (symbolList.length >= 5) {
+	if (symbolList.length >= 6) {
 		symbolList[0].innerHTML = `<img class="sidebar-slot-icon" src="images/sprites/slot_00.png" alt="⚔️"> - <span data-i18n="attack">${t('attack')}</span>`;
 		symbolList[1].innerHTML = `<img class="sidebar-slot-icon" src="images/sprites/slot_01.png" alt="⚡️"> - <span data-i18n="skill">${t('skill')}</span>`;
 		symbolList[2].innerHTML = `<img class="sidebar-slot-icon" src="images/sprites/slot_02.png" alt="🛡️"> - <span data-i18n="defense">${t('defense')}</span>`;
 		symbolList[3].innerHTML = `<img class="sidebar-slot-icon is-bloodline" src="images/sprites/slot_03.png" alt="💫"> - <span data-i18n="bloodlinePower">${t('bloodlinePower')}</span>`;
 		symbolList[4].innerHTML = `<img class="sidebar-slot-icon" src="images/sprites/slot_04.png" alt="💰"> - <span data-i18n="gold">${t('gold')}</span>`;
+		symbolList[5].innerHTML = `<img class="sidebar-slot-icon" src="images/sprites/slot_05.png" alt=""> - <span data-i18n="enemyAttack">${t('enemyAttack')}</span>`;
 	}
 
 	// Keep auto-spin button synced with current auto-spin state

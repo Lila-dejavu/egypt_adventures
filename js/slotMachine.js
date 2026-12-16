@@ -22,7 +22,8 @@ const SLOT_SYMBOL_SPRITES = {
 	'⚡️': 'images/sprites/slot_01.png',
 	'🛡️': 'images/sprites/slot_02.png',
 	'💫': 'images/sprites/slot_03.png',
-	'💰': 'images/sprites/slot_04.png'
+	'💰': 'images/sprites/slot_04.png',
+	'💀': 'images/sprites/slot_05.png'
 };
 
 /**

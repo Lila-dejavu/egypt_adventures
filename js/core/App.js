@@ -38,7 +38,7 @@ const VISIBLE_ICON_MAP = {
     '⚠':  'ico1_14.png',
     '⚖️': 'ico1_15.png',
     '🔺': 'ico2_00.png',
-    '💀': 'ico2_01.png',
+    '💀': 'slot_05.png',
     '💪': 'ico2_02.png',
     '🎁': 'ico2_03.png',
     '💡': 'ico2_04.png',

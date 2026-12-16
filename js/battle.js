@@ -821,7 +821,7 @@ const BattleMixin = {
 					this.enemy.buffs = this.enemy.buffs || {};
 					// Apply Rage buff: 50% attack increase for 3 turns
 					this.enemy.buffs.rage = { turns: 3, attackBonus: 0.5 };
-					showMessage('🔥 菁英怪物進入狂怒狀態！攻擊力提升 50%（持續 3 回合）');
+					showMessage(t('eliteRageSkull'));
 				}
 
 				// Calculate damage based on enemy auto-attack formula
