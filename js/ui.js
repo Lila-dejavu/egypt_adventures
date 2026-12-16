@@ -223,14 +223,21 @@ const UIMixin = {
 			const forgeEntryHtml = `
 				<button class="forge-cube-entry${forgeReady && !this.inBattle ? ' is-ready' : ''}${this.inBattle ? ' is-disabled' : ''}" type="button" ${this.inBattle ? 'disabled' : ''} aria-label="${t('forgeName')} — ${t('forgeEntrySub')}">
 					<span class="forge-cube-scene" aria-hidden="true">
-						<span class="forge-cube" style="animation-delay:${forgeFloatDelay}s">
-							<span class="forge-cube-inner" style="animation-delay:${forgeSpinDelay}s">
-								<span class="forge-cube-face forge-cube-front"></span>
-								<span class="forge-cube-face forge-cube-back"></span>
-								<span class="forge-cube-face forge-cube-right"></span>
-								<span class="forge-cube-face forge-cube-left"></span>
-								<span class="forge-cube-face forge-cube-top"></span>
-								<span class="forge-cube-face forge-cube-bottom"></span>
+						<span class="forge-pyramid" style="animation-delay:${forgeFloatDelay}s">
+							<svg class="forge-pyramid-eye" viewBox="0 0 64 44" focusable="false" aria-hidden="true">
+								<path d="M6 15 Q32 2 58 15" fill="none" stroke="#ffd86b" stroke-width="4" stroke-linecap="round"/>
+								<path d="M6 21 Q32 7 58 21 Q32 35 6 21 Z" fill="rgba(13,6,2,.72)" stroke="#ffe9b0" stroke-width="3" stroke-linejoin="round"/>
+								<circle cx="32" cy="21" r="7" fill="#ffd86b" stroke="#4a2403" stroke-width="2"/>
+								<circle cx="32" cy="21" r="3" fill="#241204"/>
+								<path d="M24 30 L22 41" fill="none" stroke="#ffd86b" stroke-width="3.5" stroke-linecap="round"/>
+								<path d="M40 30 Q49 35 44 41 Q38 44 36 38" fill="none" stroke="#ffd86b" stroke-width="3.5" stroke-linecap="round"/>
+							</svg>
+							<span class="forge-pyramid-inner" style="animation-delay:${forgeSpinDelay}s">
+								<span class="forge-pyramid-face forge-pyramid-front"></span>
+								<span class="forge-pyramid-face forge-pyramid-right"></span>
+								<span class="forge-pyramid-face forge-pyramid-back"></span>
+								<span class="forge-pyramid-face forge-pyramid-left"></span>
+								<span class="forge-pyramid-base"></span>
 							</span>
 						</span>
 					</span>

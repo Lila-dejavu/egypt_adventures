@@ -5894,9 +5894,9 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
   border-radius:12px;
   padding:10px 8px 11px;
   background:
-    radial-gradient(circle at 50% 30%,rgba(255,190,64,.42),transparent 58%),
-    linear-gradient(180deg,#3a2108,#1d1005);
-  color:#ffe9b0;
+    radial-gradient(circle at 50% 28%,rgba(255,190,64,.20),transparent 55%),
+    linear-gradient(180deg,#241204,#0d0602);
+  color:#fff3c4;
   cursor:pointer;
   text-align:center;
   box-shadow:0 0 0 1px rgba(255,216,107,.35) inset,0 6px 16px rgba(58,36,8,.28);
@@ -5919,16 +5919,18 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
   cursor:not-allowed;
   filter:grayscale(.55) brightness(.72);
 }
-.forge-cube-entry.is-disabled .forge-cube,
-.forge-cube-entry.is-disabled .forge-cube-inner,
-.forge-cube-entry:disabled .forge-cube,
-.forge-cube-entry:disabled .forge-cube-inner{animation-play-state:paused}
+.forge-cube-entry.is-disabled .forge-pyramid,
+.forge-cube-entry.is-disabled .forge-pyramid-inner,
+.forge-cube-entry.is-disabled .forge-pyramid-eye,
+.forge-cube-entry:disabled .forge-pyramid,
+.forge-cube-entry:disabled .forge-pyramid-inner,
+.forge-cube-entry:disabled .forge-pyramid-eye{animation-play-state:paused}
 @keyframes forgeEntryGlow{
   0%,100%{box-shadow:0 0 0 1px rgba(255,216,107,.45) inset,0 6px 16px rgba(212,140,28,.30)}
   50%{box-shadow:0 0 0 1px rgba(255,216,107,.85) inset,0 8px 26px rgba(255,170,40,.55)}
 }
 .forge-cube-scene{
-  height:82px;
+  height:98px;
   display:grid;
   place-items:center;
   perspective:520px;
@@ -5940,53 +5942,90 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
   width:82px;
   height:18px;
   border-radius:50%;
-  background:radial-gradient(ellipse,rgba(255,170,40,.55),transparent 70%);
+  background:radial-gradient(ellipse,rgba(255,170,40,.36),transparent 70%);
   bottom:4px;
   filter:blur(1px);
 }
-.forge-cube{
-  width:52px;
-  height:52px;
+.forge-pyramid{
+  width:78px;
+  height:78px;
   position:relative;
   transform-style:preserve-3d;
-  animation:forgeCubeFloat 3.6s ease-in-out infinite;
+  animation:forgePyramidFloat 3.6s ease-in-out infinite;
 }
-.forge-cube-inner{
+.forge-pyramid-eye{
+  position:absolute;
+  left:50%;
+  top:-19px;
+  width:38px;
+  height:26px;
+  margin-left:-19px;
+  overflow:visible;
+  filter:drop-shadow(0 0 5px rgba(255,190,64,.95)) drop-shadow(0 0 13px rgba(255,140,0,.55));
+  z-index:3;
+  animation:forgePyramidEye 1.8s ease-in-out infinite;
+}
+.forge-pyramid-inner{
   position:absolute;
   inset:0;
   transform-style:preserve-3d;
-  animation:forgeCubeSpin 9s linear infinite;
+  animation:forgePyramidSpin 9s linear infinite;
 }
-.forge-cube-face{
+.forge-pyramid-face{
   position:absolute;
   inset:0;
-  border:2px solid #ffd86b;
-  background:linear-gradient(145deg,rgba(255,205,82,.96),rgba(154,82,10,.96));
-  box-shadow:inset 0 0 14px rgba(255,244,190,.75);
-  display:grid;
-  place-items:center;
+  clip-path:polygon(50% 0,100% 100%,0 100%);
+  transform-origin:50% 100%;
+  backface-visibility:hidden;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 11px,rgba(74,36,3,.28) 11px 13px),
+    repeating-linear-gradient(90deg,transparent 0 17px,rgba(74,36,3,.14) 17px 18px),
+    linear-gradient(180deg,#ffe29a 0%,#e6a83c 52%,#9a520a 100%);
+  box-shadow:inset 0 -18px 24px rgba(74,36,3,.35);
 }
-.forge-cube-face:before{
+.forge-pyramid-face:before{
   content:"";
-  width:23px;
-  height:23px;
-  border:2px solid rgba(74,36,3,.72);
+  position:absolute;
+  left:50%;
+  bottom:13px;
+  width:17px;
+  height:17px;
+  margin-left:-8.5px;
+  border:2px solid rgba(74,36,3,.68);
+  background:rgba(255,248,220,.30);
   transform:rotate(45deg);
-  background:rgba(255,248,220,.28);
 }
-.forge-cube-front{transform:translateZ(26px)}
-.forge-cube-back{transform:rotateY(180deg) translateZ(26px)}
-.forge-cube-right{transform:rotateY(90deg) translateZ(26px)}
-.forge-cube-left{transform:rotateY(-90deg) translateZ(26px)}
-.forge-cube-top{transform:rotateX(90deg) translateZ(26px)}
-.forge-cube-bottom{transform:rotateX(-90deg) translateZ(26px)}
-@keyframes forgeCubeSpin{
-  from{transform:rotateX(-18deg) rotateY(0deg)}
-  to{transform:rotateX(-18deg) rotateY(360deg)}
+.forge-pyramid-front{transform:rotateY(0deg) translateZ(39px) rotateX(30deg)}
+.forge-pyramid-right{
+  transform:rotateY(90deg) translateZ(39px) rotateX(30deg);
+  filter:brightness(.82);
 }
-@keyframes forgeCubeFloat{
+.forge-pyramid-back{
+  transform:rotateY(180deg) translateZ(39px) rotateX(30deg);
+  filter:brightness(.68);
+}
+.forge-pyramid-left{
+  transform:rotateY(270deg) translateZ(39px) rotateX(30deg);
+  filter:brightness(.92);
+}
+.forge-pyramid-base{
+  position:absolute;
+  inset:0;
+  background:linear-gradient(145deg,#8a4d0d,#4a2403);
+  transform:translateY(39px) rotateX(90deg);
+  backface-visibility:hidden;
+}
+@keyframes forgePyramidSpin{
+  from{transform:rotateX(-8deg) rotateY(0deg)}
+  to{transform:rotateX(-8deg) rotateY(360deg)}
+}
+@keyframes forgePyramidFloat{
   0%,100%{transform:translateY(0)}
   50%{transform:translateY(-6px)}
+}
+@keyframes forgePyramidEye{
+  0%,100%{transform:translateY(0) scale(1)}
+  50%{transform:translateY(-2px) scale(1.07)}
 }
 .forge-cube-name{
   display:block;
@@ -5994,13 +6033,17 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
   line-height:1.25;
   font-weight:900;
   letter-spacing:.04em;
+  color:#fff3c4;
+  text-shadow:0 2px 4px rgba(0,0,0,.85);
 }
 .forge-cube-sub{
   display:block;
   margin-top:3px;
   font-size:12px;
   line-height:1.35;
-  color:#f4d58a;
+  font-weight:700;
+  color:#ffe1a1;
+  text-shadow:0 1px 3px rgba(0,0,0,.9);
   overflow-wrap:anywhere;
 }
 .forge-cube-cta{
@@ -6008,22 +6051,24 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
   margin-top:7px;
   padding:3px 10px;
   border-radius:999px;
-  background:#d48c1c;
-  color:#fffaf0;
+  background:#b96f0d;
+  color:#ffffff;
   font-size:12px;
   line-height:1.35;
   font-weight:800;
+  text-shadow:0 1px 2px rgba(0,0,0,.55);
 }
-.forge-cube-entry.is-ready .forge-cube-cta{background:#e67e22}
+.forge-cube-entry.is-ready .forge-cube-cta{background:#d96c06}
 @media (max-width:600px){
   .forge-cube-entry{min-height:158px;padding:8px 5px 9px;border-radius:10px}
-  .forge-cube-scene{height:74px}
-  .forge-cube-name{font-size:15px}
-  .forge-cube-sub{font-size:11px}
+  .forge-cube-scene{height:90px}
+  .forge-cube-name{font-size:16px}
+  .forge-cube-sub{font-size:11.5px}
   .forge-cube-cta{font-size:11px;padding:2px 8px}
 }
 @media (prefers-reduced-motion:reduce){
   .forge-cube-entry.is-ready,
-  .forge-cube,
-  .forge-cube-inner{animation:none}
+  .forge-pyramid,
+  .forge-pyramid-inner,
+  .forge-pyramid-eye{animation:none}
 }
