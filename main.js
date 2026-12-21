@@ -55,8 +55,10 @@ document.addEventListener('DOMContentLoaded', async function() {
 	// 初始化UI語言
 	updateUILanguage();
 
-	// 初始不允許旋轉，直到玩家選擇移動方向
+	// 初始不允許旋轉，直到玩家選擇移動方向（自動旋轉同理，避免開局可按、戰後變灰的不一致）
 	if (spinBtn) spinBtn.disabled = true;
+	if (DOMRefs.autoSpinBtn) DOMRefs.autoSpinBtn.disabled = true;
+	if (DOMRefs.fleeBtn) DOMRefs.fleeBtn.disabled = true;
 	const reels = DOMRefs.reels;
 
 	// Early slot machine module initialization (before populateReels)
@@ -193,7 +195,9 @@ document.addEventListener('DOMContentLoaded', async function() {
 	if (verEl) {
 		let verTaps = 0;
 		let verTapTimer = null;
-		verEl.style.cursor = 'pointer';
+		// Batch 1: version badge must not look clickable (single click does
+		// nothing; the 5-tap debug toggle stays as a hidden easter egg).
+		verEl.style.cursor = 'default';
 		verEl.addEventListener('click', () => {
 			verTaps++;
 			clearTimeout(verTapTimer);
@@ -343,10 +347,27 @@ document.addEventListener('DOMContentLoaded', async function() {
 		}
 	}, 500);
 
+	// Help / onboarding guide (reopenable any time)
+	const helpBtn = document.getElementById('help-btn');
+	if (helpBtn && typeof Batch1UI !== 'undefined') {
+		helpBtn.addEventListener('click', () => Batch1UI.showGuide());
+	}
+
+	// Reset / delete save (confirmation with safe default)
+	const resetBtn = document.getElementById('reset-btn');
+	if (resetBtn && typeof Batch1UI !== 'undefined') {
+		resetBtn.addEventListener('click', () => Batch1UI.confirmReset(game));
+	}
+
 	// Save/Load buttons (using DOMRefs)
 	if (DOMRefs.saveBtn) {
 		DOMRefs.saveBtn.addEventListener('click', () => {
-			game.saveGame();
+			// Batch 1: warn before overwriting an existing save
+			if (typeof Batch1UI !== 'undefined' && typeof game.hasSaveGame === 'function' && game.hasSaveGame()) {
+				Batch1UI.confirmOverwrite(game, () => game.saveGame());
+			} else {
+				game.saveGame();
+			}
 		});
 	}
 
@@ -365,6 +386,26 @@ document.addEventListener('DOMContentLoaded', async function() {
 				}
 			}
 		});
+	}
+
+	// Batch 1 startup: if a save exists, ask continue vs new game instead of
+	// silently showing a fresh Lv.1 screen (looked like progress vanished).
+	// Otherwise show the first-time guide once.
+	if (typeof Batch1UI !== 'undefined') {
+		const prompted = Batch1UI.maybeShowSavePrompt(game, () => {
+			const data = game.loadGame();
+			if (data) {
+				if (game.inBattle) {
+					DOMRefs.enableBattle();
+					DOMRefs.disableMovement();
+				} else {
+					DOMRefs.disableBattle();
+					DOMRefs.enableMovement();
+					if (typeof BoardMap !== 'undefined') BoardMap.syncMoveButtons();
+				}
+			}
+		});
+		if (!prompted) Batch1UI.maybeShowOnboarding();
 	}
 
 	// 初始歡迎訊息已放在頁面上方（#welcome-panel），不重複顯示在訊息區。

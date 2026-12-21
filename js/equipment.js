@@ -242,7 +242,9 @@ const EquipmentMixin = {
 			: it.slot === 'amulet' ? 'images/sprites/item_01.png'
 			: 'images/sprites/item_11.png';
 		const iconHtml = `<img class="item-sprite-icon" src="${iconPath}" alt="" onerror="this.onerror=null;this.src='${iconFallback}'">`;
-		const power = (typeof it.powerScore === 'number') ? ` <small style="color:#888;">⚡${Math.round(it.powerScore)}</small>` : '';
+		// Batch 1: label ⚡ as power score so the number is not a mystery
+		const _powerLabel = lang2 === 'en' ? 'Power' : lang2 === 'fr' ? 'Puissance' : '戰力';
+		const power = (typeof it.powerScore === 'number') ? ` <small class="item-power-score" title="${_powerLabel}">⚡${_powerLabel} ${Math.round(it.powerScore)}</small>` : '';
 		return `${iconHtml}<span style="color: ${color}; font-weight: bold;">${displayName}</span>${power}${attr}`;
 	},
 

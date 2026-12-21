@@ -6097,3 +6097,34 @@ body.is-in-battle .log-panel-wrap:not(.is-collapsed) #game-output {
   .forge-pyramid-inner,
   .forge-pyramid-eye{animation:none}
 }
+
+/* ===== Batch 1 (v1.2.0): onboarding/save modal, disabled clarity, readability ===== */
+.batch1-modal-backdrop{position:fixed;inset:0;background:rgba(20,12,2,.62);z-index:12000;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.batch1-modal{background:#fdf6e0;color:#3a2a10;border:3px solid #b8860b;border-radius:14px;max-width:520px;width:100%;max-height:88vh;overflow:auto;padding:20px 22px;box-shadow:0 12px 40px rgba(0,0,0,.45);box-sizing:border-box}
+.batch1-modal-title{margin:0 0 12px;font-size:20px}
+.batch1-modal-body{font-size:15px;line-height:1.65}
+.batch1-modal-body ul{margin:8px 0;padding-left:20px}
+.batch1-modal-body li{margin:6px 0}
+.batch1-save-info{background:#f3e5bb;border:1px solid #c9a227;border-radius:8px;padding:8px 12px;font-weight:700}
+.batch1-modal-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;justify-content:flex-end}
+.batch1-modal-btn{font-size:15px;font-weight:700;padding:10px 18px;border-radius:10px;border:2px solid #8a6d1f;background:#fff8e6;color:#3a2a10;cursor:pointer;min-height:44px}
+.batch1-modal-btn.is-primary{background:#b8860b;color:#fff}
+.batch1-modal-btn.is-danger{background:#fff;border-color:#b03a2e;color:#b03a2e}
+.batch1-modal-btn:focus-visible{outline:3px solid #2e6fb0;outline-offset:2px}
+/* Disabled buttons must read as disabled everywhere (equip/unequip were gold) */
+button:disabled,button[disabled],.open-equip-btn:disabled,.unequip-btn:disabled,.unequip-inline:disabled,.open-equip-inline:disabled,.equip-now:disabled{
+  background:#9a958c !important;background-image:none !important;color:#e8e4da !important;
+  border-color:#7a756c !important;opacity:.65;cursor:not-allowed !important;box-shadow:none !important;filter:grayscale(80%)}
+#version-display{cursor:default}
+#help-btn,#reset-btn{cursor:pointer}
+/* Readability: symbol legend + stat rows */
+#sidebar li{font-size:14px;line-height:1.5}
+.status-box-side .stats-row>*,.stats-row>*{white-space:nowrap}
+.equip-label{overflow-wrap:anywhere}
+.item-power-score{color:#6b5a2a;font-weight:700;white-space:nowrap}
+@media (max-width:600px){
+  .batch1-modal{padding:16px}
+  .batch1-modal-actions{justify-content:stretch}
+  .batch1-modal-btn{flex:1 1 auto}
+  #sidebar li{font-size:13.5px}
+}

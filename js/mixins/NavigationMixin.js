@@ -27,6 +27,12 @@ const NavigationMixin = {
 		// non-combat event, and duplicate non-combat events across the 3 directions.
 		const COMBAT_EVENTS = new Set(['monster', 'elite', 'mini_boss']);
 		const excluded = new Set();
+		// Batch 1 (v1.2.0): first 3 desert steps never spawn elite/mini-boss,
+		// so a brand-new player cannot meet a 2.4x elite in battle #1.
+		if (!this.inPyramid && (this.map_steps || 0) < 3) {
+			excluded.add('elite');
+			excluded.add('mini_boss');
+		}
 		if (!this.inPyramid) {
 			if (typeof AdventureSystem !== 'undefined') {
 				const advSt = AdventureSystem.ensureState(this);

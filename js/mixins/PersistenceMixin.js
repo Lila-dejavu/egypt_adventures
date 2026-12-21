@@ -316,12 +316,12 @@ const PersistenceMixin = {
 	/**
 	 * Clear saved game data
 	 */
-	clearSaveGame() {
+	clearSaveGame(silent) {
 		localStorage.removeItem(this.SAVE_KEY);
 		if (typeof BoardMap !== 'undefined') {
 			BoardMap.clearStorage();
 		}
-		showMessage(t('saveCleared'));
+		if (!silent) showMessage(t('saveCleared'));
 	},
 
 	/**
@@ -338,6 +338,11 @@ const PersistenceMixin = {
 				timestamp: data.timestamp,
 				level: data.player?.level,
 				gold: data.player?.gold,
+				hp: data.player?.hp,
+				maxHp: data.player?.max_hp,
+				steps: this._resolveSavedStationIndex(data),
+				goal: data.map_goal || 40,
+				inBattle: !!data.inBattle,
 				inPyramid: data.inPyramid
 			};
 		} catch (e) {

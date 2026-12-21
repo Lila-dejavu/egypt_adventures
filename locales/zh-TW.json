@@ -1,6 +1,9 @@
 {
   "zh-TW": {
     "runSummaryBtn": "戰績",
+    "helpBtn": "說明",
+    "helpBtnTitle": "玩法說明",
+    "resetBtn": "重開",
     "forgeName": "塞赫麥特熔爐",
     "forgeEntrySub": "合成・傳承・拆解・重鑄",
     "forgeEntryOpen": "點我開啟",
@@ -369,7 +372,7 @@
     "hintMerchant1": "聽到駱駝的叫聲",
     "hintMoist": "感覺到濕潤的空氣",
     "not_unlocked_class": "該職業尚未解鎖",
-    "noMatchingItems": "（無對應物品）",
+    "noMatchingItems": "此分類沒有物品（其他分類可能有，請切換分類查看）",
     "enterBattle": "進入轉盤戰鬥！",
     "encounterEnemy": "遭遇",
     "blackMarketLimit": "已達黑市購買上限（2 件）。",
@@ -741,7 +744,7 @@
     "attrEnhance": "強化",
     "attrGoldLuck": "金幣幸運",
     "attrCombatLuck": "戰鬥幸運",
-    "attrHp": "體力上限",
+    "attrHp": "生命上限",
     "attrStamina": "體力",
     "attrMana": "魔力",
     "attrCrit": "暴擊",

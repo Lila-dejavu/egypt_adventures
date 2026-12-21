@@ -55,7 +55,13 @@ const UIMixin = {
 				const sym = this.consecutivePrimarySymbol || '-';
 				const count = this.consecutivePrimaryCount || 0;
 				const mult = Math.max(1, count);
-				comboText = `${sym} x${count} (x${mult})`;
+				const _cl = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+				// Batch 1: spell out combo instead of cryptic "x0 (x1)"
+				comboText = count <= 0
+					? (_cl === 'en' ? 'none yet (spin to start)' : _cl === 'fr' ? 'aucun (tournez pour commencer)' : '尚無（旋轉後開始累積）')
+					: (_cl === 'en' ? `${sym} x${count} in a row (damage x${mult})`
+						: _cl === 'fr' ? `${sym} x${count} d'affilée (dégâts x${mult})`
+						: `${sym} 連續 ${count} 次（傷害 x${mult}）`);
 			}
 
 			const playerPct = Math.max(0, Math.min(100, Math.floor((this.player.hp / this.player.max_hp) * 100)));

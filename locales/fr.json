@@ -1,6 +1,9 @@
 {
   "fr": {
     "runSummaryBtn": "Bilan",
+    "helpBtn": "Aide",
+    "helpBtnTitle": "Comment jouer",
+    "resetBtn": "Recommencer",
     "forgeName": "Forge de Sekhmet",
     "forgeEntrySub": "Fusion・Héritage・Démantèlement・Reforge",
     "forgeEntryOpen": "Touchez pour ouvrir",
@@ -267,7 +270,7 @@
     "quicksandDeep": "💀 Vous avez coulé profondément dans les sables mouvants, presque suffoqué !",
     "mirageAppear": "💫 Vous voyez un mirage au loin...",
     "hintMoist": "vous sentez l'air humide",
-    "noMatchingItems": "(Aucun objet correspondant)",
+    "noMatchingItems": "Aucun objet dans cette catégorie (voir les autres catégories)",
     "enterBattle": "début du combat !",
     "nomadHospitality": "🏕️ Les nomades vous ont chaleureusement accueilli, offrant nourriture et repos.",
     "blackMarketLimit": "Limite d'achat du marché noir atteinte (2 objets).",
@@ -799,6 +802,15 @@
     "boughtFoodMsg": "🍖 {label} (+{hp} PV, +{stamina} endurance) : -{price} pièces d’or (solde : {gold})"
   },
   "_phrases": {
+    "升級！目前等級 {*}（生命上限 +10、體力上限 +5，生命與體力完全恢復）": "Niveau supérieur ! Vous êtes maintenant niveau {*} (PV max +10, Endurance max +5, récupération complète)",
+    "升級！目前等級 {*}": "Niveau supérieur ! Vous êtes maintenant niveau {*}",
+    "裝備 {*} 到 {*}": "Équipé : {*} ({*}).",
+    "卸下 {*}，已放入背包。": "{*} enlevé, ajouté à l'inventaire.",
+    "獲得經驗 {*}。": "{*} XP gagnés.",
+    "最大生命 +{*}": "PV max +{*}",
+    "最大生命 -{*}": "PV max -{*}",
+    "最大體力 +{*}": "Endurance max +{*}",
+    "最大體力 -{*}": "Endurance max -{*}",
     "遇到古埃及神祇，獲得祝福或詛咒（隨機）。": "Vous rencontrez une divinité égyptienne (bénédiction ou malédiction).",
     "獲得祝福：金幣 +50": "Bénédiction reçue : Or +50",
     "受到詛咒：HP -15": "Malédiction subie : PV -15",
@@ -2199,6 +2211,17 @@
     "🌟 永久提升：生命上限 +30（目前 {*}/{*}），魔力上限 +40，魔力回復 {*}（目前 {*}/{*}）！": "🌟 Amélioration permanente : PV max +30 (actuellement {*}/{*}), Mana max +40, Mana récupéré {*} (actuellement {*}/{*}) !"
   },
   "_terms": {
+    "晚上": "",
+    "上午": "",
+    "凌晨": "",
+    "中午": "",
+    "下午": "",
+    "防具": "Armure",
+    "護符": "Amulette",
+    "等級": "Niveau",
+    "時間": "Heure",
+    "體力上限": "Endurance max",
+    "最大體力": "Endurance max",
     "青銅劍": "Épée de Bronze",
     "鋼鐵劍": "Épée de Fer",
     "法老彎刀": "Cimeterre du Pharaon",

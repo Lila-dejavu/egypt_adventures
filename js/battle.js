@@ -105,6 +105,14 @@ const BattleMixin = {
 	 * @param {string} type - Enemy type: 'monster', 'elite', or 'mini_boss'
 	 */
 	battle(type) {
+		// Batch 1 (v1.2.0): early-game guard — first 3 desert steps cannot be
+		// elite/mini-boss even if an event/branch forces it; first battle is
+		// tutorial-grade (scaled below after base stats are computed).
+		const _earlySteps = !this.inPyramid && (this.map_steps || 0) <= 3;
+		if (_earlySteps && (type === 'elite' || type === 'mini_boss')) type = 'monster';
+		const _isFirstBattle = _earlySteps && !(this.player && this.player.stats && (this.player.stats.defeated || 0) > 0);
+		this._earlyBattleScale = _isFirstBattle ? { hp: 0.55, atk: 0.65 }
+			: (_earlySteps ? { hp: 0.8, atk: 0.85 } : null);
 		// Stop auto-spin and disable auto button when entering battle
 		try { stopAutoSpinLoop(); } catch(e) {}
 		const typeLabel = t(`enemyType_${type}`) !== `enemyType_${type}` ? t(`enemyType_${type}`) : type;
@@ -223,6 +231,13 @@ const BattleMixin = {
 		this.enemy.max_hp = Math.floor((stats.hp + stats.hpPerDiff * this.difficulty) * hpMultiplier * speciesHpMul);
 		this.enemy.baseAttack = Math.floor((stats.atk + stats.atkPerDiff * this.difficulty) * atkMultiplier * speciesAtkMul);
 		this.enemy.strength = stats.strength * strengthBonus;
+		// Batch 1 early scaling: first battle ~55% HP / 65% ATK of a normal
+		// monster (e.g. mummy 242→133 HP, ATK 12→7); steps 2–3 at 80%/85%.
+		if (this._earlyBattleScale) {
+			this.enemy.max_hp = Math.max(30, Math.floor(this.enemy.max_hp * this._earlyBattleScale.hp));
+			this.enemy.baseAttack = Math.max(3, Math.floor(this.enemy.baseAttack * this._earlyBattleScale.atk));
+			this._earlyBattleScale = null;
+		}
 
 		if (this.inPyramid) {
 			this.enemy.name += ` ${t('pyramidEnemyTag', { diff: this.difficulty })}`;

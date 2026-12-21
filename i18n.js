@@ -17,6 +17,9 @@ const TRANSLATIONS = {
 		musicOn: '音樂：開啟',
 		musicOff: '音樂：關閉',
 		runSummaryBtn: '戰績',
+		helpBtn: '說明',
+		helpBtnTitle: '玩法說明',
+		resetBtn: '重開',
 		front: '前',
 		left: '左',
 		right: '右',
@@ -56,7 +59,7 @@ const TRANSLATIONS = {
 		potions: '藥水',
 		player: '玩家',
 		enemy: '敵人',
-		hp: 'HP',
+		hp: '生命',
 		stamina: '體力',
 		xp: '經驗',
 		shield: '護盾',
@@ -72,7 +75,7 @@ const TRANSLATIONS = {
 		desertJourney: '沙漠之旅',
 		attrAtk: '攻擊',
 		attrDef: '防禦',
-		attrHp: '體力上限',
+		attrHp: '生命上限',
 		attrStamina: '體力',
 		attrMana: '魔力',
 		attrCrit: '暴擊',
@@ -90,7 +93,7 @@ const TRANSLATIONS = {
 		hpStaminaRecovered: '，生命與體力已恢復。',
 		fleeSuccess: '成功逃離。',
 		fleeFailed: '逃離失敗！',
-		noMatchingItems: '（無對應物品）'
+		noMatchingItems: '此分類沒有物品（其他分類可能有，請切換分類查看）'
 	},
 	'en': {
 		title: 'Egypt Adventures',
@@ -106,6 +109,9 @@ const TRANSLATIONS = {
 		musicOn: 'Music ON',
 		musicOff: 'Music OFF',
 		runSummaryBtn: 'Stats',
+		helpBtn: 'Help',
+		helpBtnTitle: 'How to play',
+		resetBtn: 'Restart',
 		front: 'Forward',
 		left: 'Left',
 		right: 'Right',
@@ -179,7 +185,7 @@ const TRANSLATIONS = {
 		hpStaminaRecovered: ', HP and stamina recovered.',
 		fleeSuccess: 'Successfully fled.',
 		fleeFailed: 'Failed to flee!',
-		noMatchingItems: '(No matching items)'
+		noMatchingItems: 'No items in this category (check other categories)'
 	},
 	'fr': {
 		title: 'Egypt Adventures',
@@ -195,6 +201,9 @@ const TRANSLATIONS = {
 		musicOn: 'Musique: ON',
 		musicOff: 'Musique: OFF',
 		runSummaryBtn: 'Bilan',
+		helpBtn: 'Aide',
+		helpBtnTitle: 'Comment jouer',
+		resetBtn: 'Recommencer',
 		front: 'Avant',
 		left: 'Gauche',
 		right: 'Droite',
@@ -268,7 +277,7 @@ const TRANSLATIONS = {
 		hpStaminaRecovered: ', PV et endurance restaurés.',
 		fleeSuccess: 'Fuite réussie.',
 		fleeFailed: 'Échec de la fuite !',
-		noMatchingItems: '(Aucun objet correspondant)'
+		noMatchingItems: 'Aucun objet dans cette catégorie (voir les autres catégories)'
 	}
 };
 

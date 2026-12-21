@@ -1,6 +1,9 @@
 {
   "en": {
     "runSummaryBtn": "Stats",
+    "helpBtn": "Help",
+    "helpBtnTitle": "How to play",
+    "resetBtn": "Restart",
     "forgeName": "Sekhmet's Forge",
     "forgeEntrySub": "Fuse・Inherit・Dismantle・Reforge",
     "forgeEntryOpen": "Tap to open",
@@ -267,7 +270,7 @@
     "quicksandDeep": "You are sinking deeper!",
     "mirageAppear": "💫 You see a mirage in the distance…",
     "hintMoist": "The sand here is damp.",
-    "noMatchingItems": "(No matching items)",
+    "noMatchingItems": "No items in this category (check other categories)",
     "enterBattle": "entering slot battle!",
     "nomadHospitality": "The nomads offer you hospitality.",
     "blackMarketLimit": "Black market purchase limit reached (2 items).",
@@ -799,6 +802,15 @@
     "boughtFoodMsg": "🍖 {label} (+{hp} health, +{stamina} stamina): -{price} gold (now {gold})"
   },
   "_phrases": {
+    "升級！目前等級 {*}（生命上限 +10、體力上限 +5，生命與體力完全恢復）": "Level up! You are now level {*} (Max HP +10, Max Stamina +5, fully restored)",
+    "升級！目前等級 {*}": "Level up! You are now level {*}",
+    "裝備 {*} 到 {*}": "Equipped {*} as {*}.",
+    "卸下 {*}，已放入背包。": "Unequipped {*}, added to inventory.",
+    "獲得經驗 {*}。": "Gained {*} XP.",
+    "最大生命 +{*}": "Max HP +{*}",
+    "最大生命 -{*}": "Max HP -{*}",
+    "最大體力 +{*}": "Max Stamina +{*}",
+    "最大體力 -{*}": "Max Stamina -{*}",
     "🎲 戰鬥幸運發揮，避免屍毒！": "🎲 Combat luck triggered, avoided corpse poison!",
     "💀 屍毒蔓延！每回合失血 {*}（持續 3 回合）": "💀 Corpse poison spreads! Bleeding {*} per turn (lasts 3 turns)",
     "主要符號：{*}，匹配數：{*}{*}，連續 x{*}（乘數 x{*}）": "Primary symbol: {*}, matches: {*}{*}, combo x{*} (multiplier x{*})",
@@ -2199,6 +2211,17 @@
     "🌟 永久提升：生命上限 +30（目前 {*}/{*}），魔力上限 +40，魔力回復 {*}（目前 {*}/{*}）！": "🌟 Permanent boost: Max HP +30 (now {*}/{*}), Max Mana +40, Mana restored {*} (now {*}/{*})!"
   },
   "_terms": {
+    "晚上": "PM ",
+    "上午": "AM ",
+    "凌晨": "AM ",
+    "中午": "PM ",
+    "下午": "PM ",
+    "防具": "Armor",
+    "護符": "Amulet",
+    "等級": "Level",
+    "時間": "Time",
+    "體力上限": "Max Stamina",
+    "最大體力": "Max Stamina",
     "青銅劍": "Bronze Sword",
     "鋼鐵劍": "Iron Sword",
     "法老彎刀": "Pharaoh Scimitar",
