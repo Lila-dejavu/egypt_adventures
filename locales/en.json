@@ -806,7 +806,11 @@
     "enhanceSuccessMsg": "✨ Enhancement succeeded! {name} +1 (now +{level}): -{cost} gold (now {gold})",
     "enhanceFailedMsg": "💥 Enhancement failed! {name} -1 (now +{level}): -{cost} gold (now {gold})",
     "boughtSupplyMsg": "{label}: -{price} gold (now {gold})",
-    "boughtFoodMsg": "🍖 {label} (+{hp} health, +{stamina} stamina): -{price} gold (now {gold})"
+    "boughtFoodMsg": "🍖 {label} (+{hp} health, +{stamina} stamina): -{price} gold (now {gold})",
+    "codexBtn": "Codex",
+    "codexBtnTitle": "Codex & Achievements",
+    "exportSaveBtn": "Export Save",
+    "importSaveBtn": "Import Save"
   },
   "_phrases": {
     "升級！目前等級 {*}（生命上限 +10、體力上限 +5，生命與體力完全恢復）": "Level up! You are now level {*} (Max HP +10, Max Stamina +5, fully restored)",

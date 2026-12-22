@@ -57,8 +57,14 @@ const NavigationMixin = {
 			const progressRatio = this.map_steps / (this.map_goal || 40);
 			const dirKeys = Object.keys(directions);
 
-			// If map progress > 60% and no trading post yet, force one direction to have it
-			if (progressRatio >= 0.6) {
+			// Batch 3 (v1.4.0): signpost a shop early — force a trading post
+			// direction by step 8 if none chosen yet (hint shows 🏪), so a
+			// first run meets a shop within the first ~10 steps.
+			if ((this.map_steps || 0) >= 7) {
+				const targetDir = dirKeys[Math.floor(Math.random() * dirKeys.length)];
+				directions[targetDir].main = 'trading_post';
+				directions[targetDir].branches = [];
+			} else if (progressRatio >= 0.6) {
 				const targetDir = dirKeys[Math.floor(Math.random() * dirKeys.length)];
 				directions[targetDir].main = 'trading_post';
 				directions[targetDir].branches = [];

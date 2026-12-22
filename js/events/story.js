@@ -265,65 +265,13 @@ const StoryEvents = {
     ancient_puzzle: {
         weight: 5,
         handler() {
-            showMessage('🧩 你發現了一座古老的石碑，上面刻滿了象形文字...');
-            showMessage('這似乎是某種謎題，破解它可能會獲得獎勵。');
-
-            const puzzles = [
-                {
-                    question: '「太陽從何處升起？」',
-                    answers: ['東方', '西方', '南方', '北方'],
-                    correct: 0,
-                    hint: '（前方通常代表東方，是太陽升起的方向）'
-                },
-                {
-                    question: '「三個神祇守護金字塔，何者掌管冥界？」',
-                    answers: ['拉（Ra）', '阿努比斯（Anubis）', '荷魯斯（Horus）', '伊西斯（Isis）'],
-                    correct: 1,
-                    hint: '（阿努比斯是死神和木乃伊之神）'
-                },
-                {
-                    question: '「沙漠中最珍貴的資源是什麼？」',
-                    answers: ['黃金', '寶石', '水源', '武器'],
-                    correct: 2,
-                    hint: '（綠洲是沙漠旅者的救命之地）'
-                }
-            ];
-
-            const puzzle = puzzles[Math.floor(Math.random() * puzzles.length)];
-            showMessage(`📜 石碑上的問題：${puzzle.question}`);
-            showMessage(`💡 提示：${puzzle.hint}`);
-
-            const luckBonus = this.player.luck_gold * 0.05;
-            const successChance = 0.6 + luckBonus;
-            const success = Math.random() < successChance;
-
-            if (success) {
-                showMessage(`✅ 你憑藉智慧破解了謎題！答案是：${puzzle.answers[puzzle.correct]}`);
-                showMessage('🌟 石碑發出金色光芒，地面出現一個寶箱！');
-
-                const goldReward = Math.floor(250 * this.difficulty * (1 + Math.random()));
-                this.player.gold += goldReward;
-
-                const quality = Math.random() < 0.25 ? 'epic' : 'rare';
-                const item = generateItem(quality, this.difficulty);
-                this.player.inventory.push(item);
-
-                this.player.luck_combat += 1;
-                this.player.luck_gold += 1;
-
-                showMessage(`🎁 獲得：${goldReward} 金幣、${item.name}（${(typeof this._getRarityText === 'function') ? this._getRarityText(item.rarity) : item.rarity}）`);
-                showMessage('📚 智慧提升：戰鬥幸運 +1，金幣幸運 +1');
-                showMessage('💡 解謎心得：保持探索精神，向不同方向前進會有不同發現！');
-            } else {
-                showMessage('❌ 謎題太過複雜，你無法解開...');
-                showMessage('⚠️ 石碑發出紅光，觸發了防禦機制！');
-
-                const trapDamage = Math.floor(20 + Math.random() * 20);
-                this.player.hp = Math.max(1, this.player.hp - trapDamage);
-
-                showMessage(`💥 陷阱造成 ${trapDamage} 點傷害！${this.player.shield > 0 ? '（謎題傷害無法被護盾抵擋）' : ''}`);
-                showMessage('💡 建議：提升幸運值可以增加解謎成功率。');
+            // Batch 3 (v1.4.0): real answerable riddle with choices,
+            // correct = chest reward, wrong = trap + explanation.
+            if (typeof Batch3 !== 'undefined' && Batch3.startRiddle) {
+                Batch3.startRiddle(this);
+                return;
             }
+            showMessage('🧩 你發現了一座古老的石碑，上面刻滿了象形文字...');
         }
     },
 

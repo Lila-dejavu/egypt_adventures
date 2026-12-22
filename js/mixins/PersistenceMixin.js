@@ -144,6 +144,11 @@ const PersistenceMixin = {
 					amulet: this.player.equipment.amulet || null
 				};
 			}
+			// Batch 3: codex/achievements meta defaults safely for old saves
+			if (!this.player.meta || typeof this.player.meta !== 'object') {
+				this.player.meta = { enemies: {}, gear: {}, bloodlines: {}, achievements: {}, riddlesCorrect: 0, riddlesWrong: 0, chainsDone: [] };
+			}
+			if (!Array.isArray(this.player.batch3Pending)) this.player.batch3Pending = [];
 			this.player.stats = Object.assign(
 				{ defeated: 0, elitesDefeated: 0, bossesDefeated: 0, maxCombo: 0, pyramidsCleared: 0, stepsTaken: 0, totalGoldEarned: 0 },
 				this.player.stats || {}

@@ -15,7 +15,8 @@
 				'<li><strong>藥水：</strong>倒下時自動消耗一瓶、滿血復活，不需要自己使用。</li>' +
 				'<li><strong>職業流派：</strong>開局不用選職業——裝備的武器決定流派（劍＝近戰、法杖＝法術、弓＝弓箭）；血脈覺醒時會確認流派，「法師專屬」等選項就是這樣來的。血脈覺醒時三張卡同品階，分強攻／守護／疾風三種型態，挑適合你打法的。</li>' +
 				'<li><strong>數值：</strong>HP＝生命值、體力＝行動資源、護盾先吸收傷害；裝備旁的 ⚡ 數字是該裝備的戰力評分，越高越強。</li>' +
-				'<li><strong>存檔：</strong>按「儲存」保存進度；下次打開頁面會先問你要不要繼續上次的冒險，不會直接消失。</li>' +
+				'<li><strong>存檔：</strong>按「儲存」保存進度；下次打開頁面會先問你要不要繼續上次的冒險，不會直接消失。也能「匯出存檔」備份成 JSON 檔案、之後「匯入存檔」還原。</li>' +
+				'<li><strong>目標與圖鑑：</strong>地圖上方會顯示目前目標與下一步提示；右上「📖 圖鑑」可看敵人／裝備／血脈收集與成就進度，跨周目保留。石碑謎題要親自作答，有些選擇會在幾步後回來找你（命運迴響）。</li>' +
 				'</ul>',
 			guideStart: '開始冒險',
 			saveFoundTitle: '📂 偵測到上次的存檔',
@@ -44,7 +45,8 @@
 				'<li><strong>Potions:</strong> When you fall, a potion is consumed automatically and revives you at full HP. You never use them manually.</li>' +
 				'<li><strong>Class style:</strong> There is no class pick at the start — your equipped weapon decides your style (sword = melee, staff = arcane, bow = archery). Bloodline awakening confirms the style, which is where “Mage Exclusive” options come from. Bloodline awakening offers three same-rarity archetypes — Assault / Guardian / Swift — pick the one that fits your playstyle.</li>' +
 				'<li><strong>Stats:</strong> HP is health, Stamina is an action resource, Shield absorbs damage first; the ⚡ number next to gear is its power score — higher is stronger.</li>' +
-				'<li><strong>Saving:</strong> Press Save to store progress. Next time you open the page you will be asked whether to continue — your progress will not silently vanish.</li>' +
+				'<li><strong>Saving:</strong> Press Save to store progress. Next time you open the page you will be asked whether to continue — your progress will not silently vanish. You can also Export Save as a JSON backup and Import it later.</li>' +
+				'<li><strong>Objective & Codex:</strong> The panel above the map shows your current objective and next milestone. The 📖 Codex button (top right) tracks enemy/gear/bloodline collection and achievements across runs. Stele riddles must be answered by you, and some choices return a few steps later (Fate Echo).</li>' +
 				'</ul>',
 			guideStart: 'Start Adventure',
 			saveFoundTitle: '📂 Previous Save Found',
@@ -73,7 +75,8 @@
 				'<li><strong>Potions :</strong> quand vous tombez, une potion est consommée automatiquement et vous ressuscite avec tous vos PV.</li>' +
 				'<li><strong>Style de classe :</strong> aucun choix de classe au départ — votre arme décide du style (épée = mêlée, bâton = magie, arc = tir). L’éveil de lignée confirme ce style, d’où viennent les options « Exclusif Mage ». L’éveil propose trois archétypes de même rareté — Assaut / Gardien / Vif — choisissez selon votre style.</li>' +
 				'<li><strong>Statistiques :</strong> PV = vie, Endurance = ressource d’action, Bouclier absorbe les dégâts en premier ; le nombre ⚡ près d’un équipement est sa puissance — plus il est élevé, mieux c’est.</li>' +
-				'<li><strong>Sauvegarde :</strong> cliquez sur Sauvegarder. À la prochaine ouverture, on vous demandera si vous voulez continuer — votre progression ne disparaîtra pas en silence.</li>' +
+				'<li><strong>Sauvegarde :</strong> cliquez sur Sauvegarder. À la prochaine ouverture, on vous demandera si vous voulez continuer — votre progression ne disparaîtra pas en silence. Vous pouvez aussi exporter la sauvegarde en JSON et l’importer plus tard.</li>' +
+				'<li><strong>Objectif & Codex :</strong> le panneau au-dessus de la carte montre l’objectif actuel et la prochaine étape. Le bouton 📖 Codex (en haut à droite) suit la collection d’ennemis/équipements/lignées et les succès entre les parties. Les énigmes de stèle se répondent vous-même, et certains choix reviennent quelques cases plus tard (Écho du destin).</li>' +
 				'</ul>',
 			guideStart: 'Commencer',
 			saveFoundTitle: '📂 Sauvegarde précédente trouvée',

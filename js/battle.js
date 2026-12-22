@@ -163,6 +163,7 @@ const BattleMixin = {
 			this.enemy.spriteIndex = rosterEntry.idx;
 			this.enemy.nameParts = { type: nameType, rosterIndex: rosterEntry.idx };
 			this.enemy.name = formatEnemyName(this.enemy.nameParts);
+			if (typeof Batch3 !== 'undefined' && Batch3.recordEnemy) Batch3.recordEnemy(this, rosterEntry.idx);
 		} else if (typeof genEnemyNameParts === 'function' && typeof formatEnemyName === 'function') {
 			this.enemy.nameParts = genEnemyNameParts(nameType);
 			this.enemy.name = formatEnemyName(this.enemy.nameParts);
@@ -1358,6 +1359,7 @@ const BattleMixin = {
 			}
 		}
 		if (typeof this.updateStatus === 'function') this.updateStatus();
+		if (typeof Batch3 !== 'undefined' && Batch3.checkAchievements) Batch3.checkAchievements(this, true);
 
 		// Check if game is complete (boss defeated at map goal)
 		if (isGameComplete) {

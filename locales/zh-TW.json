@@ -806,6 +806,10 @@
     "enhanceSuccessMsg": "✨ 強化成功！{name} +1（目前 +{level}）：金幣 -{cost}（目前 {gold}）",
     "enhanceFailedMsg": "💥 強化失敗！{name} -1（目前 +{level}）：金幣 -{cost}（目前 {gold}）",
     "boughtSupplyMsg": "{label}：金幣 -{price}（目前 {gold}）",
-    "boughtFoodMsg": "🍖 {label}（生命 +{hp}、體力 +{stamina}）：金幣 -{price}（目前 {gold}）"
+    "boughtFoodMsg": "🍖 {label}（生命 +{hp}、體力 +{stamina}）：金幣 -{price}（目前 {gold}）",
+    "codexBtn": "圖鑑",
+    "codexBtnTitle": "圖鑑與成就",
+    "exportSaveBtn": "匯出存檔",
+    "importSaveBtn": "匯入存檔"
   }
 }

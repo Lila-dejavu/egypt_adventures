@@ -806,7 +806,11 @@
     "enhanceSuccessMsg": "✨ Amélioration réussie ! {name} +1 (actuellement +{level}) : -{cost} pièces d’or (solde : {gold})",
     "enhanceFailedMsg": "💥 Amélioration échouée ! {name} -1 (actuellement +{level}) : -{cost} pièces d’or (solde : {gold})",
     "boughtSupplyMsg": "{label} : -{price} pièces d’or (solde : {gold})",
-    "boughtFoodMsg": "🍖 {label} (+{hp} PV, +{stamina} endurance) : -{price} pièces d’or (solde : {gold})"
+    "boughtFoodMsg": "🍖 {label} (+{hp} PV, +{stamina} endurance) : -{price} pièces d’or (solde : {gold})",
+    "codexBtn": "Codex",
+    "codexBtnTitle": "Codex & Succès",
+    "exportSaveBtn": "Exporter",
+    "importSaveBtn": "Importer"
   },
   "_phrases": {
     "升級！目前等級 {*}（生命上限 +10、體力上限 +5，生命與體力完全恢復）": "Niveau supérieur ! Vous êtes maintenant niveau {*} (PV max +10, Endurance max +5, récupération complète)",

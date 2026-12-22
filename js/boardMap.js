@@ -465,6 +465,8 @@
             const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
             const L = (m) => m[lang] || m['zh-TW'];
 
+            // Batch 3: chained-event follow-ups first
+            if (typeof Batch3 !== 'undefined' && Batch3.checkChains && Batch3.checkChains(game)) return;
             // Check cross-step adventure follow-up first
             const triggeredFollowup = (typeof AdventureSystem !== 'undefined' && typeof AdventureSystem.checkPendingFollowup === 'function')
                 ? AdventureSystem.checkPendingFollowup(game)
@@ -545,6 +547,7 @@
             if (textEl) textEl.textContent = inPyramid ? `🔺 ${cur}/${total}` : `${cur}/${total}`;
             const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
             const mapLvPrefix = lang === 'en' ? 'Map Lv.' : (lang === 'fr' ? 'Carte Nv.' : '地圖 Lv.');
+            if (typeof Batch3 !== 'undefined' && Batch3.updateObjective && g) Batch3.updateObjective(g);
             if (diffEl && g) diffEl.textContent = inPyramid ? `🔺 ${mapLvPrefix}${g.difficulty}` : `${mapLvPrefix}${g.difficulty}`;
         },
 

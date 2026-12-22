@@ -16,9 +16,38 @@ const NewGamePlusMixin = {
 			MusicSystem.playVictory();
 		}
 
+		// Batch 3 (v1.4.0): the victory panel only existed in a test page,
+		// so clearing the game dead-ended in production. Build it here.
+		if (!document.getElementById('victory-panel')) {
+			const lang0 = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+			const L0 = (m) => m[lang0] || m['zh-TW'];
+			const overlay = document.createElement('div');
+			overlay.id = 'victory-overlay';
+			overlay.className = 'batch1-modal-backdrop';
+			overlay.style.display = 'none';
+			overlay.innerHTML =
+				'<div id="victory-panel" class="batch1-modal batch3-victory" role="dialog" aria-modal="true">' +
+				'<h3 class="batch1-modal-title">👑 ' + L0({ 'zh-TW': '征服沙漠！通關完成', en: 'Desert Conquered — Game Clear!', fr: 'Désert conquis — Partie terminée !' }) + '</h3>' +
+				'<div class="batch1-modal-body">' +
+				'<div id="victory-stats"></div>' +
+				((typeof Batch3 !== 'undefined' && Batch3.ngPlusHtml) ? Batch3.ngPlusHtml(this) : '') +
+				'<h4>' + L0({ 'zh-TW': '選擇 1 件裝備帶入新周目', en: 'Choose 1 piece of gear to carry over', fr: 'Choisissez 1 équipement à emporter' }) + '</h4>' +
+				'<div id="equipment-selection" class="batch3-carryover"></div>' +
+				'</div>' +
+				'<div class="batch1-modal-actions">' +
+				'<button type="button" class="batch1-modal-btn" id="continue-endless">' + L0({ 'zh-TW': '繼續無盡探索', en: 'Continue Endless', fr: 'Continuer sans fin' }) + '</button>' +
+				'<button type="button" class="batch1-modal-btn is-primary" id="start-new-game-plus">' + L0({ 'zh-TW': '開始新周目', en: 'Start New Game+', fr: 'Commencer le New Game+' }) + '</button>' +
+				'</div></div>';
+			document.body.appendChild(overlay);
+			const endlessBtn = document.getElementById('continue-endless');
+			if (endlessBtn) endlessBtn.onclick = () => {
+				overlay.style.display = 'none';
+				this.nextMap();
+				if (typeof this.generateDirectionHints === 'function') this.generateDirectionHints();
+			};
+		}
 		const victoryPanel = document.getElementById('victory-panel');
 		const victoryOverlay = document.getElementById('victory-overlay');
-		
 		if (!victoryPanel || !victoryOverlay) {
 			console.error('Victory panel elements not found');
 			return;
@@ -119,7 +148,7 @@ const NewGamePlusMixin = {
 		}
 
 		// Show the panels
-		victoryOverlay.style.display = 'block';
+		victoryOverlay.style.display = 'flex';
 		victoryPanel.style.display = 'block';
 
 		// Setup button handler

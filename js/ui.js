@@ -1179,6 +1179,7 @@ const UIMixin = {
 					<div>${t('amulet')}: ${this.player.equipment.amulet ? this.formatItem(this.player.equipment.amulet) : t('none')}</div>
 					${setBonus ? `<div class="run-summary-set">⚡ ${L('setActive')}: ${typeof localizeTerm === 'function' ? localizeTerm(setBonus.name) : setBonus.name} (${setBonus.pieces}/3) — ${typeof this.formatSetEffects === 'function' ? this.formatSetEffects(setBonus.effects) : ''}</div>` : ''}
 				</div>
+				${(typeof Batch3 !== 'undefined' && Batch3.ngPlusHtml) ? Batch3.ngPlusHtml(this) : ''}
 				<div class="run-summary-actions">
 					${mode === 'gameover' ? `<button type="button" class="run-summary-btn primary" id="runSummaryRestartBtn">${L('restart')}</button>` : ''}
 					<button type="button" class="run-summary-btn" id="runSummaryCloseBtn">${L('close')}</button>

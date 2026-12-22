@@ -51,6 +51,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 				if (typeof game.renderDirectionHints === 'function') game.renderDirectionHints();
 				if (typeof game.refreshFleeBtn === 'function') game.refreshFleeBtn();
 				if (typeof updateSpeedBtn === 'function') updateSpeedBtn();
+				if (typeof Batch3 !== 'undefined' && Batch3.updateObjective) Batch3.updateObjective(game);
 			}
 		});
 	}
@@ -183,6 +184,8 @@ document.addEventListener('DOMContentLoaded', async function() {
 	if (typeof game.generateDirectionHints === 'function') game.generateDirectionHints();
 	if (typeof updateSpeedBtn === 'function') updateSpeedBtn();
 	if (typeof game.refreshFleeBtn === 'function') game.refreshFleeBtn();
+	// Batch 3: codex/achievements, objective tracker, save export/import
+	if (typeof Batch3 !== 'undefined' && Batch3.init) Batch3.init(game);
 
 	// Initialize debug system
 	if (typeof DebugSystem !== 'undefined') {
