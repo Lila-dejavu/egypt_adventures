@@ -15,6 +15,30 @@ let _stopBtn = null;
 let _game = null;
 let _resizeBound = false;
 
+// Batch 2 (v1.3.0): battle speed toggle x1/x2/x3, persisted.
+// Scales spin wind-up, reel deceleration and auto-spin gap so an
+// auto battle that took 20-40s at x1 finishes in ~7-13s at x3.
+let _battleSpeed = 1;
+try {
+	const _savedSpeed = parseInt(localStorage.getItem('egypt_battle_speed') || '1', 10);
+	if ([1, 2, 3].includes(_savedSpeed)) _battleSpeed = _savedSpeed;
+} catch (e) {}
+function getBattleSpeed() { return _battleSpeed; }
+function _speedLabel() {
+	const base = (typeof t === 'function' && t('battleSpeed') !== 'battleSpeed') ? t('battleSpeed') : '速度';
+	return `${base} x${_battleSpeed}`;
+}
+function updateSpeedBtn() {
+	const btn = document.getElementById('speed-btn');
+	if (btn) btn.textContent = '⏩ ' + _speedLabel();
+}
+function cycleBattleSpeed() {
+	_battleSpeed = _battleSpeed >= 3 ? 1 : _battleSpeed + 1;
+	try { localStorage.setItem('egypt_battle_speed', String(_battleSpeed)); } catch (e) {}
+	updateSpeedBtn();
+	return _battleSpeed;
+}
+
 const STRIP_REPEATS = 12; // Plenty of room for smooth forward-only deceleration
 
 const SLOT_SYMBOL_SPRITES = {
@@ -308,7 +332,7 @@ function stopSequentially() {
 					applyStripPosition(strip, restingPos);
 					reel.classList.remove('is-spinning', 'is-stopping');
 					reel.classList.add('is-landed');
-					setTimeout(() => reel.classList.remove('is-landed'), 240);
+					setTimeout(() => reel.classList.remove('is-landed'), Math.round(240 / _battleSpeed));
 
 					// Subtle landing click SFX if available
 					if (typeof MusicSystem !== 'undefined' && typeof MusicSystem.playReelStopSfx === 'function') {
@@ -326,9 +350,9 @@ function stopSequentially() {
 
 	// Launch all three decelerations together with classic staggered landing cadence (reel 1 -> 2 -> 3)
 	Promise.all([
-		stopReel(0, 1, 520),
-		stopReel(1, 2, 780),
-		stopReel(2, 3, 1040)
+		stopReel(0, 1, Math.round(520 / _battleSpeed)),
+		stopReel(1, 2, Math.round(780 / _battleSpeed)),
+		stopReel(2, 3, Math.round(1040 / _battleSpeed))
 	]).then(() => {
 		for (let i = 0; i < 3; i++) {
 			if (!results[i]) results[i] = targetSymbols[i] || SYMBOLS[0];
@@ -366,7 +390,7 @@ function stopSequentially() {
 				if (autoSpin && _game && _game.inBattle) {
 					runAutoCycle();
 				}
-			}, 450);
+			}, Math.round(450 / _battleSpeed));
 		}
 	});
 }
@@ -403,7 +427,7 @@ function spinOnce() {
 	manualAutoStopTimer = setTimeout(() => {
 		manualAutoStopTimer = null;
 		stopSequentially();
-	}, 420);
+	}, Math.round(420 / _battleSpeed));
 	return true;
 }
 
@@ -493,3 +517,6 @@ window.stopAutoSpinLoop = stopAutoSpinLoop;
 window.startAutoSpinLoop = startAutoSpinLoop;
 window.toggleAutoSpin = toggleAutoSpin;
 window.isAutoSpinning = isAutoSpinning;
+window.getBattleSpeed = getBattleSpeed;
+window.cycleBattleSpeed = cycleBattleSpeed;
+window.updateSpeedBtn = updateSpeedBtn;

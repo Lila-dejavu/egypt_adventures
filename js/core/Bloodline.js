@@ -57,27 +57,65 @@
         return JSON.parse(JSON.stringify(template));
     }
 
-    function generateOptionsForClass(cls, options){
-        const pool = BLOODLINE_POOLS[cls] || [];
-        if(!pool.length) return [];
-        const boosted = !!(options && options.boosted);
-        const excludeId = (options && options.excludeId) || null;
-        const probTable = boosted ? BOOSTED_TIER_PROB : TIER_PROB;
-        const candidates = [];
-        let attempts = 0;
-        while(candidates.length < 3 && attempts < 45){
-            attempts++;
-            const tier = weightedPickTier(probTable);
-            let poolTier = pool.filter(b=>b.tier === tier && b.id !== excludeId);
-            if(!poolTier.length) poolTier = pool.filter(b=>b.id !== excludeId);
-            const chosenPool = poolTier.length ? poolTier : pool;
-            const pick = chosenPool[Math.floor(Math.random()*chosenPool.length)];
-            if(pick && !candidates.includes(pick)) candidates.push(pick);
-        }
-        return candidates.map(instantiate);
-    }
+    // Batch 2 (v1.3.0): the three options always share ONE rolled tier.
+// Before, each card rolled its own tier (epic phoenix vs common desert
+// child = no real choice). Each class pool has one bloodline per tier,
+// so the choice is now three archetype variants of that bloodline —
+// same rarity, comparable power, different build direction.
+const ARCHETYPES = [
+{ id:'assault', suffix:{'zh-TW':'・強攻型','en':' — Assault','fr':' — Assaut'},
+note:{'zh-TW':'傷害 +8%、暴擊 +4%，生命上限 -20',
+'en':'[Assault] Damage +8%, Crit +4%, Max HP -20',
+'fr':'[Assaut] Dégâts +8%, Crit +4%, PV max -20'},
+apply(m){ bumpDamage(m, 0.08); m.crit_chance=(m.crit_chance||0)+0.04;
+if(typeof m.max_hp==='number') m.max_hp=Math.max(0,m.max_hp-20);}},
+{ id:'guardian', suffix:{'zh-TW':'・守護型','en':' — Guardian','fr':' — Gardien'},
+note:{'zh-TW':'生命上限 +30、受到傷害 -5%，傷害 -4%',
+'en':'[Guardian] Max HP +30, Damage Taken -5%, Damage -4%',
+'fr':'[Gardien] PV max +30, Dégâts subis -5%, Dégâts -4%'},
+apply(m){ m.max_hp=(m.max_hp||0)+30;
+m.damage_taken_pct=(m.damage_taken_pct||0)-0.05;
+bumpDamage(m, -0.04);}},
+{ id:'swift', suffix:{'zh-TW':'・疾風型','en':' — Swift','fr':' — Vif'},
+note:{'zh-TW':'暴擊 +8%、閃避 +6%，傷害 -3%',
+'en':'[Swift] Crit +8%, Dodge +6%, Damage -3%',
+'fr':'[Vif] Crit +8%, Esquive +6%, Dégâts -3%'},
+apply(m){ m.crit_chance=(m.crit_chance||0)+0.08;
+m.evasion_pct=(m.evasion_pct||0)+0.06;
+bumpDamage(m, -0.03);}}
+];
+function bumpDamage(m, delta){
+let touched = false;
+['attack_pct','spell_damage_pct'].forEach(k=>{
+if(typeof m[k]==='number'){ m[k]=Math.round((m[k]+delta)*1000)/1000; touched=true;}
+});
+if(!touched) m.crit_chance=(m.crit_chance||0)+delta/2;
+}
+function makeVariant(template, arch){
+const v = instantiate(template);
+v.id = template.id + '_' + arch.id;
+v.archetype = arch.id;
+v.modifiers = v.modifiers || {};
+arch.apply(v.modifiers);
+['zh-TW','en','fr'].forEach(lang=>{
+if(v.name_i18n && v.name_i18n[lang]) v.name_i18n[lang] += arch.suffix[lang];
+if(v.desc_i18n && v.desc_i18n[lang]) v.desc_i18n[lang] += ' ' + arch.note[lang];
+});
+v.name = v.name_i18n? v.name_i18n['zh-TW']: v.name;
+v.description = v.desc_i18n? v.desc_i18n['zh-TW']: v.description;
+return v;
+}
+function generateOptionsForClass(cls, options){
+const pool = BLOODLINE_POOLS[cls] || [];
+if(!pool.length) return [];
+const boosted =!!(options && options.boosted);
+const probTable = boosted? BOOSTED_TIER_PROB: TIER_PROB;
+const tier = weightedPickTier(probTable);
+const template = pool.find(b=>b.tier === tier) || pool[0];
+return ARCHETYPES.map(arch => makeVariant(template, arch));
+}
 
-    function getClassFromWeapon(player){
+ function getClassFromWeapon(player){
         const wType = player && player.equipment && player.equipment.weapon && player.equipment.weapon.type;
         if(wType === 'staff') return 'mage';
         if(wType === 'bow') return 'archer';

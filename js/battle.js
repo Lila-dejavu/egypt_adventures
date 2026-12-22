@@ -286,6 +286,25 @@ const BattleMixin = {
 
 		// Phase 6: Wait for player action — do NOT auto-spin or deduct countdown before player acts
 		App.enableBattleButtons();
+		this.refreshFleeBtn();
+	},
+
+	/**
+	 * Current flee success chance (shown on the flee button before clicking)
+	 */
+	fleeChance() {
+		const B = Config.BATTLE;
+		const luck = (this.player && this.player.luck_combat) || 0;
+		return Math.min(B.FLEE_MAX_CHANCE, B.FLEE_BASE_CHANCE + B.FLEE_LUCK_BONUS * luck);
+	},
+
+	/** Refresh flee button label with the live success rate */
+	refreshFleeBtn() {
+		const btn = (typeof DOMRefs !== 'undefined') ? DOMRefs.fleeBtn : null;
+		if (!btn) return;
+		const pct = Math.round(this.fleeChance() * 100);
+		btn.textContent = `${t('flee')} ${pct}%`;
+		btn.title = t('fleeChanceHint', { pct });
 	},
 
 	/**
@@ -300,11 +319,11 @@ const BattleMixin = {
 		// Cancel auto-spin
 		stopAutoSpinLoop();
 
-		const B = Config.BATTLE;
-		const fleeChance = Math.min(B.FLEE_MAX_CHANCE, B.FLEE_BASE_CHANCE + B.FLEE_LUCK_BONUS * this.player.luck_combat);
+		const fleeChance = this.fleeChance();
+		const fleePct = Math.round(fleeChance * 100);
 		if (Math.random() < fleeChance) {
 			this._pendingBattleBranches = null;
-			showMessage(t('fleeSuccess'));
+			showMessage(t('fleeSuccessRate', { pct: fleePct }));
 			this.inBattle = false;
 			if (typeof BattleStage !== 'undefined') {
 				BattleStage.playFlee();
@@ -323,9 +342,11 @@ const BattleMixin = {
 
 			DOMRefs.enableMovement();
 			this.enemy.hp = 0;
+			this.currentDirections = null;
+			this.generateDirectionHints();
 			this.updateStatus();
 		} else {
-			showMessage(t('fleeFailed'));
+			showMessage(t('fleeFailedRate', { pct: fleePct }));
 			setTimeout(() => {
 				if (this.inBattle && this.enemy.hp > 0) this.enemyAutoAttack();
 			}, 300);
@@ -369,7 +390,7 @@ const BattleMixin = {
 			const mitigated = Math.max(0, dmg - this.player.shield);
 			this.player.shield -= consumedShield;
 			this.player.hp -= mitigated;
-			showMessage(t('enemyAutoAttackDamage', { damage: dmg, absorbed: consumedShield, actual: mitigated }));
+			showMessage(t('enemyAutoAttackDamageDetail', { damage: dmg, absorbed: consumedShield, actual: mitigated, shieldLeft: this.player.shield }));
 			if (typeof BattleStage !== 'undefined') {
 				BattleStage.playEnemyAttack({ dodged: false, damage: dmg, absorbed: consumedShield, actual: mitigated, rage: rageMultiplier > 1 });
 			}
@@ -800,7 +821,8 @@ const BattleMixin = {
 				const cap = Math.max(8, Math.floor(maxHp * (0.20 + Math.max(0, blShieldPct) * 0.25)));
 				const shieldGain = Math.min(shieldGainRaw, cap);
 				this.player.shield += shieldGain;
-				showMessage(t('shieldGain', { count: matchCount, combo: effectiveCombo, shield: shieldGain }));
+				const shieldCapTotal = Math.floor(maxHp * Config.BATTLE.SHIELD_CAP_RATIO);
+				showMessage(t('shieldGainDetail', { count: matchCount, combo: effectiveCombo, shield: shieldGain, total: this.player.shield, cap: shieldCapTotal }));
 				if (typeof BattleStage !== 'undefined') {
 					BattleStage.playDefend({ shield: shieldGain });
 				}
@@ -873,7 +895,7 @@ const BattleMixin = {
 					const mitigated = Math.max(0, adjustedDmg - this.player.shield);
 					this.player.shield -= consumedShield;
 					this.player.hp -= mitigated;
-					showMessage(t('enemySymbolAttack', { count: matchCount, raw: adjustedDmg, absorbed: consumedShield, actual: mitigated }));
+					showMessage(t('enemySymbolAttackDetail', { count: matchCount, raw: adjustedDmg, absorbed: consumedShield, actual: mitigated, shieldLeft: this.player.shield }));
 					if (typeof BattleStage !== 'undefined') {
 						BattleStage.playEnemyAttack({ dodged: false, damage: adjustedDmg, absorbed: consumedShield, actual: mitigated, rage: rageMultiplier > 1 });
 					}
@@ -883,11 +905,14 @@ const BattleMixin = {
 			case '💰': {
 				// Gold scales with map progress, difficulty, and playthroughs
 				const playthroughs = parseInt(localStorage.getItem('egypt_playthroughs') || '0', 10);
-				const progressBonus = Math.floor(this.map_steps * 5); // +5 per map step
-				const difficultyBonus = this.difficulty * 20; // +20 per difficulty level
-				const ngPlusBonus = playthroughs * 50; // +50 per playthrough
-				const baseGold = 80 + progressBonus + difficultyBonus + ngPlusBonus;
-				const got = this._calcScaledValue(baseGold, matchCount, tripleBonus, comboMultiplier);
+				// Batch 2 economy: gold symbol was the main inflation source
+				// (base 80+5/step, full combo multiplier). Now 35+2/step with
+				// diminishing combo (sqrt) so gold still feels good, not broken.
+				const progressBonus = Math.floor(this.map_steps * 2); // +2 per map step
+				const difficultyBonus = this.difficulty * 10; // +10 per difficulty level
+				const ngPlusBonus = playthroughs * 25; // +25 per playthrough
+				const baseGold = 35 + progressBonus + difficultyBonus + ngPlusBonus;
+				const got = this._calcScaledValue(baseGold, matchCount, tripleBonus, Math.sqrt(comboMultiplier));
 				this.player.gold += got;
 				showMessage(t('goldGain', { gold: got, count: matchCount, combo: effectiveCombo }));
 				if (typeof BattleStage !== 'undefined') {
@@ -937,13 +962,15 @@ const BattleMixin = {
 	}
 
 	// Enemy type reward multiplier (elite x2, mini-boss x3)
+	// Batch 2 fix: judge by enemy type, not strength — strength already
+	// includes the x1.5 normal-map bonus, so elites were paid mini-boss
+	// rewards (x3) and mini-bosses boss rewards (x5), inflating XP/gold.
 	let enemyTypeMultiplier = 1;
-	// Boss has very large multiplier
-	if (this.enemy.strength >= 3.6) { // boss
+	if (this.enemy.type === 'boss') {
 		enemyTypeMultiplier = 5;
-	} else if (this.enemy.strength >= 2.4) { // mini_boss
+	} else if (this.enemy.type === 'mini_boss') {
 		enemyTypeMultiplier = 3;
-	} else if (this.enemy.strength >= 1.6) { // elite
+	} else if (this.enemy.type === 'elite') {
 		enemyTypeMultiplier = 2;
 	}
 
@@ -982,7 +1009,7 @@ const BattleMixin = {
 
 	// XP calculation with New Game+ bonus
 	const mapMultiplier = Math.pow(2, this.difficulty - 1);
-	const baseXP = Math.floor(15 * this.difficulty * (this.enemy.strength || 1));
+	const baseXP = Math.floor(17 * this.difficulty * (this.enemy.strength || 1)); // Batch 2: 15->17 offsets reward-mult fix so leveling doesn't stall
 	const xpGain = Math.floor(baseXP * mapMultiplier * pyramidMultiplier * enemyTypeMultiplier * ngPlusRewardMultiplier);
 	if (this.inPyramid) {
 		showMessage(`🔺 金字塔經驗值 x${pyramidMultiplier}！`);
@@ -1229,7 +1256,20 @@ const BattleMixin = {
 		const drop = (weights, opts) => {
 			const rarity = EquipmentSystem.pickRarity(weights);
 			if (rarity === 'common' && !(opts && opts.allowCommon)) return null;
-			const item = EquipmentSystem.generate(rarity, Object.assign({}, ctx, opts || {}));
+			let item = EquipmentSystem.generate(rarity, Object.assign({}, ctx, opts || {}));
+			// Batch 2: avoid duplicate same-slot epic/legendary drops in a
+			// short span (playtest got two epic staves back to back) — reroll
+			// into a different slot instead of devaluing the rarity.
+			if (item && (rarity === 'epic' || rarity === 'legendary') && this.player) {
+				const last = this.player._lastEpicDrop;
+				const stepNow = ctx.mapSteps || 0;
+				if (last && last.slot === item.slot && stepNow - last.step <= 6 && !(opts && opts.slot)) {
+					const others = ['weapon', 'armor', 'amulet'].filter(s2 => s2 !== item.slot);
+					const altSlot = others[Math.floor(Math.random() * others.length)];
+					item = EquipmentSystem.generate(rarity, Object.assign({}, ctx, opts || {}, { slot: altSlot }));
+				}
+				if (item) this.player._lastEpicDrop = { slot: item.slot, step: stepNow };
+			}
 			this.addItemToInventory(item); recordDrop(item);
 			return item;
 		};
@@ -1344,8 +1384,9 @@ const BattleMixin = {
 			} else {
 				this.nextMap();
 			}
-		} else if (typeof BoardMap === 'undefined') {
-			// Only generate direction hints if BoardMap is not active
+		} else {
+			// Batch 2: prepare next directions so category hints are fresh
+			this.currentDirections = null;
 			this.generateDirectionHints();
 		}
 	},

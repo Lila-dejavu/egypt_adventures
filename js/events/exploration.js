@@ -164,7 +164,7 @@ const ExplorationEvents = {
             if (result.type === 'artifact') {
                 const rarityRoll = Math.random();
                 let rarity = 'common';
-                if (rarityRoll < 0.15) rarity = 'epic';
+                if (rarityRoll < 0.08) rarity = 'epic';
                 else if (rarityRoll < 0.45) rarity = 'fine';
                 const newItem = generateItem(rarity, this.difficulty);
                 this.addItemToInventory(newItem);

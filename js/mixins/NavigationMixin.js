@@ -110,6 +110,7 @@ const NavigationMixin = {
 		}
 
 		this.currentDirections = directions;
+		this.renderDirectionHints();
 		return directions;
 	},
 
@@ -121,10 +122,52 @@ const NavigationMixin = {
 	},
 
 	/**
-	 * No-op: 3-direction preview text has been removed across all languages
+	 * Batch 2 (v1.3.0): each direction's event is pre-rolled, so show its
+	 * category on the button (battle/elite/shop/treasure/event/unknown) —
+	 * the choice becomes informed instead of a blind draw. Exact event
+	 * stays hidden; only the kind is hinted.
+	 */
+	_directionHint(eventId) {
+		const lang = (typeof currentLanguage !== 'undefined') ? currentLanguage : 'zh-TW';
+		const L = (m) => m[lang] || m['zh-TW'];
+		const HINTS = {
+			monster: { icon: '⚔️', label: { 'zh-TW': '戰鬥', 'en': 'Battle', 'fr': 'Combat' } },
+			elite: { icon: '💀', label: { 'zh-TW': '菁英戰', 'en': 'Elite', 'fr': 'Élite' } },
+			mini_boss: { icon: '👑', label: { 'zh-TW': '小頭目', 'en': 'Mini-Boss', 'fr': 'Mini-boss' } },
+			pyramid: { icon: '🔺', label: { 'zh-TW': '金字塔', 'en': 'Pyramid', 'fr': 'Pyramide' } },
+			trading_post: { icon: '🏪', label: { 'zh-TW': '交易站', 'en': 'Trading Post', 'fr': 'Comptoir' } },
+			black_market: { icon: '🕶️', label: { 'zh-TW': '黑市', 'en': 'Black Market', 'fr': 'Marché noir' } },
+			caravan_rest: { icon: '🐪', label: { 'zh-TW': '商隊', 'en': 'Caravan', 'fr': 'Caravane' } },
+			oasis: { icon: '🌴', label: { 'zh-TW': '綠洲', 'en': 'Oasis', 'fr': 'Oasis' } },
+			buried_treasure: { icon: '💰', label: { 'zh-TW': '寶藏', 'en': 'Treasure', 'fr': 'Trésor' } },
+			ancient_shrine: { icon: '🏛️', label: { 'zh-TW': '神殿', 'en': 'Shrine', 'fr': 'Sanctuaire' } },
+			empty: { icon: '🏜️', label: { 'zh-TW': '平靜', 'en': 'Calm', 'fr': 'Calme' } }
+		};
+		const h = HINTS[eventId];
+		if (h) return `${h.icon} ${L(h.label)}`;
+		return `❓ ${L({ 'zh-TW': '奇遇', 'en': 'Event', 'fr': 'Événement' })}`;
+	},
+
+	/**
+	 * Render direction category hints onto the move buttons.
+	 * If none prepared yet and free to move, prepare first.
 	 */
 	renderDirectionHints() {
-		return;
+		if (!this.currentDirections) {
+			if (this.inBattle || this.inShop || this.inStoryEvent) return;
+			this.prepareDirectionEvents();
+			return;
+		}
+		const btns = { '前': 'move-front', '左': 'move-left', '右': 'move-right' };
+		const labels = { '前': t('front'), '左': t('left'), '右': t('right') };
+		Object.keys(btns).forEach(dir => {
+			const btn = document.getElementById(btns[dir]);
+			if (!btn) return;
+			const path = this.currentDirections[dir];
+			const hint = path && path.main ? this._directionHint(path.main) : '';
+			btn.innerHTML = `<span class="move-dir-label">${labels[dir]}</span>` +
+				(hint ? `<span class="move-dir-hint">${hint}</span>` : '');
+		});
 	},
 
 	/**

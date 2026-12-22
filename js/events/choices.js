@@ -534,7 +534,7 @@ const ChoiceEvents = {
                             showMessage('🌟 滿天星辰為你降下祝福！');
                             showMessage('✨ 這是極大的幸運！');
                             
-                            const gold = 300 + Math.floor(Math.random() * 300);
+                            const gold = 100 + Math.floor(Math.random() * 100);
                             this.player.gold += gold;
                             showMessage(`💰💰💰 獲得巨額金幣：${gold}！`);
                             
@@ -554,7 +554,7 @@ const ChoiceEvents = {
                             this.addXP(xp);
                         } else if (starTrial < 0.7) {
                             showMessage('✨ 星光照耀著寶物...');
-                            const gold = 150 + Math.floor(Math.random() * 200);
+                            const gold = 100 + Math.floor(Math.random() * 133);
                             this.player.gold += gold;
                             showMessage(`💰 獲得 ${gold} 金幣！`);
                             
@@ -597,7 +597,7 @@ const ChoiceEvents = {
                         const pastEvent = Math.random();
                         if (pastEvent < 0.4) {
                             showMessage('📜 你見證了古代法老王的寶庫！');
-                            const gold = 250 + Math.floor(Math.random() * 250);
+                            const gold = 125 + Math.floor(Math.random() * 125);
                             this.player.gold += gold;
                             showMessage(`💰 從過去帶回了 ${gold} 金幣！`);
                             
@@ -605,7 +605,7 @@ const ChoiceEvents = {
                             const xp = 150 + Math.floor(Math.random() * 150);
                             this.addXP(xp);
                             
-                            const item = generateItem('epic', this.difficulty);
+                            const item = generateItem(Math.random() < 0.4? 'epic': 'rare', this.difficulty); // Batch 2: was guaranteed epic
                             this.player.inventory.push(item);
                             showMessage(`⚔️ 獲得古代遺物：${this.formatItem(item)}！`);
                         } else if (pastEvent < 0.75) {
@@ -668,7 +668,7 @@ const ChoiceEvents = {
                             showMessage('🍀 大幅幸運提升：戰鬥幸運 +4，金幣幸運 +3！');
                             
                             
-                            const gold = 180 + Math.floor(Math.random() * 220);
+                            const gold = 120 + Math.floor(Math.random() * 147);
                             this.player.gold += gold;
                             showMessage(`💰 從「未來」預支了 ${gold} 金幣！`);
                             
@@ -757,7 +757,7 @@ const ChoiceEvents = {
                         const wealthRoll = Math.random();
                         if (wealthRoll < 0.5) {
                             showMessage('✨ 金幣從天而降！');
-                            const gold = 250 + Math.floor(Math.random() * 200);
+                            const gold = 125 + Math.floor(Math.random() * 100);
                             this.player.gold += gold;
                             showMessage(`💰💰💰 獲得巨額金幣：${gold}！`);
                             
@@ -777,7 +777,7 @@ const ChoiceEvents = {
                             this.player.hp = Math.max(1, this.player.hp - damage);
                             showMessage(`💔 最大HP -20，當前HP -${damage}！`);
                             
-                            const gold = 300 + Math.floor(Math.random() * 300);
+                            const gold = 100 + Math.floor(Math.random() * 100);
                             this.player.gold += gold;
                             showMessage(`💰 但獲得了大量金幣：${gold}！`);
                             

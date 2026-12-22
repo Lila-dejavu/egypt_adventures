@@ -10,10 +10,10 @@
 			guideBody:
 				'<p><strong>目標：</strong>在沙漠地圖探索 <strong>40 格</strong>，抵達終點挑戰 BOSS；途中收集裝備、覺醒血脈，活著走完就是勝利。</p>' +
 				'<ul>' +
-				'<li><strong>移動：</strong>按「前／左／右」前進一格，會觸發戰鬥或劇情事件。選擇會影響後續劇情。</li>' +
-				'<li><strong>戰鬥：</strong>按「旋轉」轉三格老虎機，第一格符號決定效果（攻擊／技能／防禦護盾／血脈／金幣／敵人攻擊），連續同符號有連擊加成。敵人每 3 回合攻擊一次。</li>' +
+				'<li><strong>移動：</strong>按「前／左／右」前進一格；按鈕上會提示那個方向的種類（⚔️戰鬥／💀菁英／🏪交易站／❓奇遇等），可以挑著走。選擇會影響後續劇情。</li>' +
+				'<li><strong>戰鬥：</strong>按「旋轉」轉三格老虎機，第一格符號決定效果（攻擊／技能／防禦護盾／血脈／金幣／敵人攻擊），連續同符號有連擊加成。敵人每 3 回合攻擊一次，畫面會顯示下次攻擊的預估傷害；「逃離」按鈕會顯示成功率，「速度」可切換 x1／x2／x3。</li>' +
 				'<li><strong>藥水：</strong>倒下時自動消耗一瓶、滿血復活，不需要自己使用。</li>' +
-				'<li><strong>職業流派：</strong>開局不用選職業——裝備的武器決定流派（劍＝近戰、法杖＝法術、弓＝弓箭）；血脈覺醒時會確認流派，「法師專屬」等選項就是這樣來的。</li>' +
+				'<li><strong>職業流派：</strong>開局不用選職業——裝備的武器決定流派（劍＝近戰、法杖＝法術、弓＝弓箭）；血脈覺醒時會確認流派，「法師專屬」等選項就是這樣來的。血脈覺醒時三張卡同品階，分強攻／守護／疾風三種型態，挑適合你打法的。</li>' +
 				'<li><strong>數值：</strong>HP＝生命值、體力＝行動資源、護盾先吸收傷害；裝備旁的 ⚡ 數字是該裝備的戰力評分，越高越強。</li>' +
 				'<li><strong>存檔：</strong>按「儲存」保存進度；下次打開頁面會先問你要不要繼續上次的冒險，不會直接消失。</li>' +
 				'</ul>',
@@ -39,10 +39,10 @@
 			guideBody:
 				'<p><strong>Goal:</strong> Explore <strong>40 steps</strong> across the desert map and defeat the BOSS at the end. Collect gear, awaken your bloodline, and survive the journey.</p>' +
 				'<ul>' +
-				'<li><strong>Move:</strong> Press Forward / Left / Right to advance one step, triggering a battle or story event. Your choices affect later events.</li>' +
-				'<li><strong>Battle:</strong> Press Spin — the first reel decides the effect (attack / skill / shield / bloodline / gold / enemy attack); repeating the same symbol builds a combo bonus. Enemies attack every 3 turns.</li>' +
+				'<li><strong>Move:</strong> Press Forward / Left / Right to advance one step; each button hints at what awaits that way (⚔️ Battle / 💀 Elite / 🏪 Trading Post / ❓ Event), so you can choose your path. Your choices affect later events.</li>' +
+				'<li><strong>Battle:</strong> Press Spin — the first reel decides the effect (attack / skill / shield / bloodline / gold / enemy attack); repeating the same symbol builds a combo bonus. Enemies attack every 3 turns and the screen shows their next-hit estimate; the Flee button shows its success chance, and Speed toggles x1/x2/x3.</li>' +
 				'<li><strong>Potions:</strong> When you fall, a potion is consumed automatically and revives you at full HP. You never use them manually.</li>' +
-				'<li><strong>Class style:</strong> There is no class pick at the start — your equipped weapon decides your style (sword = melee, staff = arcane, bow = archery). Bloodline awakening confirms the style, which is where “Mage Exclusive” options come from.</li>' +
+				'<li><strong>Class style:</strong> There is no class pick at the start — your equipped weapon decides your style (sword = melee, staff = arcane, bow = archery). Bloodline awakening confirms the style, which is where “Mage Exclusive” options come from. Bloodline awakening offers three same-rarity archetypes — Assault / Guardian / Swift — pick the one that fits your playstyle.</li>' +
 				'<li><strong>Stats:</strong> HP is health, Stamina is an action resource, Shield absorbs damage first; the ⚡ number next to gear is its power score — higher is stronger.</li>' +
 				'<li><strong>Saving:</strong> Press Save to store progress. Next time you open the page you will be asked whether to continue — your progress will not silently vanish.</li>' +
 				'</ul>',
@@ -68,10 +68,10 @@
 			guideBody:
 				'<p><strong>Objectif :</strong> explorez <strong>40 cases</strong> dans le désert et battez le BOSS final. Récupérez de l’équipement, éveillez votre lignée et survivez au voyage.</p>' +
 				'<ul>' +
-				'<li><strong>Déplacement :</strong> Avant / Gauche / Droite avance d’une case et déclenche un combat ou un événement. Vos choix influencent la suite.</li>' +
-				'<li><strong>Combat :</strong> cliquez sur Tourner — le premier symbole décide de l’effet (attaque / compétence / bouclier / lignée / or / attaque ennemie) ; répéter le même symbole crée un bonus de combo. L’ennemi attaque tous les 3 tours.</li>' +
+				'<li><strong>Déplacement :</strong> Avant / Gauche / Droite avance d’une case ; chaque bouton indique ce qui attend dans cette direction (⚔️ Combat / 💀 Élite / 🏪 Comptoir / ❓ Événement). Vos choix influencent la suite.</li>' +
+				'<li><strong>Combat :</strong> cliquez sur Tourner — le premier symbole décide de l’effet (attaque / compétence / bouclier / lignée / or / attaque ennemie) ; répéter le même symbole crée un bonus de combo. L’ennemi attaque tous les 3 tours avec une estimation des dégâts affichée ; le bouton Fuir montre sa chance de réussite, et Vitesse bascule x1/x2/x3.</li>' +
 				'<li><strong>Potions :</strong> quand vous tombez, une potion est consommée automatiquement et vous ressuscite avec tous vos PV.</li>' +
-				'<li><strong>Style de classe :</strong> aucun choix de classe au départ — votre arme décide du style (épée = mêlée, bâton = magie, arc = tir). L’éveil de lignée confirme ce style, d’où viennent les options « Exclusif Mage ».</li>' +
+				'<li><strong>Style de classe :</strong> aucun choix de classe au départ — votre arme décide du style (épée = mêlée, bâton = magie, arc = tir). L’éveil de lignée confirme ce style, d’où viennent les options « Exclusif Mage ». L’éveil propose trois archétypes de même rareté — Assaut / Gardien / Vif — choisissez selon votre style.</li>' +
 				'<li><strong>Statistiques :</strong> PV = vie, Endurance = ressource d’action, Bouclier absorbe les dégâts en premier ; le nombre ⚡ près d’un équipement est sa puissance — plus il est élevé, mieux c’est.</li>' +
 				'<li><strong>Sauvegarde :</strong> cliquez sur Sauvegarder. À la prochaine ouverture, on vous demandera si vous voulez continuer — votre progression ne disparaîtra pas en silence.</li>' +
 				'</ul>',

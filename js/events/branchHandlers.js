@@ -26,7 +26,7 @@ const BranchHandlers = {
     },
 
     epic_loot() {
-        const epicItem = generateItem('epic', this.difficulty);
+        const epicItem = generateItem(Math.random() < 0.6? 'epic': 'rare', this.difficulty); // Batch 2: was guaranteed epic
         this.player.inventory.push(epicItem);
         const itemDesc = (typeof this.formatItem === 'function') ? this.formatItem(epicItem) : epicItem.name;
         showMessage(`${t('branchEpicLoot')} 獲得：${itemDesc}（已放入背包）`);

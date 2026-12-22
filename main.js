@@ -48,6 +48,9 @@ document.addEventListener('DOMContentLoaded', async function() {
 				// Log messages + banner are re-translated by updateUILanguage();
 				// never clear the log on a language switch.
 				game.updateStatus();
+				if (typeof game.renderDirectionHints === 'function') game.renderDirectionHints();
+				if (typeof game.refreshFleeBtn === 'function') game.refreshFleeBtn();
+				if (typeof updateSpeedBtn === 'function') updateSpeedBtn();
 			}
 		});
 	}
@@ -176,6 +179,10 @@ document.addEventListener('DOMContentLoaded', async function() {
 		BoardMap.init(game);
 	}
 	game.updateStatus();
+	// Batch 2: direction category hints + battle speed + flee rate labels
+	if (typeof game.generateDirectionHints === 'function') game.generateDirectionHints();
+	if (typeof updateSpeedBtn === 'function') updateSpeedBtn();
+	if (typeof game.refreshFleeBtn === 'function') game.refreshFleeBtn();
 
 	// Initialize debug system
 	if (typeof DebugSystem !== 'undefined') {
@@ -311,6 +318,10 @@ document.addEventListener('DOMContentLoaded', async function() {
 	}
 	if (DOMRefs.fleeBtn) {
 		DOMRefs.fleeBtn.addEventListener('click', ()=>{ game.attemptFlee(); });
+	}
+	const speedBtn = document.getElementById('speed-btn');
+	if (speedBtn && typeof cycleBattleSpeed === 'function') {
+		speedBtn.addEventListener('click', ()=>{ cycleBattleSpeed(); });
 	}
 
 	// Delegated click for potion icons: display explanation only once at click target

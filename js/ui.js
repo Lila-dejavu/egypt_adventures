@@ -397,6 +397,15 @@ const UIMixin = {
 				const strengthLabel = langStage === 'en' ? `Enemy Strength ×${strVal}`
 					: langStage === 'fr' ? `Force ennemie ×${strVal}`
 					: `敵人強度 ${strVal} 倍`;
+				// Batch 2: next-attack damage estimate (after your defense,
+				// before shield/dodge) so the countdown is actionable.
+				const _rage = (this.enemy.buffs && this.enemy.buffs.rage) ? 1.5 : 1;
+				const _rawAtk = Math.floor((this.enemy.baseAttack || 0) * _rage);
+				const _def = (typeof this._getTotalAttr === 'function') ? this._getTotalAttr('def') : 0;
+				const _estDmg = _def > 0 ? Math.max(Math.ceil(_rawAtk * 0.2), _rawAtk - _def) : _rawAtk;
+				const estLabel = langStage === 'en' ? `Next hit ~${_estDmg}${_rage > 1 ? ' (Rage!)' : ''}`
+					: langStage === 'fr' ? `Prochain coup ~${_estDmg}${_rage > 1 ? ' (Furie !)' : ''}`
+					: `下次攻擊約 ${_estDmg} 傷${_rage > 1 ? '（狂怒中！）' : ''}`;
 				stageEnemyInfoEl.innerHTML = _fmtStage(`
 					<div class="stage-enemy-main">
 						<span class="stage-enemy-name">${this.enemy.name || t('enemy')}</span>
@@ -405,6 +414,7 @@ const UIMixin = {
 					<div class="stage-enemy-meta">
 						<span>${strengthLabel}</span>
 						<span class="stage-enemy-atk${urgentCls}">${t('attackIn')}: ${this.enemy.turnsToAttack}</span>
+						<span class="stage-enemy-est">${estLabel}</span>
 						${enemyTags.join('')}
 					</div>
 				`);

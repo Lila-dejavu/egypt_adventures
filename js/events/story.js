@@ -304,7 +304,7 @@ const StoryEvents = {
                 const goldReward = Math.floor(250 * this.difficulty * (1 + Math.random()));
                 this.player.gold += goldReward;
 
-                const quality = Math.random() < 0.4 ? 'epic' : 'rare';
+                const quality = Math.random() < 0.25 ? 'epic' : 'rare';
                 const item = generateItem(quality, this.difficulty);
                 this.player.inventory.push(item);
 
@@ -351,7 +351,7 @@ const StoryEvents = {
                             
                             const itemCount = 2 + Math.floor(Math.random() * 2);
                             for (let i = 0; i < itemCount; i++) {
-                                const rarity = Math.random() < 0.4 ? 'epic' : 'rare';
+                                const rarity = Math.random() < 0.25 ? 'epic' : 'rare';
                                 const item = generateItem(rarity, this.difficulty);
                                 this.player.inventory.push(item);
                                 showMessage(`⚔️ 獲得：${this.formatItem(item)}！`);
@@ -478,7 +478,7 @@ const StoryEvents = {
                                 showMessage('🍀 財運大增：金幣幸運 +3！');
                             } else if (wishResult < 0.7) {
                                 showMessage('⚔️ 古井認可了你的誠意！');
-                                const item = generateItem(Math.random() < 0.4 ? 'epic' : 'rare', this.difficulty);
+                                const item = generateItem(Math.random() < 0.25 ? 'epic' : 'rare', this.difficulty);
                                 this.player.inventory.push(item);
                                 showMessage(`從井底浮現了寶物：${this.formatItem(item)}！`);
                                 
@@ -607,7 +607,7 @@ const StoryEvents = {
                         showMessage(`📖 從英靈的記憶中學習：經驗值 +${xp}！`);
                         
                         if (Math.random() < 0.5) {
-                            const item = generateItem(Math.random() < 0.4 ? 'epic' : 'rare', this.difficulty);
+                            const item = generateItem(Math.random() < 0.25 ? 'epic' : 'rare', this.difficulty);
                             this.player.inventory.push(item);
                             showMessage(`🎁 英靈贈予了遺物：${this.formatItem(item)}！`);
                         }

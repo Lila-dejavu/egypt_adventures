@@ -93,6 +93,13 @@ const TRANSLATIONS = {
 		hpStaminaRecovered: '，生命與體力已恢復。',
 		fleeSuccess: '成功逃離。',
 		fleeFailed: '逃離失敗！',
+		battleSpeed: '速度',
+		fleeChanceHint: '逃離成功率 {pct}%（戰鬥幸運越高越容易逃）',
+		fleeSuccessRate: '成功逃離。（成功率 {pct}%）',
+		fleeFailedRate: '逃離失敗！（成功率 {pct}%）敵人獲得一次攻擊機會！',
+		shieldGainDetail: '防禦 x{count}（連擊 x{combo}）：護盾 +{shield}，目前護盾 {total}（上限 {cap}）。',
+		enemyAutoAttackDamageDetail: '敵人自動攻擊 {damage} 傷害：護盾吸收 {absorbed}，生命 -{actual}，剩餘護盾 {shieldLeft}。',
+		enemySymbolAttackDetail: '敵人攻擊 x{count}：原始傷害 {raw}，護盾吸收 {absorbed}，生命 -{actual}，剩餘護盾 {shieldLeft}。',
 		noMatchingItems: '此分類沒有物品（其他分類可能有，請切換分類查看）'
 	},
 	'en': {
@@ -185,6 +192,13 @@ const TRANSLATIONS = {
 		hpStaminaRecovered: ', HP and stamina recovered.',
 		fleeSuccess: 'Successfully fled.',
 		fleeFailed: 'Failed to flee!',
+		battleSpeed: 'Speed',
+		fleeChanceHint: 'Flee chance {pct}% (higher combat luck helps)',
+		fleeSuccessRate: 'Escaped. (chance {pct}%)',
+		fleeFailedRate: 'Failed to escape! (chance {pct}%) The enemy gets a free attack!',
+		shieldGainDetail: 'Defense x{count} (Combo x{combo}): Shield +{shield}, now {total} (cap {cap}).',
+		enemyAutoAttackDamageDetail: 'Enemy auto-attack {damage} dmg: shield absorbed {absorbed}, HP -{actual}, shield left {shieldLeft}.',
+		enemySymbolAttackDetail: 'Enemy attacks x{count}: {raw} raw dmg, shield absorbed {absorbed}, HP -{actual}, shield left {shieldLeft}.',
 		noMatchingItems: 'No items in this category (check other categories)'
 	},
 	'fr': {
@@ -277,6 +291,13 @@ const TRANSLATIONS = {
 		hpStaminaRecovered: ', PV et endurance restaurés.',
 		fleeSuccess: 'Fuite réussie.',
 		fleeFailed: 'Échec de la fuite !',
+		battleSpeed: 'Vitesse',
+		fleeChanceHint: 'Chance de fuite {pct}% (la chance de combat aide)',
+		fleeSuccessRate: 'Fuite réussie. (chance {pct}%)',
+		fleeFailedRate: 'Échec de la fuite ! (chance {pct}%) L\'ennemi obtient une attaque gratuite !',
+		shieldGainDetail: 'Défense x{count} (Combo x{combo}) : Bouclier +{shield}, total {total} (max {cap}).',
+		enemyAutoAttackDamageDetail: 'Attaque auto ennemie {damage} dégâts : bouclier absorbe {absorbed}, PV -{actual}, bouclier restant {shieldLeft}.',
+		enemySymbolAttackDetail: 'Attaque ennemie x{count} : {raw} dégâts bruts, bouclier absorbe {absorbed}, PV -{actual}, bouclier restant {shieldLeft}.',
 		noMatchingItems: 'Aucun objet dans cette catégorie (voir les autres catégories)'
 	}
 };

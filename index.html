@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <title>Egypt Adventures</title>
-    <link rel="stylesheet" href="style.css?v=20261221-120">
+    <link rel="stylesheet" href="style.css?v=20261221-130">
 </head>
 <body>
     <div id="game-container">
         <div id="header-area">
             <div class="header-title-group">
                 <h1>Egypt Adventures</h1>
-                <div id="version-display">Version 1.2.0</div>
+                <div id="version-display">Version 1.3.0</div>
             </div>
             <div class="header-controls-group">
                 <div id="language-selector">
@@ -69,9 +69,9 @@
                     </div>
                     <div id="move-controls">
                         <div id="move-buttons">
-                            <button id="move-front" data-i18n="front" type="button">前</button>
-                            <button id="move-left" data-i18n="left" type="button">左</button>
-                            <button id="move-right" data-i18n="right" type="button">右</button>
+                            <button id="move-front" type="button">前</button>
+                            <button id="move-left" type="button">左</button>
+                            <button id="move-right" type="button">右</button>
                         </div>
                     </div>
                 </div>
@@ -114,7 +114,8 @@
                              <button id="spin-btn" data-i18n="spin" type="button">旋轉</button>
                              <button id="stop-btn" data-i18n="stop" type="button" disabled>停止</button>
                              <button id="auto-spin-btn" data-i18n="autoSpin" type="button" disabled>自動旋轉</button>
-                             <button id="flee-btn" data-i18n="flee" type="button" disabled>逃離</button>
+                             <button id="flee-btn" type="button" disabled>逃離</button>
+                             <button id="speed-btn" type="button" title="戰鬥速度">⏩ 速度 x1</button>
                              <button id="save-btn" type="button" style="background:#2ecc71;"><img class="ui-btn-icon" src="images/sprites/ui_02.png" alt=""> <span data-i18n="save">儲存</span></button>
                              <button id="load-btn" type="button" style="background:#3498db;"><img class="ui-btn-icon" src="images/sprites/ui_03.png" alt=""> <span data-i18n="load">讀取</span></button>
                              <button id="reset-btn" type="button"><span data-i18n="resetBtn">重開</span></button>
@@ -135,53 +136,53 @@
             <button id="submit-btn" data-i18n="submit" type="button">送出</button>
         </div>
     </div>
-    <script src="i18n.js?v=20261221-120"></script>
+    <script src="i18n.js?v=20261221-130"></script>
     <!-- Core modules -->
-    <script src="js/ui/DOMRefs.js?v=20261221-120"></script>
-    <script src="js/core/App.js?v=20261221-120"></script>
-    <script src="js/core/GameState.js?v=20261221-120"></script>
-    <script src="js/core/Config.js?v=20261221-120"></script>
-    <script src="js/data.js?v=20261221-120"></script>
-    <script src="js/equipmentSystem.js?v=20261221-120"></script>
-    <script src="js/core/Utils.js?v=20261221-120"></script>
+    <script src="js/ui/DOMRefs.js?v=20261221-130"></script>
+    <script src="js/core/App.js?v=20261221-130"></script>
+    <script src="js/core/GameState.js?v=20261221-130"></script>
+    <script src="js/core/Config.js?v=20261221-130"></script>
+    <script src="js/data.js?v=20261221-130"></script>
+    <script src="js/equipmentSystem.js?v=20261221-130"></script>
+    <script src="js/core/Utils.js?v=20261221-130"></script>
     <script src="js/audio/trackData.js"></script>
-    <script src="js/music.js?v=20261221-120"></script>
-    <script src="js/enemyNames.js?v=20261221-120"></script>
+    <script src="js/music.js?v=20261221-130"></script>
+    <script src="js/enemyNames.js?v=20261221-130"></script>
     <!-- Event system - organized by domain -->
-    <script src="js/events/helpers.js?v=20261221-120"></script>
-    <script src="js/events/registry.js?v=20261221-120"></script>
+    <script src="js/events/helpers.js?v=20261221-130"></script>
+    <script src="js/events/registry.js?v=20261221-130"></script>
     <script src="js/events/travel.js"></script>
-    <script src="js/events/commerce.js?v=20261221-120"></script>
-    <script src="js/events/exploration.js?v=20261221-120"></script>
-    <script src="js/events/story.js?v=20261221-120"></script>
-    <script src="js/events/choices.js?v=20261221-120"></script>
-    <script src="js/events/immersive.js?v=20261221-120"></script>
-    <script src="js/events/branchHandlers.js?v=20261221-120"></script>
+    <script src="js/events/commerce.js?v=20261221-130"></script>
+    <script src="js/events/exploration.js?v=20261221-130"></script>
+    <script src="js/events/story.js?v=20261221-130"></script>
+    <script src="js/events/choices.js?v=20261221-130"></script>
+    <script src="js/events/immersive.js?v=20261221-130"></script>
+    <script src="js/events/branchHandlers.js?v=20261221-130"></script>
     <!-- Game modules -->
-    <script src="js/equipment.js?v=20261221-120"></script>
-    <script src="js/ui.js?v=20261221-120"></script>
-    <script src="js/forge.js?v=20261221-120"></script>
-    <script src="js/combat/EnemyGenerator.js?v=20261221-120"></script>
-    <script src="js/core/bloodline_data.js?v=20261221-120"></script>
-    <script src="js/core/Bloodline.js?v=20261221-120"></script>
-    <script src="js/core/mage_skills.js?v=20261221-120"></script>
-    <script src="js/core/warrior_skills.js?v=20261221-120"></script>
-    <script src="js/core/archer_skills.js?v=20261221-120"></script>
-    <script src="js/core/desert_mage_skills.js?v=20261221-120"></script>
-    <script src="js/battleStage.js?v=20261221-120"></script>
-    <script src="js/battle.js?v=20261221-120"></script>
-    <script src="js/shops.js?v=20261221-120"></script>
-    <script src="js/slotMachine.js?v=20261221-120"></script>
-    <script src="js/boardMap.js?v=20261221-120"></script>
+    <script src="js/equipment.js?v=20261221-130"></script>
+    <script src="js/ui.js?v=20261221-130"></script>
+    <script src="js/forge.js?v=20261221-130"></script>
+    <script src="js/combat/EnemyGenerator.js?v=20261221-130"></script>
+    <script src="js/core/bloodline_data.js?v=20261221-130"></script>
+    <script src="js/core/Bloodline.js?v=20261221-130"></script>
+    <script src="js/core/mage_skills.js?v=20261221-130"></script>
+    <script src="js/core/warrior_skills.js?v=20261221-130"></script>
+    <script src="js/core/archer_skills.js?v=20261221-130"></script>
+    <script src="js/core/desert_mage_skills.js?v=20261221-130"></script>
+    <script src="js/battleStage.js?v=20261221-130"></script>
+    <script src="js/battle.js?v=20261221-130"></script>
+    <script src="js/shops.js?v=20261221-130"></script>
+    <script src="js/slotMachine.js?v=20261221-130"></script>
+    <script src="js/boardMap.js?v=20261221-130"></script>
     <!-- Mixins -->
-    <script src="js/mixins/PersistenceMixin.js?v=20261221-120"></script>
-    <script src="js/mixins/DungeonMixin.js?v=20261221-120"></script>
-    <script src="js/mixins/NavigationMixin.js?v=20261221-120"></script>
+    <script src="js/mixins/PersistenceMixin.js?v=20261221-130"></script>
+    <script src="js/mixins/DungeonMixin.js?v=20261221-130"></script>
+    <script src="js/mixins/NavigationMixin.js?v=20261221-130"></script>
     <script src="js/mixins/XPMixin.js"></script>
-    <script src="js/mixins/DebugMixin.js?v=20261221-120"></script>
-    <script src="js/mixins/BloodlineMixin.js?v=20261221-120"></script>
+    <script src="js/mixins/DebugMixin.js?v=20261221-130"></script>
+    <script src="js/mixins/BloodlineMixin.js?v=20261221-130"></script>
     <script src="js/mixins/NewGamePlusMixin.js"></script>
-    <script src="js/onboarding.js?v=20261221-120"></script>
-    <script src="main.js?v=20261221-120"></script>
+    <script src="js/onboarding.js?v=20261221-130"></script>
+    <script src="main.js?v=20261221-130"></script>
 </body>
 </html>

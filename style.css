@@ -6128,3 +6128,9 @@ button:disabled,button[disabled],.open-equip-btn:disabled,.unequip-btn:disabled,
   .batch1-modal-btn{flex:1 1 auto}
   #sidebar li{font-size:13.5px}
 }
+/* Batch 2 (v1.3.0): direction category hints + battle speed button */
+#move-buttons button{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.25}
+.move-dir-label{font-weight:700}
+.move-dir-hint{font-size:.72em;opacity:.92;white-space:nowrap}
+#speed-btn{cursor:pointer}
+.stage-enemy-est{white-space:nowrap}

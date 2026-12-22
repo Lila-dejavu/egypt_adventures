@@ -37,8 +37,11 @@
     };
     // Drop tables, weights in RARITY_ORDER. Probabilities preserved from the
     // pre-rebuild game, mapped by tier (old rare->fine, old excellent->rare).
+    // Batch 2 (v1.3.0): epic/legendary were too common outside boss/pyramid
+    // (elite 30% epic+ per item, 1-2 items at 85%). Trimmed so epic feels
+    // epic again; boss/pyramid tables unchanged (collection goal).
     const DROP_WEIGHTS = {
-        normal:[70,20,6,3,1], elite:[15,40,15,20,10], mini_boss:[10,50,10,25,5],
+        normal:[72,20,5,2,1], elite:[18,44,18,14,6], mini_boss:[12,52,14,18,4],
         boss:[0,5,10,40,45], pyramid:[10,30,25,25,10], pyramidTough:[0,15,25,35,25],
         blackMarket:[40,30,20,8,2]
     };
